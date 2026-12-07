@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <title>問題集 | MY STUDY</title>
+  <link rel="stylesheet" href="css/problem.css">
+</head>
+<body>
+
+  <div class="container">
+
+    <header class="page-header">
+      <a href="index.html" class="back-button">← ホーム</a>
+      <p class="logo">MY STUDY</p>
+    </header>
+
+    <main>
+      
+      <!-- 初回データインポート画面 -->
+      <section class="page-view" id="database-import-view" hidden>
+
+        <div class="page-title">
+          <p class="eyebrow">INITIAL SETUP</p>
+          <h1>データの取り込み</h1>
+          <p>演習に使用する教材データを登録しよう。</p>
+        </div>
+
+        <div class="setting-card">
+          <h2>ユメタン赤</h2>
+          <p class="setting-description">
+            ユメタン赤のCSVファイルを選択してください。
+          </p>
+          <input
+            type="file"
+            id="red-csv-file"
+            accept=".csv,text/csv"
+          >
+        </div>
+
+        <div class="setting-card">
+          <h2>ユメタン青</h2>
+          <p class="setting-description">
+            ユメタン青のCSVファイルを選択してください。
+          </p>
+          <input
+            type="file"
+            id="blue-csv-file"
+            accept=".csv,text/csv"
+          >
+        </div>
+
+        <div class="info-card">
+          <p class="info-title">データの保存について</p>
+          <p class="info-description">
+            選択したCSVは端末内で読み込まれ、
+            MY STUDYのデータベースに保存されます。
+            CSVファイル自体が公開されることはありません。
+          </p>
+        </div>
+
+        <p id="import-status"></p>
+
+        <button
+          type="button"
+          class="primary-button"
+          id="import-csv-button"
+        >
+          データを取り込む
+        </button>
+
+      </section>
+
+      <!-- 問題集トップ -->
+      <section class="page-view" id="home-view">
+        <div class="page-title">
+          <p class="eyebrow">MY LEARNING</p>
+          <h1>問題集</h1>
+          <p>今日の学習に取り組もう。</p>
+        </div>
+
+        <div class="main-menu">
+          <button class="menu-card routine-card" data-view="routine-view">
+            <span class="menu-icon">📅</span>
+            <span class="menu-title">ルーティン</span>
+            <span class="menu-description">
+              いつもの演習メニューを作成・管理する
+            </span>
+            <span class="menu-arrow">→</span>
+          </button>
+
+          <button class="menu-card instant-card" data-view="instant-view">
+            <span class="menu-icon">⚡</span>
+            <span class="menu-title">即興演習・テスト</span>
+            <span class="menu-description">
+              教科や問題数を自由に設定して演習する
+            </span>
+            <span class="menu-arrow">→</span>
+          </button>
+          <button class="menu-card" data-view="synonym-view">
+  <span class="menu-icon">📖</span>
+  <span class="menu-title">類義語辞書</span>
+  <span class="menu-description">
+    記述式問題で認める別解を管理する
+  </span>
+  <span class="menu-arrow">→</span>
+          </button>
+        </div>
+
+        <div class="info-card">
+          <p class="info-title">MY STUDY の学習記録</p>
+          <p class="info-description">
+            演習した問題数や正答率、解答時間を記録して、
+            学習状況を分析できるようにしていくよ。
+          </p>
+        </div>
+      </section>
+
+      <!-- ルーティン一覧 -->
+      <section class="page-view" id="routine-view" hidden>
+        <button class="back-button view-back" data-view="home-view">
+          ← 問題集に戻る
+        </button>
+
+        <div class="page-title">
+          <p class="eyebrow">ROUTINE</p>
+          <h1>ルーティン</h1>
+          <p>繰り返し取り組む演習メニューを管理しよう。</p>
+        </div>
+
+        <div class="empty-card">
+          <span class="empty-icon">📚</span>
+          <h2>ルーティンはまだありません</h2>
+          <p>自分だけの演習メニューを作成してみよう。</p>
+          <button class="primary-button" id="create-routine-button">
+            ＋ ルーティンを作成
+          </button>
+        </div>
+      </section>
+
+      <!-- ルーティン作成 -->
+      <section class="page-view" id="routine-create-view" hidden>
+
+        <button class="back-button view-back" data-view="routine-view">
+          ← ルーティン一覧に戻る
+        </button>
+
+        <div class="page-title">
+          <p class="eyebrow">CREATE ROUTINE</p>
+          <h1>ルーティン作成</h1>
+          <p>自分に合った演習メニューを設定しよう。</p>
+        </div>
+
+        <!-- 基本設定 -->
+        <div class="setting-card">
+          <h2>基本設定</h2>
+
+          <label for="routine-name">ルーティン名</label>
+          <input
+            type="text"
+            id="routine-name"
+            placeholder="例：朝の演習問題集"
+            maxlength="30"
+          >
+        </div>
+
+        <!-- 科目・単元設定 -->
+        <div class="setting-card">
+          <h2>科目・単元</h2>
+          <p class="setting-description">
+            出題したい科目と単元を複数選択できるようにするよ。
+          </p>
+
+          <div id="subject-list">
+            <!-- 科目・単元の選択欄は次の段階で実装 -->
+          </div>
+
+          <button type="button" class="secondary-button" id="add-subject-button">
+            ＋ 科目を追加
+          </button>
+        </div>
+
+        <!-- 出題方法 -->
+        <div class="setting-card">
+          <h2>出題方法</h2>
+
+          <div class="radio-option">
+            <input type="radio" name="order-mode" id="order-fixed" value="fixed" checked>
+            <label for="order-fixed">指定順</label>
+          </div>
+
+          <div class="radio-option">
+            <input type="radio" name="order-mode" id="order-unit-random" value="unit-random">
+            <label for="order-unit-random">単元ランダム</label>
+          </div>
+
+          <div class="radio-option">
+            <input type="radio" name="order-mode" id="order-question-random" value="question-random">
+            <label for="order-question-random">問題ランダム</label>
+          </div>
+
+          <div id="random-settings">
+            <p class="setting-description">単元ランダムの抽選方法</p>
+
+            <div class="radio-option">
+              <input type="radio" name="random-mode" id="random-equal" value="equal" checked>
+              <label for="random-equal">均等抽選</label>
+            </div>
+
+            <div class="radio-option">
+              <input type="radio" name="random-mode" id="random-count" value="count">
+              <label for="random-count">単元ごとに出題数を指定</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 演習形式 -->
+        <div class="setting-card">
+          <h2>演習形式</h2>
+
+          <div class="radio-option">
+            <input type="radio" name="exercise-mode" id="practice-mode" value="practice" checked>
+            <label for="practice-mode">練習形式</label>
+          </div>
+
+          <div class="radio-option">
+            <input type="radio" name="exercise-mode" id="test-mode" value="test">
+            <label for="test-mode">テスト形式</label>
+          </div>
+        </div>
+
+        <!-- スケジュール -->
+        <div class="setting-card">
+          <h2>スケジュール</h2>
+          <p class="setting-description">
+            実施する曜日と時刻を設定できるようにするよ。
+          </p>
+
+          <label>
+            <input type="checkbox" id="schedule-enabled">
+            スケジュールを設定する
+          </label>
+
+          <div id="schedule-settings">
+            <p class="setting-description">曜日</p>
+
+            <div class="weekday-list">
+              <label><input type="checkbox" value="1"> 月</label>
+              <label><input type="checkbox" value="2"> 火</label>
+              <label><input type="checkbox" value="3"> 水</label>
+              <label><input type="checkbox" value="4"> 木</label>
+              <label><input type="checkbox" value="5"> 金</label>
+              <label><input type="checkbox" value="6"> 土</label>
+              <label><input type="checkbox" value="0"> 日</label>
+            </div>
+
+            <label for="schedule-time">実施時刻</label>
+            <input type="time" id="schedule-time" value="06:30">
+          </div>
+        </div>
+
+        <button type="button" class="primary-button" id="save-routine-button">
+          ルーティンを保存
+        </button>
+
+      </section>
+
+      <!-- 即興演習画面 -->
+      <section class="page-view" id="instant-view" hidden>
+        <button class="back-button view-back" data-view="home-view">
+          ← 問題集に戻る
+        </button>
+
+        <div class="page-title">
+          <p class="eyebrow">QUICK PRACTICE</p>
+          <h1>即興演習・テスト</h1>
+          <p>その場で条件を設定して演習を作成しよう。</p>
+        </div>
+
+        <div class="empty-card">
+          <span class="empty-icon">✏️</span>
+          <h2>演習条件を設定</h2>
+          <p id="database-status">データベースを読み込み中...</p>
+          <p>
+            教科・単元・難易度・問題数を自由に選択できるようにするよ。
+          </p>
+          <button class="primary-button" id="create-instant-button">
+            演習設定へ進む
+          </button>
+        </div>
+      </section>
+      
+      <!-- 即興演習の設定画面 -->
+      <section class="page-view" id="instant-settings-view" hidden>
+
+        <button class="back-button view-back" data-view="instant-view">
+          ← 即興演習に戻る
+        </button>
+
+        <div class="page-title">
+          <p class="eyebrow">PRACTICE SETTINGS</p>
+          <h1>演習設定</h1>
+          <p>今回取り組む問題の条件を設定しよう。</p>
+        </div>
+
+        <!-- 教材選択 -->
+        <div class="setting-card">
+          <h2>教材</h2>
+          <p class="setting-description">
+            使用する教材を選択しよう。
+          </p>
+
+          <select id="instant-material">
+            <option value="">教材を選択</option>
+          </select>
+        </div>
+
+        <!-- UNIT選択 -->
+        <div class="setting-card">
+          <h2>出題範囲</h2>
+          <p class="setting-description">
+            出題したいUNITを選択しよう。
+          </p>
+
+          <div id="instant-unit-list">
+            <p>教材を選択するとUNITが表示されます。</p>
+          </div>
+        </div>
+
+        <!-- 出題数 -->
+        <div class="setting-card">
+          <h2>出題数</h2>
+
+          <select id="instant-question-count">
+            <option value="10">10問</option>
+            <option value="20" selected>20問</option>
+            <option value="30">30問</option>
+            <option value="50">50問</option>
+            <option value="100">100問</option>
+          </select>
+        </div>
+        
+        <!-- 制限時間 -->
+        <div class="setting-card" id="instant-time-limit-group">
+          <h2>制限時間</h2>
+          <p class="setting-description">
+            1問あたりの解答時間を設定しよう。
+          </p>
+
+          <select id="instant-time-limit">
+            <option value="none" selected>制限時間なし</option>
+            <option value="3">3秒</option>
+            <option value="5">5秒</option>
+            <option value="10">10秒</option>
+            <option value="15">15秒</option>
+            <option value="30">30秒</option>
+            <option value="custom">自分で設定</option>
+          </select>
+
+          <div id="instant-custom-time" hidden>
+            <label for="instant-custom-seconds">
+              制限時間（秒）
+            </label>
+            <input
+              type="number"
+              id="instant-custom-seconds"
+              min="1"
+              max="300"
+              value="8"
+            >
+          </div>
+        </div>
+        
+<!-- 出題方向 -->
+<div class="setting-card">
+  <h2>出題方向</h2>
+
+  <div class="radio-option">
+    <input
+      type="radio"
+      name="instant-direction"
+      id="direction-en-ja"
+      value="en-ja"
+      checked
+    >
+    <label for="direction-en-ja">英語 → 日本語</label>
+  </div>
+
+  <div class="radio-option">
+    <input
+      type="radio"
+      name="instant-direction"
+      id="direction-ja-en"
+      value="ja-en"
+    >
+    <label for="direction-ja-en">日本語 → 英語</label>
+  </div>
+</div>
+
+<!-- 解答形式 -->
+<div class="setting-card">
+  <h2>解答形式</h2>
+
+  <div class="radio-option">
+    <input
+      type="radio"
+      name="instant-answer-mode"
+      id="instant-choice"
+      value="choice"
+      checked
+    >
+    <label for="instant-choice">4択形式</label>
+  </div>
+
+  <div class="radio-option">
+    <input
+      type="radio"
+      name="instant-answer-mode"
+      id="instant-written"
+      value="written"
+    >
+    <label for="instant-written">記述形式</label>
+  </div>
+</div>
+
+<!-- 品詞 -->
+<div class="setting-card">
+  <h2>品詞</h2>
+  <p class="setting-description">
+    出題する単語の品詞を選択しよう。
+  </p>
+
+  <select id="instant-part-of-speech">
+    <option value="all">すべて</option>
+    <option value="名詞">名詞</option>
+    <option value="動詞">動詞</option>
+    <option value="形容詞">形容詞</option>
+  </select>
+</div>
+
+        <!-- 出題傾向 -->
+        <div class="setting-card">
+          <h2>出題傾向</h2>
+
+          <div class="radio-option">
+            <input
+              type="radio"
+              name="instant-priority"
+              id="priority-unanswered"
+              value="unanswered"
+              checked
+            >
+            <label for="priority-unanswered">
+              未出題・正解数の少ない単語を優先
+            </label>
+          </div>
+
+          <div class="radio-option">
+            <input
+              type="radio"
+              name="instant-priority"
+              id="priority-random"
+              value="random"
+            >
+            <label for="priority-random">
+              ランダムに出題
+            </label>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="primary-button"
+          id="start-instant-button"
+        >
+          演習開始
+        </button>
+
+      </section>
+      
+      <!-- 即興演習の問題画面 -->
+      <section class="page-view" id="instant-exercise-view" hidden>
+
+        <div class="exercise-header">
+          <button class="back-button" data-view="instant-settings-view">
+            ← 中断する
+          </button>
+          <span id="instant-exercise-counter">01 / 20</span>
+        </div>
+
+        <div class="exercise-progress">
+          <div id="instant-progress-bar"></div>
+        </div>
+
+        <div class="exercise-main">
+
+          <p class="exercise-label">QUESTION</p>
+
+          <div class="exercise-word-area">
+            <h1 id="instant-question-word">effort</h1>
+           <p id="instant-question-instruction">
+  この単語の意味を選択してください
+           </p>
+          </div>
+          
+<div class="exercise-timer-area" id="instant-timer-area" hidden>
+  <div class="timer-bar-background">
+    <div id="instant-timer-bar"></div>
+  </div>
+</div>
+
+          
+<!-- 記述形式の回答欄 -->
+<div id="instant-written-area" hidden>
+
+  <input
+    type="text"
+    id="instant-written-answer"
+    placeholder="答えを入力してください"
+    autocomplete="off"
+  >
+
+  <button
+    type="button"
+    class="primary-button"
+    id="instant-submit-answer"
+  >
+    回答する
+  </button>
+
+</div>
+
+          <div id="instant-choice-list">
+            <!-- JavaScriptで選択肢を生成 -->
+          </div>
+
+          <div id="instant-answer-feedback" hidden>
+            <p id="instant-feedback-title"></p>
+            <p id="instant-feedback-meaning"></p>
+            <p id="instant-next-countdown"></p>
+          </div>
+
+        </div>
+      
+<!-- 即興演習の結果画面 -->
+<div id="instant-exercise-result" hidden>
+
+  <div class="result-header">
+    <p class="eyebrow">RESULT</p>
+    <h2>演習結果</h2>
+    <p>今回の学習結果を確認しよう。</p>
+  </div>
+
+  <!-- 成績 -->
+  <div class="result-score-card">
+
+    <p class="result-section-title">今回の成績</p>
+    
+<div class="result-stats">
+  <div class="result-stat correct-stat">
+    <span class="result-stat-icon">✓</span>
+    <span class="result-stat-number" id="result-correct">0</span>
+    <span class="result-stat-label">正解</span>
+  </div>
+
+  <div class="result-stat incorrect-stat">
+    <span class="result-stat-icon">×</span>
+    <span class="result-stat-number" id="result-incorrect">0</span>
+    <span class="result-stat-label">不正解</span>
+  </div>
+
+  <div class="result-stat unanswered-stat">
+    <span class="result-stat-icon">－</span>
+    <span class="result-stat-number" id="result-unanswered">0</span>
+    <span class="result-stat-label">未回答</span>
+  </div>
+</div>
+
+    <p class="result-accuracy" id="instant-result-accuracy">
+      0%
+    </p>
+
+    <div class="result-progress-bar">
+      <div
+        class="result-progress-fill"
+        id="instant-result-progress"
+      ></div>
+    </div>
+
+  </div>
+
+  <!-- 間違えた問題 -->
+  <div class="result-wrong-card">
+
+    <div class="result-section-heading">
+      <h3>間違えた問題</h3>
+      <span id="instant-wrong-count">0問</span>
+    </div>
+
+    <div id="instant-wrong-list">
+      <p>間違えた問題はありません。</p>
+    </div>
+
+  </div>
+
+  <!-- 再演習ボタン -->
+  <div class="result-actions">
+
+    <button
+      type="button"
+      class="primary-button"
+      id="redo-instant-button"
+    >
+      もう一度演習
+    </button>
+
+    <button
+      type="button"
+      class="secondary-button"
+      id="retry-incorrect-button"
+    >
+      間違えた問題だけ復習
+    </button>
+
+    <button
+      type="button"
+      class="back-button"
+      data-view="instant-view"
+    >
+      問題集に戻る
+    </button>
+
+  </div>
+</div>
+
+      </section>
+      
+<!-- 類義語辞書管理画面 -->
+<section class="page-view" id="synonym-view" hidden>
+
+  <button class="back-button view-back" data-view="home-view">
+    ← 問題集に戻る
+  </button>
+
+  <div class="page-title">
+    <p class="eyebrow">SYNONYM DICTIONARY</p>
+    <h1>類義語辞書</h1>
+    <p>記述式問題で認める別解を管理しよう。</p>
+  </div>
+
+  <div class="setting-card synonym-container">
+
+    <!-- 検索 -->
+    <div class="synonym-search">
+      <input
+        type="search"
+        id="synonym-search-input"
+        placeholder="英単語・日本語訳で検索..."
+        autocomplete="off"
+      >
+    </div>
+
+    <!-- 状態別フィルター -->
+    <div class="synonym-filters">
+      <button class="synonym-filter active" data-filter="all">
+        すべて
+      </button>
+      <button class="synonym-filter" data-filter="accepted">
+        採用
+      </button>
+      <button class="synonym-filter" data-filter="rejected">
+        除外
+      </button>
+      <button class="synonym-filter" data-filter="pending">
+        未確認
+      </button>
+    </div>
+
+    <!-- 件数 -->
+    <p id="synonym-candidate-count">
+      類義語候補を読み込み中...
+    </p>
+
+    <!-- 一括選択 -->
+    <div class="synonym-bulk-select">
+      <label>
+        <input type="checkbox" id="synonym-select-all">
+        すべて選択
+      </label>
+
+      <span id="synonym-selected-count">
+        0件選択中
+      </span>
+    </div>
+
+    <!-- 一括操作 -->
+    <div class="synonym-bulk-actions">
+      <button id="synonym-bulk-accept" type="button">
+        選択した候補を採用
+      </button>
+
+      <button id="synonym-bulk-reject" type="button">
+        選択した候補を除外
+      </button>
+    </div>
+
+    <!-- 候補一覧 -->
+    <div
+      id="synonym-candidate-list"
+      class="synonym-candidate-list"
+    >
+      <!-- JavaScriptで候補を表示 -->
+    </div>
+
+  </div>
+
+</section>
+      
+    </main>
+
+  </div>
+
+  <script src="js/db.js"></script>
+  <script src="js/problem.js"></script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("./service-worker.js")
+        .then(() => {
+          console.log("Service Workerの登録に成功しました。");
+        })
+        .catch(error => {
+          console.error(
+            "Service Workerの登録に失敗しました。",
+            error
+          );
+        });
+    });
+  }
+  </script>
+</body>
+</html>

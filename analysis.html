@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fb">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <title>学習分析 | MY STUDY</title>
+  <link rel="stylesheet" href="css/analysis.css">
+</head>
+<body>
+  <main class="container">
+
+    <header class="header">
+      <div>
+        <h1>学習分析</h1>
+        <p>学習状況を確認し、弱点を克服する。</p>
+      </div>
+
+      <button onclick="location.href='index.html'">
+        戻る
+      </button>
+    </header>
+
+    <section id="top-review-section">
+  <h2>復習すべき単元 BEST 3</h2>
+  <div id="top-review-list">
+    <p>分析データを読み込んでいます...</p>
+  </div>
+    </section>
+
+    <section id="subject-analysis">
+  <h2>教科別分析</h2>
+  <p class="analysis-period">直近7日間の学習結果</p>
+
+  <div id="subject-analysis-list">
+    <p>分析データを読み込んでいます...</p>
+  </div>
+    </section>
+
+  </main>
+  <script src="js/db.js"></script>
+  <script src="js/analysis.js"></script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("./service-worker.js")
+        .then(() => {
+          console.log("Service Workerの登録に成功しました。");
+        })
+        .catch(error => {
+          console.error(
+            "Service Workerの登録に失敗しました。",
+            error
+          );
+        });
+    });
+  }
+  </script>
+</body>
+</html>

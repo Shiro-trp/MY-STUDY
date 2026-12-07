@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fb">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <title>MY STUDY</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="container">
+
+    <!-- ヘッダー -->
+    <header class="header">
+      <div>
+        <h1>MY STUDY</h1>
+        <p>勉強に集中し、学力を伸ばす。</p>
+      </div>
+
+      <button class="settings-button" id="settings-button"
+        aria-label="設定">
+        ⚙
+      </button>
+    </header>
+
+    <!-- 学習分析 -->
+    <section class="analysis">
+      <div class="section-heading">
+        <h2>学習分析</h2>
+      </div>
+
+      <div class="graph-card">
+        <div class="graph-header">
+          <div>
+            <p class="graph-label" id="graph-label">今週の学習時間</p>
+            <p class="graph-value" id="graph-value">12時間30分</p>
+          </div>
+        </div>
+
+        <div class="switch-group graph-controls">
+          <div class="switch-slider" id="type-slider"></div>
+
+          <button class="active" id="time-button">
+            学習時間
+          </button>
+
+          <button id="accuracy-button">
+            正答率
+          </button>
+        </div>
+
+        <div class="switch-group period-controls">
+          <div class="switch-slider" id="period-slider"></div>
+
+          <button class="active" id="week-button">
+            1週間
+          </button>
+
+          <button id="month-button">
+            1か月
+          </button>
+        </div>
+
+        <div class="chart" id="chart">
+          <!-- グラフはJavaScriptで表示 -->
+        </div>
+      </div>
+
+      <p class="chart-detail" id="chart-detail">
+        グラフをタッチすると詳細が表示されます
+      </p>
+
+      <div class="stats">
+        <div class="stat-card">
+          <p>今日の学習時間</p>
+          <strong id="today-study-time">0時間0分</strong>
+        </div>
+
+        <div class="stat-card">
+        <p>今週の平均正答率</p>
+        <strong id="weekly-accuracy">--%</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- メニュー -->
+    <section class="menu">
+      <h2>メニュー</h2>
+
+      <div class="menu-grid">
+        <button class="menu-card" id="problem-button">
+          <span class="menu-icon">📚</span>
+          <strong>問題集</strong>
+          <small>問題演習・復習</small>
+        </button>
+
+        <button class="menu-card" id="analysis-button">
+          <span class="menu-icon">📊</span>
+          <strong>学習分析</strong>
+          <small>弱点・学習履歴</small>
+        </button>
+
+        <button class="menu-card future-card" disabled>
+          <span class="menu-icon">＋</span>
+          <strong>機能追加予定</strong>
+          <small>Coming soon</small>
+        </button>
+      </div>
+    </section>
+    
+    
+    <!-- 設定画面 -->
+    <section id="settings-view" hidden>
+
+      <!-- 設定ヘッダー -->
+      <div class="settings-page-header">
+        <h2>設定</h2>
+        <p>MY STUDYの各種設定</p>
+      </div>
+
+      <!-- データ管理 -->
+      <div class="settings-group">
+
+        <h3 class="settings-group-title">データ管理</h3>
+
+        <!-- バックアップ -->
+        <div class="setting-card">
+
+          <div class="setting-item-header">
+            <span class="setting-icon">💾</span>
+            <div>
+              <h3>バックアップ</h3>
+              <p>学習データをファイルに保存します。</p>
+            </div>
+          </div>
+
+          <button
+            class="primary-button"
+            id="backup-button"
+            type="button"
+          >
+            データをバックアップ
+          </button>
+
+          <p id="backup-status"></p>
+
+        </div>
+
+        <!-- データ復元 -->
+        <div class="setting-card">
+
+          <div class="setting-item-header">
+            <span class="setting-icon">📂</span>
+            <div>
+              <h3>データの復元</h3>
+              <p>バックアップファイルから学習データを復元します。</p>
+            </div>
+          </div>
+
+          <input
+            type="file"
+            id="restore-file"
+            accept=".json,application/json"
+          >
+
+          <button
+            class="primary-button"
+            id="restore-button"
+            type="button"
+          >
+            バックアップを復元
+          </button>
+
+          <p id="restore-status"></p>
+
+        </div>
+
+      </div>
+
+      <!-- アプリ情報 -->
+      <div class="settings-group">
+
+        <h3 class="settings-group-title">アプリ情報</h3>
+
+        <div class="setting-card">
+
+          <div class="setting-info-row">
+            <span>アプリ名</span>
+            <strong>MY STUDY</strong>
+          </div>
+
+          <div class="setting-info-row">
+            <span>バージョン</span>
+            <strong>開発中</strong>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("./service-worker.js")
+        .then(() => {
+          console.log("Service Workerの登録に成功しました。");
+        })
+        .catch(error => {
+          console.error(
+            "Service Workerの登録に失敗しました。",
+            error
+          );
+        });
+    });
+  }
+  </script>
+</body>
+</html>
