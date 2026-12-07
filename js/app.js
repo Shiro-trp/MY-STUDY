@@ -1,4 +1,3 @@
-
 "use strict";
 
 // ===================================
@@ -633,7 +632,22 @@ restoreButton.addEventListener("click", async () => {
 });
 
 // ===================================
-// ⑬ 初期表示
+// ⑬ メニュー画面の移動
+// ===================================
+
+const problemButton = document.getElementById("problem-button");
+const analysisButton = document.getElementById("analysis-button");
+
+problemButton.addEventListener("click", () => {
+  window.location.href = "./problem.html";
+});
+
+analysisButton.addEventListener("click", () => {
+  window.location.href = "./analysis.html";
+});
+
+// ===================================
+// ⑭ 初期表示
 // ===================================
 
 async function initializeHome() {
