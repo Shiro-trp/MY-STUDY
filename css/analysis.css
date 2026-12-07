@@ -1,0 +1,354 @@
+
+/* ===================================
+   基本設定
+=================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px 16px;
+  background: #f5f7fb;
+  color: #263238;
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+
+.container {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* ===================================
+   ヘッダー
+=================================== */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.header p {
+  margin: 7px 0 0;
+  color: #718096;
+  font-size: 13px;
+}
+
+.header button {
+  flex-shrink: 0;
+  padding: 9px 15px;
+  border: none;
+  border-radius: 9px;
+  background: #e8edff;
+  color: #4263eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ===================================
+   分析エリア
+=================================== */
+
+#subject-analysis {
+  padding: 20px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(30, 50, 90, 0.05);
+}
+
+#subject-analysis h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.analysis-period {
+  margin: 7px 0 20px;
+  color: #8a94a6;
+  font-size: 12px;
+}
+
+/* ===================================
+   教科カード
+=================================== */
+
+.subject-card {
+  margin-bottom: 10px;
+  border: 1px solid #e8edf5;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.subject-card > summary {
+  position: relative;
+  padding: 16px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.subject-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.subject-card > summary::after {
+  content: "＋";
+  position: absolute;
+  right: 16px;
+  color: #8491a5;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.subject-card[open] > summary::after {
+  content: "−";
+}
+
+.subject-card[open] > summary {
+  border-bottom: 1px solid #edf0f5;
+  color: #4263eb;
+}
+
+/* ===================================
+   教材・演習分野
+=================================== */
+
+.category-list {
+  padding: 10px;
+  background: #fafbfe;
+}
+
+.category-card {
+  margin-bottom: 8px;
+  border: 1px solid #e8edf5;
+  border-radius: 9px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.category-card:last-child {
+  margin-bottom: 0;
+}
+
+.category-card > summary {
+  position: relative;
+  padding: 13px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.category-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.category-card > summary::after {
+  content: "＋";
+  position: absolute;
+  right: 14px;
+  color: #9aa5b5;
+}
+
+.category-card[open] > summary::after {
+  content: "−";
+}
+
+.category-card[open] > summary {
+  color: #4263eb;
+}
+
+/* ===================================
+   UNIT分析
+=================================== */
+
+.unit-analysis-list {
+  padding: 0 10px 10px;
+}
+
+.unit-card {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f5f7fb;
+}
+
+.unit-card h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.unit-accuracy {
+  margin: 0;
+  color: #263238;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.unit-details {
+  margin: 5px 0 0;
+  color: #718096;
+  font-size: 12px;
+}
+
+.unit-priority {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #edf0f5;
+  color: #687386;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.unit-priority[data-priority="高"] {
+  background: #fff0ed;
+  color: #d94b3d;
+}
+
+.unit-priority[data-priority="中"] {
+  background: #fff6e5;
+  color: #bd821c;
+}
+
+.unit-priority[data-priority="低"] {
+  background: #eaf7ef;
+  color: #25834b;
+}
+
+.unit-priority[data-priority="データ不足"] {
+  background: #edf0f5;
+  color: #687386;
+}
+
+/* ===================================
+   復習すべき単元 BEST 3
+=================================== */
+
+#top-review-section {
+  background: #fff;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+}
+
+#top-review-section h2 {
+  font-size: 16px;
+  margin: 0 0 10px;
+}
+
+#top-review-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.top-review-card {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 5px;
+  padding: 10px 4px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.top-review-card:last-child {
+  border-bottom: none;
+}
+
+.top-review-card h3 {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  font-size: 15px;
+  margin: 0;
+  color: #555;
+}
+
+.top-review-title {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-review-info {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.top-review-info span:last-child {
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+
+/* 順位の色 */
+
+.top-review-card:nth-child(1) h3 {
+  color: #c18b25;
+}
+
+.top-review-card:nth-child(2) h3 {
+  color: #858585;
+}
+
+.top-review-card:nth-child(3) h3 {
+  color: #a66d48;
+}
+
+/* 復習優先度 */
+
+.top-review-info [data-priority="高"] {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.top-review-info [data-priority="中"] {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.top-review-info [data-priority="低"] {
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* ===================================
+   スマートフォン対応
+=================================== */
+
+@media (max-width: 480px) {
+  body {
+    padding: 18px 12px;
+  }
+
+  #subject-analysis {
+    padding: 16px;
+  }
+}
