@@ -1,0 +1,644 @@
+
+"use strict";
+
+// ===================================
+// ① DOM取得
+// ===================================
+
+const chart = document.getElementById("chart");
+
+const graphLabel = document.getElementById("graph-label");
+const graphValue = document.getElementById("graph-value");
+const chartDetail = document.getElementById("chart-detail");
+
+const timeButton = document.getElementById("time-button");
+const accuracyButton = document.getElementById("accuracy-button");
+
+const weekButton = document.getElementById("week-button");
+const monthButton = document.getElementById("month-button");
+
+const typeSlider = document.getElementById("type-slider");
+const periodSlider = document.getElementById("period-slider");
+
+let currentType = "time";
+let currentPeriod = "week";
+
+// ===================================
+// ② 共通処理
+// ===================================
+
+// 日付を YYYY-MM-DD 形式にする
+function getDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+// 週の月曜日を取得
+function getMonday(date) {
+  const monday = new Date(date);
+
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(
+    monday.getDate() - (monday.getDay() + 6) % 7
+  );
+
+  return monday;
+}
+
+// 秒数を時間・分に変換
+function formatDuration(seconds) {
+  const totalMinutes = Math.floor(seconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  return `${hours}時間${minutes}分`;
+}
+
+// 学習データ読み込み
+async function loadStudySessions() {
+  try {
+    await dbReady;
+
+    return await getAllRecords("sessions");
+
+  } catch (error) {
+    console.error(
+      "学習データの読み込みに失敗しました。",
+      error
+    );
+    return [];
+  }
+}
+
+// ===================================
+// ③ 日別データ集計
+// ===================================
+
+function getDailyStats(sessions, dateKey) {
+  let studySeconds = 0;
+  let correct = 0;
+  let answered = 0;
+
+  sessions.forEach(session => {
+    if (!session.startedAt) return;
+
+    const sessionDate = new Date(session.startedAt);
+
+    if (
+      !Number.isFinite(sessionDate.getTime()) ||
+      getDateKey(sessionDate) !== dateKey
+    ) {
+      return;
+    }
+
+    const seconds = Number(session.answeringDurationSeconds);
+
+    if (Number.isFinite(seconds) && seconds > 0) {
+      studySeconds += seconds;
+    }
+
+    (session.questions || []).forEach(question => {
+      if (
+        question.result !== "correct" &&
+        question.result !== "incorrect"
+      ) {
+        return;
+      }
+
+      answered++;
+
+      if (question.result === "correct") {
+        correct++;
+      }
+    });
+  });
+
+  return {
+    studySeconds,
+    correct,
+    answered,
+    accuracy: answered > 0
+      ? Math.round(correct / answered * 100)
+      : null
+  };
+}
+
+// ===================================
+// ④ グラフデータ作成
+// ===================================
+
+let data = {
+  time: {},
+  accuracy: {}
+};
+
+async function createGraphData() {
+  const sessions = await loadStudySessions();
+  const today = new Date();
+
+  // 今日の学習時間
+  const todayStats = getDailyStats(
+    sessions,
+    getDateKey(today)
+  );
+
+  document.getElementById("today-study-time").textContent =
+    formatDuration(todayStats.studySeconds);
+
+  // 今日を含む過去7日間
+const weekStart = new Date(today);
+weekStart.setHours(0, 0, 0, 0);
+weekStart.setDate(weekStart.getDate() - 6);
+
+const weekTimeValues = [];
+const weekAccuracyValues = [];
+const weekLabels = [];
+
+let weekStudySeconds = 0;
+let weekCorrect = 0;
+let weekAnswered = 0;
+
+// 過去7日間のデータ
+for (let i = 0; i < 7; i++) {
+  const date = new Date(weekStart);
+  date.setDate(weekStart.getDate() + i);
+
+  const stats = getDailyStats(
+    sessions,
+    getDateKey(date)
+  );
+
+  weekTimeValues.push(stats.studySeconds);
+  weekAccuracyValues.push(stats.accuracy);
+
+  weekLabels.push({
+    date: `${date.getMonth() + 1}/${date.getDate()}`,
+    day: ["日", "月", "火", "水", "木", "金", "土"][date.getDay()]
+  });
+
+  weekStudySeconds += stats.studySeconds;
+  weekCorrect += stats.correct;
+  weekAnswered += stats.answered;
+}
+
+const weeklyAccuracy = weekAnswered > 0
+  ? Math.round(weekCorrect / weekAnswered * 100)
+  : null;
+
+document.getElementById("weekly-accuracy").textContent =
+  weeklyAccuracy === null ? "--%" : `${weeklyAccuracy}%`;
+
+  // 月間データ（直近1か月分の週単位）
+const monthTimeValues = [];
+const monthAccuracyValues = [];
+const monthLabels = [];
+
+const todayEnd = new Date(today);
+todayEnd.setHours(23, 59, 59, 999);
+
+// 今日を含む週の月曜日
+const currentMonday = getMonday(today);
+
+// 直近5週間分の開始日
+const monthStart = new Date(currentMonday);
+monthStart.setDate(monthStart.getDate() - 28);
+
+// 週ごとに集計
+for (
+  let start = new Date(monthStart);
+  start <= currentMonday;
+  start.setDate(start.getDate() + 7)
+) {
+  const weekStart = new Date(start);
+  const weekEnd = new Date(start);
+  weekEnd.setDate(weekEnd.getDate() + 7);
+
+  let seconds = 0;
+  let correct = 0;
+  let answered = 0;
+
+  // 週の開始日から今日まで集計
+  for (
+    let date = new Date(weekStart);
+    date < weekEnd && date <= todayEnd;
+    date.setDate(date.getDate() + 1)
+  ) {
+    const stats = getDailyStats(
+      sessions,
+      getDateKey(date)
+    );
+
+    seconds += stats.studySeconds;
+    correct += stats.correct;
+    answered += stats.answered;
+  }
+
+  monthTimeValues.push(seconds);
+
+  monthAccuracyValues.push(
+    answered > 0
+      ? Math.round(correct / answered * 100)
+      : null
+  );
+
+  // 週の開始日を表示
+  monthLabels.push({
+    date: `${weekStart.getMonth() + 1}/${weekStart.getDate()}`,
+    day: ["日", "月", "火", "水", "木", "金", "土"][weekStart.getDay()]
+  });
+}
+  
+  // データ保存
+  data.time = {
+    week: {
+      value: formatDuration(weekStudySeconds),
+      values: weekTimeValues,
+      labels: weekLabels
+    },
+    month: {
+      value: formatDuration(
+        monthTimeValues.reduce((a, b) => a + b, 0)
+      ),
+      values: monthTimeValues,
+      labels: monthLabels
+    }
+  };
+
+  data.accuracy = {
+  week: {
+    value: weeklyAccuracy === null ? "--%" : `${weeklyAccuracy}%`,
+    values: weekAccuracyValues,
+    labels: weekLabels
+  },
+  month: {
+    value: (() => {
+      let correct = 0;
+      let answered = 0;
+
+      for (
+        let date = new Date(monthStart);
+        date <= todayEnd;
+        date.setDate(date.getDate() + 1)
+      ) {
+        const stats = getDailyStats(
+          sessions,
+          getDateKey(date)
+        );
+
+        correct += stats.correct;
+        answered += stats.answered;
+      }
+
+      return answered > 0
+        ? `${Math.round(correct / answered * 100)}%`
+        : "--%";
+    })(),
+    values: monthAccuracyValues,
+    labels: monthLabels
+  }
+};
+}
+
+// ===================================
+// ⑤ 棒グラフ
+// ===================================
+
+function drawBarChart(values, labels) {
+  chart.className = "chart";
+
+  const maxValue = Math.max(...values, 1);
+
+  values.forEach((value, index) => {
+    const item = document.createElement("div");
+    item.className = "chart-item";
+
+    const bar = document.createElement("div");
+    bar.className = "chart-bar";
+
+    bar.style.height = `${Math.max(
+      value > 0 ? 3 : 0,
+      value / maxValue * 100
+    )}%`;
+
+    const label = document.createElement("span");
+    label.className = "chart-date-label";
+
+    const date = document.createElement("span");
+    date.textContent = labels[index].date;
+
+    const day = document.createElement("span");
+    day.textContent = `(${labels[index].day})`;
+
+    label.appendChild(date);
+    label.appendChild(day);
+
+    item.appendChild(bar);
+    item.appendChild(label);
+
+    item.addEventListener("click", () => {
+      showDetail(index);
+    });
+
+    chart.appendChild(item);
+  });
+}
+
+// ===================================
+// ⑥ 折れ線グラフ
+// ===================================
+
+function drawLineChart(values, labels) {
+  chart.className = "chart line-chart";
+
+  const svgNS = "http://www.w3.org/2000/svg";
+
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", "0 0 320 110");
+  svg.setAttribute("preserveAspectRatio", "none");
+
+  // 横線
+  [20, 55, 90].forEach(y => {
+    const line = document.createElementNS(svgNS, "line");
+
+    line.setAttribute("x1", "10");
+    line.setAttribute("x2", "310");
+    line.setAttribute("y1", y);
+    line.setAttribute("y2", y);
+    line.setAttribute("stroke", "#e5e9f2");
+    line.setAttribute("stroke-width", "1");
+
+    svg.appendChild(line);
+  });
+
+  // データのある点だけを取得
+  const validPoints = values
+    .map((value, index) => {
+      if (value === null) return null;
+
+      const x = values.length === 1
+        ? 160
+        : 10 + index * (300 / (values.length - 1));
+
+      const y = 90 - (value / 100) * 70;
+
+      return { x, y, index };
+    })
+    .filter(point => point !== null);
+
+  // 線を描画
+  if (validPoints.length > 1) {
+    const polyline = document.createElementNS(svgNS, "polyline");
+
+    polyline.setAttribute(
+      "points",
+      validPoints.map(p => `${p.x},${p.y}`).join(" ")
+    );
+
+    polyline.setAttribute("fill", "none");
+    polyline.setAttribute("stroke", "#4263eb");
+    polyline.setAttribute("stroke-width", "3");
+    polyline.setAttribute("stroke-linecap", "round");
+    polyline.setAttribute("stroke-linejoin", "round");
+
+    svg.appendChild(polyline);
+  }
+
+  // 点を描画
+  validPoints.forEach(point => {
+    const circle = document.createElementNS(svgNS, "circle");
+
+    circle.setAttribute("cx", point.x);
+    circle.setAttribute("cy", point.y);
+    circle.setAttribute("r", "4");
+    circle.setAttribute("fill", "#4263eb");
+    circle.setAttribute("stroke", "white");
+    circle.setAttribute("stroke-width", "2");
+    circle.style.cursor = "pointer";
+
+    circle.addEventListener("click", () => {
+      showDetail(point.index);
+    });
+
+    svg.appendChild(circle);
+  });
+
+  chart.appendChild(svg);
+
+  // ラベル
+  const labelContainer = document.createElement("div");
+  labelContainer.className = "line-labels";
+
+ labels.forEach(labelText => {
+  const label = document.createElement("span");
+  label.className = "chart-date-label";
+
+  const date = document.createElement("span");
+  date.textContent = labelText.date;
+
+  const day = document.createElement("span");
+  day.textContent = `(${labelText.day})`;
+
+  label.appendChild(date);
+  label.appendChild(day);
+
+  labelContainer.appendChild(label);
+});
+
+  chart.appendChild(labelContainer);
+}
+
+// ===================================
+// ⑦ 詳細表示
+// ===================================
+
+function showDetail(index) {
+  const currentData = data[currentType][currentPeriod];
+
+  const label =
+  `${currentData.labels[index].date}(${currentData.labels[index].day})`;
+  const value = currentData.values[index];
+
+  let result;
+
+  if (value === null) {
+    result = "学習データなし";
+  } else if (currentType === "time") {
+    result = formatDuration(value);
+  } else {
+    result = `${value}%`;
+  }
+
+  chartDetail.textContent = `${label}：${result}`;
+}
+
+// ===================================
+// ⑧ グラフ更新
+// ===================================
+
+function renderChart() {
+  const currentData = data[currentType][currentPeriod];
+
+  graphLabel.textContent =
+    (currentPeriod === "week" ? "直近7日間の" : "直近5週間の") +
+    (currentType === "time" ? "学習時間" : "平均正答率");
+
+  graphValue.textContent = currentData.value;
+
+  chart.innerHTML = "";
+
+  chartDetail.textContent =
+    "グラフをタッチすると詳細が表示されます";
+
+  if (currentType === "time") {
+    drawBarChart(currentData.values, currentData.labels);
+  } else {
+    drawLineChart(currentData.values, currentData.labels);
+  }
+
+  // ボタン状態
+  timeButton.classList.toggle("active", currentType === "time");
+  accuracyButton.classList.toggle("active", currentType === "accuracy");
+
+  weekButton.classList.toggle("active", currentPeriod === "week");
+  monthButton.classList.toggle("active", currentPeriod === "month");
+
+  // スライダー
+  typeSlider.classList.toggle("right", currentType === "accuracy");
+  periodSlider.classList.toggle("right", currentPeriod === "month");
+}
+
+// ===================================
+// ⑨ ボタン操作
+// ===================================
+
+timeButton.addEventListener("click", () => {
+  currentType = "time";
+  renderChart();
+});
+
+accuracyButton.addEventListener("click", () => {
+  currentType = "accuracy";
+  renderChart();
+});
+
+weekButton.addEventListener("click", () => {
+  currentPeriod = "week";
+  renderChart();
+});
+
+monthButton.addEventListener("click", () => {
+  currentPeriod = "month";
+  renderChart();
+});
+
+// ===================================
+// ⑩ 設定画面
+// ===================================
+
+const settingsView = document.getElementById("settings-view");
+const settingsButton = document.getElementById("settings-button");
+
+const homeSections = document.querySelectorAll(
+  ".analysis, .menu"
+);
+
+// 設定画面の切り替え
+settingsButton.addEventListener("click", () => {
+  const isSettingsOpen = !settingsView.hidden;
+
+  settingsView.hidden = isSettingsOpen;
+
+  homeSections.forEach(section => {
+    section.hidden = !isSettingsOpen;
+  });
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+});
+
+// ===================================
+// ⑪ データバックアップ
+// ===================================
+
+const backupButton = document.getElementById("backup-button");
+const backupStatus = document.getElementById("backup-status");
+
+backupButton.addEventListener("click", async () => {
+  backupButton.disabled = true;
+  backupStatus.textContent = "バックアップを作成しています...";
+
+  try {
+    await downloadDatabaseBackup();
+    backupStatus.textContent = "バックアップファイルを保存しました。";
+  } catch (error) {
+    console.error("バックアップに失敗しました。", error);
+    backupStatus.textContent = "バックアップに失敗しました。";
+  } finally {
+    backupButton.disabled = false;
+  }
+});
+
+// ===================================
+// ⑫ データ復元
+// ===================================
+
+const restoreFile = document.getElementById("restore-file");
+const restoreButton = document.getElementById("restore-button");
+const restoreStatus = document.getElementById("restore-status");
+
+restoreButton.addEventListener("click", async () => {
+  const file = restoreFile.files[0];
+
+  if (!file) {
+    restoreStatus.textContent = "バックアップファイルを選択してください。";
+    return;
+  }
+
+  const confirmed = confirm(
+    "現在の学習データは、バックアップの内容に置き換わります。\n復元してもよろしいですか？"
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  restoreButton.disabled = true;
+  restoreStatus.textContent = "データを復元しています...";
+
+  try {
+    const text = await file.text();
+    const backup = JSON.parse(text);
+
+    await restoreDatabaseBackup(backup);
+
+    alert("データを復元しました。画面を再読み込みします。");
+    window.location.reload();
+
+  } catch (error) {
+    console.error("復元に失敗しました。", error);
+
+    restoreStatus.textContent =
+      error instanceof SyntaxError
+        ? "ファイルの形式が正しくありません。"
+        : error.message || "復元に失敗しました。";
+
+  } finally {
+    restoreButton.disabled = false;
+  }
+});
+
+// ===================================
+// ⑬ 初期表示
+// ===================================
+
+async function initializeHome() {
+  await createGraphData();
+  renderChart();
+}
+
+initializeHome();
