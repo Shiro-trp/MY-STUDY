@@ -1492,11 +1492,6 @@ if (timeLimitGroup) {
     ? "この日本語の英単語を入力してください"
     : "この単語の意味を入力してください";
 
-  // 手動ブックマーク
-  initializeReviewButton(
-    document.getElementById("instant-bookmark-button"),
-    createVocabularyReviewItem(question, isJapaneseToEnglish)
-  );
 
   // フィードバックを隠す
   document.getElementById(
