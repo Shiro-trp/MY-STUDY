@@ -785,12 +785,30 @@ function updateInstantMaterials() {
   instantMaterial.innerHTML =
     '<option value="">教材を選択</option>';
 
+  const mathOption = document.createElement("option");
+  mathOption.value = "builtin-math";
+  mathOption.textContent = "数学";
+  instantMaterial.appendChild(mathOption);
+
   studyMaterials.forEach(material => {
     const option = document.createElement("option");
     option.value = material.id;
     option.textContent = material.title;
     instantMaterial.appendChild(option);
   });
+}
+
+function updateInstantMaterialSettings() {
+  const isMath = instantMaterial.value === "builtin-math";
+  const mathSettings = document.getElementById("instant-math-settings");
+  const vocabularySettings = document.getElementById("instant-vocabulary-settings");
+  const vocabularyExtraSettings = document.getElementById("instant-vocabulary-extra-settings");
+  const questionCountGroup = document.getElementById("instant-question-count")?.closest(".setting-card");
+
+  if (mathSettings) mathSettings.hidden = !isMath;
+  if (vocabularySettings) vocabularySettings.hidden = isMath;
+  if (vocabularyExtraSettings) vocabularyExtraSettings.hidden = isMath;
+  if (questionCountGroup) questionCountGroup.hidden = isMath;
 }
 
 // UNIT一覧を生成
@@ -835,12 +853,16 @@ function updateInstantUnits() {
 }
 
 // 教材変更時
-instantMaterial.addEventListener("change", updateInstantUnits);
+instantMaterial.addEventListener("change", () => {
+  updateInstantUnits();
+  updateInstantMaterialSettings();
+});
 
 // CSV読み込み完了後
 function initializeInstantSettings() {
   updateInstantMaterials();
   updateInstantUnits();
+  updateInstantMaterialSettings();
 
   // 解答形式による制限時間設定の表示切り替え
   const answerModeInputs = document.querySelectorAll(
@@ -1198,6 +1220,11 @@ function getMaterialCategory(materialId) {
 }
 
 function generateInstantQuestions() {
+
+  if (instantMaterial.value === "builtin-math") {
+    alert("数学の問題生成機能は次の開発段階で追加します。");
+    return;
+  }
 
   const materialId = instantMaterial.value;
 
