@@ -115,8 +115,8 @@ function mathBuildQuestion(difficulty, index) {
     const distance = mathRandomInt(1, level === "advanced" ? 10 : level === "standard" ? 7 : 5);
     const multiplier = level === "basic" ? 1 : mathRandomInt(2, 4);
     const offset = -multiplier * center;
-    const left = mathFraction(offset - distance, multiplier);
-    const right = mathFraction(offset + distance, multiplier);
+    const left = mathFraction(-offset - distance, multiplier);
+    const right = mathFraction(-offset + distance, multiplier);
     const expression = (multiplier === 1 ? "" : multiplier) + "x" +
       (offset < 0 ? "-" : "+") + Math.abs(offset);
     return {
