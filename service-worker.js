@@ -20,6 +20,7 @@ const APP_FILES = [
   "./js/app.js",
   "./js/problem.js",
   "./js/math.js",
+  "./js/math-render.js",
   "./js/analysis.js",
   "./js/db.js",
   "./js/review.js"
