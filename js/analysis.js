@@ -364,17 +364,29 @@ function displaySubjectAnalysis(subjectData) {
 // ===================================
 
 async function initializeAnalysis() {
-  const [sessions, materials] = await Promise.all([
-    loadStudySessions(),
-    getAllRecords("materials")
-  ]);
+  const topReview = document.getElementById("top-review-list");
+  const subjectAnalysis = document.getElementById("subject-analysis-list");
 
-  const recentSessions = getRecentSessions(sessions);
+  try {
+    const [sessions, materials] = await Promise.all([
+      loadStudySessions(),
+      getAllRecords("materials")
+    ]);
 
-  const subjectData = analyzeStudyData(recentSessions, materials);
+    const recentSessions = getRecentSessions(sessions);
+    const subjectData = analyzeStudyData(recentSessions, materials);
 
-  displaySubjectAnalysis(subjectData);
-  displayTopReview(subjectData);
+    displaySubjectAnalysis(subjectData);
+    displayTopReview(subjectData);
+  } catch (error) {
+    console.error("分析データの読み込みに失敗しました。", error);
+
+    const message = document.createElement("p");
+    message.textContent = "分析データを読み込めませんでした。画面を再読み込みしてください。";
+
+    if (topReview) topReview.replaceChildren(message.cloneNode(true));
+    if (subjectAnalysis) subjectAnalysis.replaceChildren(message.cloneNode(true));
+  }
 }
 
 initializeAnalysis();
