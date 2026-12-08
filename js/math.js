@@ -8,6 +8,7 @@
 let mathCurrentQuestions = [];
 let mathStartedAt = null;
 let mathLastSettings = null;
+let mathReviewMode = false;
 
 const mathRandomInt = (min, max) =>
   Math.floor(Math.random() * (max - min + 1)) + min;
@@ -241,6 +242,7 @@ function startMathExercise() {
   }
 
   mathLastSettings = { selectedUnits, count, difficulties, mode };
+  mathReviewMode = false;
   mathCurrentQuestions = Array.from({ length: count }, (_, index) => {
     const difficulty = difficulties[index % difficulties.length];
     const question = mathBuildQuestion(difficulty, index);
@@ -261,6 +263,7 @@ function createMathReviewItem(question, index = 0) {
     type: "math",
     prompt: question.prompt,
     answer: question.answers[0],
+    answers: [...question.answers],
     explanation: question.explanation,
     subject: "数学",
     category: "数ⅠA・数と式",
@@ -268,6 +271,29 @@ function createMathReviewItem(question, index = 0) {
     difficulty: question.difficulty,
     questionNumber: index + 1
   };
+}
+
+function startSavedMathReview(item) {
+  const savedAnswers = Array.isArray(item.answers) && item.answers.length
+    ? item.answers
+    : [item.answer];
+
+  mathLastSettings = null;
+  mathReviewMode = true;
+  mathCurrentQuestions = [{
+    prompt: item.prompt,
+    answers: savedAnswers,
+    explanation: item.explanation || "保存時の解説はありません。",
+    unit: item.unit || "数と式｜復習問題",
+    difficulty: item.difficulty || "basic",
+    type: "review",
+    userAnswer: "",
+    result: null
+  }];
+
+  renderMathQuestions();
+  document.getElementById("math-exercise-description").textContent =
+    "復習リストから選んだ問題｜解き直し";
 }
 
 function renderMathQuestions() {
@@ -317,7 +343,10 @@ function renderMathQuestions() {
   document.getElementById("math-answer-form").hidden = false;
   document.getElementById("math-exercise-title").textContent = "数ⅠA｜数と式";
   document.getElementById("math-exercise-description").textContent =
-    `${mathCurrentQuestions.length}問｜すべて解答してからまとめて採点`;
+    mathReviewMode
+      ? "復習リストから選んだ問題｜解き直し"
+      : `${mathCurrentQuestions.length}問｜すべて解答してからまとめて採点`;
+  document.getElementById("math-retry-button").hidden = mathReviewMode;
   mathStartedAt = Date.now();
   document.getElementById("math-elapsed-time").textContent = "解答中";
   showView("math-exercise-view");
