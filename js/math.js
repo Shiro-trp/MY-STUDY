@@ -329,13 +329,7 @@ function renderMathQuestions() {
     input.setAttribute("aria-label", `問${index + 1}の解答`);
     label.appendChild(input);
 
-    const bookmark = document.createElement("button");
-    bookmark.type = "button";
-    bookmark.className = "review-bookmark-button";
-    bookmark.textContent = "☆ 復習リストに保存";
-    initializeReviewButton(bookmark, createMathReviewItem(question, index));
-
-    card.append(heading, prompt, label, bookmark);
+    card.append(heading, prompt, label);
     list.appendChild(card);
   });
 
