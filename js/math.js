@@ -248,8 +248,7 @@ function startMathExercise() {
       ...question,
       difficulty,
       userAnswer: "",
-      result: null,
-      reviewId: `math-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`
+      result: null
     };
   });
   mathCurrentQuestions = mathShuffle(mathCurrentQuestions);
@@ -258,7 +257,7 @@ function startMathExercise() {
 
 function createMathReviewItem(question, index = 0) {
   return {
-    id: `math:${question.reviewId}`,
+    id: `math:${encodeURIComponent(question.prompt)}`,
     type: "math",
     prompt: question.prompt,
     answer: question.answers[0],
