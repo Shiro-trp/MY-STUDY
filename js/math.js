@@ -139,9 +139,11 @@ function mathBuildQuestion(difficulty, index) {
   const actualConstant = negative ? -constant : constant;
   const actualRelation = negative ? (relation === "<" ? ">" : "<") : relation;
   const term = (actualConstant >= 0 ? "+ " : "- ") + Math.abs(actualConstant);
+  const coefficientText = actualCoefficient === 1 ? "x" :
+    actualCoefficient === -1 ? "-x" : actualCoefficient + "x";
   const answer = "x" + relation + solution;
   return {
-    prompt: "次の不等式を解け。\n" + actualCoefficient + "x " + term + " " + actualRelation + " " + actualRight,
+    prompt: "次の不等式を解け。\n" + coefficientText + " " + term + " " + actualRelation + " " + actualRight,
     answers: [answer],
     explanation: "両辺から定数項を移項し、x の係数で割る。\n係数が" +
       (actualCoefficient < 0 ? "負" : "正") + "なので、不等号の向き" +
@@ -163,7 +165,8 @@ function mathNormalizeAnswer(value) {
     .replace(/²/g, "^2")
     .replace(/√\(/g, "sqrt(")
     .replace(/√/g, "sqrt")
-    .replace(/\*/g, "");
+    .replace(/\*/g, "")
+    .replace(/^x=/, "");
 }
 
 function mathParsePolynomial(value) {
