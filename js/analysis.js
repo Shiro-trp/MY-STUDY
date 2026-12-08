@@ -368,6 +368,9 @@ async function initializeAnalysis() {
   const subjectAnalysis = document.getElementById("subject-analysis-list");
 
   try {
+    // データベースの起動完了を確認してから読み込む
+    await dbReady;
+
     const [sessions, materials] = await Promise.all([
       loadStudySessions(),
       getAllRecords("materials")
@@ -382,7 +385,10 @@ async function initializeAnalysis() {
     console.error("分析データの読み込みに失敗しました。", error);
 
     const message = document.createElement("p");
-    message.textContent = "分析データを読み込めませんでした。画面を再読み込みしてください。";
+    const detail = error?.message || String(error);
+    message.textContent =
+      "分析データを読み込めませんでした。\n" +
+      "エラー詳細: " + detail;
 
     if (topReview) topReview.replaceChildren(message.cloneNode(true));
     if (subjectAnalysis) subjectAnalysis.replaceChildren(message.cloneNode(true));
