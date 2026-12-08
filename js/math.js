@@ -29,89 +29,124 @@ function mathFraction(numerator, denominator) {
   return d === 1 ? String(n) : `${n}/${d}`;
 }
 
+function mathFormatPolynomial(a, b, c) {
+  const terms = [];
+  const addTerm = (coefficient, variable) => {
+    if (coefficient === 0) return;
+    const sign = coefficient < 0 ? "-" : "+";
+    const absolute = Math.abs(coefficient);
+    const value = variable ? (absolute === 1 ? "" : absolute) + variable : String(absolute);
+    if (terms.length === 0) terms.push((coefficient < 0 ? "-" : "") + value);
+    else terms.push(" " + sign + " " + value);
+  };
+  addTerm(a, "x^2");
+  addTerm(b, "x");
+  addTerm(c, "");
+  return terms.join("") || "0";
+}
+
 function mathBuildQuestion(difficulty, index) {
   const types = ["expand", "factor", "radical", "absolute", "inequality"];
   const type = types[index % types.length];
   const level = difficulty;
 
   if (type === "expand") {
-    const a = mathRandomInt(level === "basic" ? 1 : 2, level === "advanced" ? 9 : 6);
-    const b = mathRandomInt(level === "basic" ? 1 : 2, level === "advanced" ? 9 : 6);
-    const sum = a + b;
-    const product = a * b;
-    const sign = Math.random() < 0.5 ? 1 : -1;
-    const signedB = b * sign;
-    const middle = a + signedB;
-    const answer = middle === 0
-      ? `x^2 + ${product * sign}`
-      : `x^2 ${middle > 0 ? "+" : "-"} ${Math.abs(middle)}x ${product * sign >= 0 ? "+" : "-"} ${Math.abs(product * sign)}`;
+    let a, b, c, d;
+    if (level === "basic") {
+      a = 1; b = mathRandomInt(1, 5); c = 1; d = mathRandomInt(1, 5);
+    } else if (level === "standard") {
+      a = 1; b = mathRandomInt(-6, 6) || 2; c = 1; d = mathRandomInt(-6, 6) || -3;
+    } else {
+      a = mathRandomInt(2, 4); b = mathRandomInt(-7, 7) || 3;
+      c = mathRandomInt(2, 4); d = mathRandomInt(-7, 7) || -2;
+    }
+    const A = a * c, B = a * d + b * c, C = b * d;
+    const answer = mathFormatPolynomial(A, B, C);
+    const signed = n => (n < 0 ? "- " : "+ ") + Math.abs(n);
+    const leftFactor = (a === 1 ? "x" : a + "x") + " " + signed(b);
+    const rightFactor = (c === 1 ? "x" : c + "x") + " " + signed(d);
     return {
-      prompt: `次の式を展開せよ。\n(x + ${a})(x ${signedB >= 0 ? "+" : "-"} ${Math.abs(signedB)})`,
+      prompt: "次の式を展開せよ。\n(" + leftFactor + ")(" + rightFactor + ")",
       answers: [answer],
-      explanation: `分配法則より x² + (${a} ${signedB >= 0 ? "+" : "-"} ${Math.abs(signedB)})x + ${a * signedB}。`,
-      unit: "数と式｜展開・因数分解",
-      type
+      explanation: "分配法則で各項を掛ける。\n" + A + "x² + (" + B + ")x + (" + C + ") = " + answer + "。",
+      unit: "数と式｜展開・因数分解", type
     };
   }
 
   if (type === "factor") {
-    const a = mathRandomInt(1, level === "advanced" ? 9 : 6);
-    const b = mathRandomInt(1, level === "advanced" ? 9 : 6);
-    const sum = a + b;
-    const product = a * b;
-    const answer = `(x+${a})(x+${b})`;
+    let a, b, c, d;
+    if (level === "basic") {
+      a = 1; c = 1; b = mathRandomInt(1, 6); d = mathRandomInt(1, 6);
+    } else if (level === "standard") {
+      a = 1; c = 1; b = mathRandomInt(-6, 6) || 2; d = mathRandomInt(-6, 6) || -3;
+    } else {
+      a = mathRandomInt(2, 4); c = 1;
+      b = mathRandomInt(-6, 6) || 2; d = mathRandomInt(-6, 6) || -3;
+    }
+    const A = a * c, B = a * d + b * c, C = b * d;
+    const expression = mathFormatPolynomial(A, B, C);
+    const makeFactor = (p, q) => "(" + (p === 1 ? "x" : p + "x") + (q < 0 ? "-" : "+") + Math.abs(q) + ")";
+    const factor = makeFactor(a, b) + makeFactor(c, d);
+    const reverseFactor = makeFactor(c, d) + makeFactor(a, b);
     return {
-      prompt: `次の式を因数分解せよ。\nx² + ${sum}x + ${product}`,
-      answers: [answer, `(x+${b})(x+${a})`],
-      explanation: `積が ${product}、和が ${sum} となる2数は ${a} と ${b}。したがって (x+${a})(x+${b})。`,
-      unit: "数と式｜展開・因数分解",
-      type
+      prompt: "次の式を因数分解せよ。\n" + expression,
+      answers: [factor, reverseFactor],
+      explanation: "展開したときに " + expression + " となる2つの一次式を見つける。\n" + expression + " = " + factor + "。",
+      unit: "数と式｜展開・因数分解", type
     };
   }
 
   if (type === "radical") {
-    const outside = mathRandomInt(2, level === "advanced" ? 8 : 5);
-    const inside = [2, 3, 5, 6, 7, 10, 11, 13][mathRandomInt(0, 7)];
+    const outside = mathRandomInt(2, level === "advanced" ? 9 : level === "standard" ? 7 : 5);
+    const options = [2, 3, 5, 6, 7, 10, 11, 13];
+    const inside = options[mathRandomInt(0, options.length - 1)];
     const radicand = outside * outside * inside;
-    const answer = `${outside}√${inside}`;
+    const answer = outside + "√" + inside;
     return {
-      prompt: `次の平方根を簡単にせよ。\n√${radicand}`,
-      answers: [answer, `${outside}√(${inside})`, `${outside}sqrt(${inside})`],
-      explanation: `√${radicand} = √(${outside}²×${inside}) = ${outside}√${inside}。`,
-      unit: "数と式｜実数・平方根",
-      type
+      prompt: "次の平方根を簡単にせよ。\n√" + radicand,
+      answers: [answer, outside + "√(" + inside + ")", outside + "sqrt(" + inside + ")"],
+      explanation: "平方因子を取り出す。\n√" + radicand + " = √(" + outside + "²×" + inside + ") = " + answer + "。",
+      unit: "数と式｜実数・平方根", type
     };
   }
 
   if (type === "absolute") {
     const center = mathRandomInt(-5, 5);
-    const distance = mathRandomInt(1, level === "advanced" ? 9 : 6);
-    const left = center - distance;
-    const right = center + distance;
-    const expression = center >= 0 ? `x-${center}` : `x+${Math.abs(center)}`;
+    const distance = mathRandomInt(1, level === "advanced" ? 10 : level === "standard" ? 7 : 5);
+    const multiplier = level === "basic" ? 1 : mathRandomInt(2, 4);
+    const offset = -multiplier * center;
+    const left = mathFraction(offset - distance, multiplier);
+    const right = mathFraction(offset + distance, multiplier);
+    const expression = (multiplier === 1 ? "" : multiplier) + "x" +
+      (offset < 0 ? "-" : "+") + Math.abs(offset);
     return {
-      prompt: `方程式 | ${expression} | = ${distance} を解け。\n解は x= を用いて2つ答えること。`,
-      answers: [`x=${left},${right}`, `${left},${right}`, `x=${right},${left}`, `${right},${left}`],
-      explanation: `絶対値の定義より ${expression}=${distance} または ${expression}=-${distance}。よって x=${left}, ${right}。`,
-      unit: "数と式｜絶対値",
-      type
+      prompt: "方程式 |" + expression + "| = " + distance + " を解け。\n解は小さい順に2つ答えること。",
+      answers: ["x=" + left + "," + right, left + "," + right],
+      explanation: "絶対値の定義より " + expression + " = " + distance +
+        " または " + expression + " = -" + distance + "。\nx = " + left + ", " + right + "。",
+      unit: "数と式｜絶対値", type
     };
   }
 
-  const coefficient = mathRandomInt(1, level === "advanced" ? 7 : 4);
+  const coefficient = mathRandomInt(1, level === "advanced" ? 7 : level === "standard" ? 5 : 3);
   const solution = mathRandomInt(-6, 8);
   const constant = mathRandomInt(-8, 8);
   const rightSide = coefficient * solution + constant;
   const relation = Math.random() < 0.5 ? "<" : ">";
-  const answerRelation = relation;
-  const answer = `x${answerRelation}${solution}`;
-  const term = constant >= 0 ? `+${constant}` : `-${Math.abs(constant)}`;
+  const negative = level !== "basic" && Math.random() < (level === "advanced" ? 0.65 : 0.35);
+  const actualCoefficient = negative ? -coefficient : coefficient;
+  const actualRight = negative ? -rightSide : rightSide;
+  const actualConstant = negative ? -constant : constant;
+  const actualRelation = negative ? (relation === "<" ? ">" : "<") : relation;
+  const term = (actualConstant >= 0 ? "+ " : "- ") + Math.abs(actualConstant);
+  const answer = "x" + actualRelation + solution;
   return {
-    prompt: `次の不等式を解け。\n${coefficient}x ${term} ${relation} ${rightSide}`,
+    prompt: "次の不等式を解け。\n" + actualCoefficient + "x " + term + " " + actualRelation + " " + actualRight,
     answers: [answer],
-    explanation: `両辺から ${constant} を引き、正の数 ${coefficient} で割る。${coefficient} が正なので不等号の向きは変わらず、${answer}。`,
-    unit: "数と式｜一次不等式",
-    type
+    explanation: "両辺から定数項を移項し、x の係数で割る。\n係数が" +
+      (actualCoefficient < 0 ? "負" : "正") + "なので、不等号の向き" +
+      (actualCoefficient < 0 ? "を逆にして" : "は変えずに") + "、" + answer + "。",
+    unit: "数と式｜一次不等式", type
   };
 }
 
@@ -122,21 +157,58 @@ function mathNormalizeAnswer(value) {
     .replace(/[０-９]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xFEE0))
     .replace(/ｘ/g, "x")
     .replace(/×/g, "*")
-    .replace(/＋/g, "+")
-    .replace(/－|−/g, "-")
-    .replace(/＝/g, "=")
+    .replace(/[＋]/g, "+")
+    .replace(/[－−]/g, "-")
+    .replace(/[＝]/g, "=")
     .replace(/²/g, "^2")
     .replace(/√\(/g, "sqrt(")
     .replace(/√/g, "sqrt")
     .replace(/\*/g, "");
 }
 
+function mathParsePolynomial(value) {
+  const source = mathNormalizeAnswer(value).replace(/=/g, "");
+  if (!source || /[^0-9x^+./-]/.test(source)) return null;
+
+  const coefficients = [0, 0, 0];
+  const tokenPattern = /([+-]?)(?:(\d+(?:\/\d+)?)?\*?x(?:\^([0-2]))?|(\d+(?:\/\d+)?))/gy;
+  let position = 0;
+
+  while (position < source.length) {
+    tokenPattern.lastIndex = position;
+    const match = tokenPattern.exec(source);
+    if (!match || match[0].length === 0) return null;
+    const sign = match[1] === "-" ? -1 : 1;
+    if (match[4] !== undefined) {
+      const parts = match[4].split("/");
+      const number = parts.length === 2 ? Number(parts[0]) / Number(parts[1]) : Number(parts[0]);
+      coefficients[2] += sign * number;
+    } else {
+      const parts = (match[2] || "1").split("/");
+      const coefficient = parts.length === 2 ? Number(parts[0]) / Number(parts[1]) : Number(parts[0]);
+      const power = match[3] === undefined ? 1 : Number(match[3]);
+      coefficients[2 - power] += sign * coefficient;
+    }
+    position = tokenPattern.lastIndex;
+  }
+
+  if (coefficients.some(number => !Number.isFinite(number))) return null;
+  return coefficients.map(number => Math.round(number * 1e8) / 1e8);
+}
+
 function mathIsCorrect(input, acceptedAnswers) {
   const normalized = mathNormalizeAnswer(input);
   if (!normalized) return false;
-  return acceptedAnswers.some(answer =>
-    normalized === mathNormalizeAnswer(answer)
-  );
+  if (acceptedAnswers.some(answer => normalized === mathNormalizeAnswer(answer))) return true;
+
+  const inputPolynomial = mathParsePolynomial(input);
+  if (!inputPolynomial) return false;
+  return acceptedAnswers.some(answer => {
+    const expected = mathParsePolynomial(answer);
+    return expected && inputPolynomial.every((value, index) =>
+      Math.abs(value - expected[index]) < 1e-8
+    );
+  });
 }
 
 function startMathExercise() {
