@@ -40,20 +40,20 @@ function openDatabase() {
       });
       }
 
-      // 類義語判定
+            // 類義語判定
       if (!database.objectStoreNames.contains("synonyms")) {
         database.createObjectStore("synonyms", {
           keyPath: "id"
         });
       }
-    };
 
-    // 教材管理
-    if (!database.objectStoreNames.contains("materials")) {
-      database.createObjectStore("materials", {
-      keyPath: "id"
-      });
-    }
+      // 教材管理
+      if (!database.objectStoreNames.contains("materials")) {
+        database.createObjectStore("materials", {
+          keyPath: "id"
+        });
+      }
+    };
 
     request.onsuccess = event => {
       db = event.target.result;
