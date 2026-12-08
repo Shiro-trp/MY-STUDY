@@ -465,7 +465,15 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
     const explanation = document.createElement("p");
     explanation.textContent = `解説：${question.explanation}`;
 
-    card.append(title, prompt, user, answer, explanation);
+    const bookmark = document.createElement("button");
+    bookmark.type = "button";
+    bookmark.className = "review-bookmark-button";
+    initializeReviewButton(
+      bookmark,
+      createMathReviewItem(question, index)
+    );
+
+    card.append(title, prompt, user, answer, explanation, bookmark);
     list.appendChild(card);
   });
 
