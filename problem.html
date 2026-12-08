@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#ffffff">
   <title>問題集 | MY STUDY</title>
   <link rel="stylesheet" href="css/problem.css">
+  <link rel="stylesheet" href="css/math.css">
 </head>
 <body>
 
@@ -699,6 +700,35 @@
 
       </section>
       
+
+<!-- 数学演習画面 -->
+<section class="page-view" id="math-exercise-view" hidden>
+  <div class="math-page-header">
+    <button type="button" class="back-button" id="math-exit-button">← 設定に戻る</button>
+    <div>
+      <p class="eyebrow">MATHEMATICS</p>
+      <h1 id="math-exercise-title">数ⅠA｜数と式</h1>
+      <p id="math-exercise-description">すべての問題に解答してから採点しよう。</p>
+    </div>
+    <p id="math-elapsed-time" aria-live="polite">解答中</p>
+  </div>
+  <form id="math-answer-form">
+    <div id="math-question-list"></div>
+    <button type="submit" class="primary-button math-submit-button">まとめて採点する</button>
+  </form>
+  <section id="math-result-area" hidden>
+    <div class="math-result-summary">
+      <p class="eyebrow">RESULT</p>
+      <h2>演習結果</h2>
+      <p id="math-result-score"></p>
+      <p id="math-result-time"></p>
+    </div>
+    <div id="math-result-list"></div>
+    <button type="button" class="primary-button" id="math-retry-button">同じ条件でもう一度</button>
+    <button type="button" class="secondary-button" id="math-back-settings-button">設定に戻る</button>
+  </section>
+</section>
+
 <!-- 類義語辞書管理画面 -->
 <section class="page-view" id="synonym-view" hidden>
 
@@ -786,6 +816,7 @@
 
   <script src="js/db.js"></script>
   <script src="js/problem.js"></script>
+  <script src="js/math.js"></script>
   <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {

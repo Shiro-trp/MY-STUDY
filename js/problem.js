@@ -1217,7 +1217,7 @@ function getMaterialCategory(materialId) {
 function generateInstantQuestions() {
 
   if (instantMaterial.value === "builtin-math") {
-    alert("数学の問題生成機能は次の開発段階で追加します。");
+    startMathExercise();
     return;
   }
 
