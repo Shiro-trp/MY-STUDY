@@ -1431,7 +1431,10 @@ function createVocabularyReviewItem(question, isJapaneseToEnglish = false) {
     materialId: question.materialId || "",
     unit: question.unit || "",
     partOfSpeech: question.partOfSpeech || "",
-    isJapaneseToEnglish
+    isJapaneseToEnglish,
+    answerMode: document.querySelector(
+      'input[name="instant-answer-mode"]:checked'
+    )?.value || "choice"
   };
 }
 
@@ -2182,16 +2185,19 @@ async function startSavedVocabularyReview(item) {
   document.querySelector(
     `input[name="instant-direction"][value="${isJapaneseToEnglish ? "ja-en" : "en-ja"}"]`
   ).checked = true;
+  const answerMode = item.answerMode || "choice";
   document.querySelector(
-    'input[name="instant-answer-mode"][value="choice"]'
+    `input[name="instant-answer-mode"][value="${answerMode}"]`
   ).checked = true;
 
   currentSubject = item.subject || question.subject || "英語";
   currentCategory = item.category || question.material || "単語";
   currentQuestions = [question];
-  currentQuestionChoices = [generateChoices(question)];
+  currentQuestionChoices = answerMode === "choice"
+    ? [generateChoices(question)]
+    : [[]];
 
-  if (!currentQuestionChoices[0]) {
+  if (answerMode === "choice" && !currentQuestionChoices[0]) {
     alert("この問題の4択を作成できませんでした。");
     return;
   }
