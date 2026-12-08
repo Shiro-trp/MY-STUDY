@@ -332,14 +332,14 @@ async function submitMathAnswers(event) {
     status: "completed",
     questionCount: mathCurrentQuestions.length,
     correctCount,
-    incorrectCount: incorrectCount + unansweredCount,
-    timeoutCount: 0,
+    incorrectCount,
+    timeoutCount: unansweredCount,
     questions: mathCurrentQuestions.map((question, index) => ({
       id: `math-${Date.now()}-${index}`,
       word: question.prompt,
       meaning: question.answers[0],
       unit: question.unit,
-      result: question.result === "correct" ? "correct" : "incorrect",
+      result: question.result === "unanswered" ? "timeout" : question.result,
       userAnswer: question.userAnswer,
       difficulty: question.difficulty
     }))
