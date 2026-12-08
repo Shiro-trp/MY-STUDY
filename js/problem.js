@@ -2020,6 +2020,23 @@ async function finishInstantExercise() {
       card.appendChild(top);
       card.appendChild(meaning);
 
+      const question = studyDatabase.find(
+        question => question.id === item.id
+      );
+      if (question) {
+        const direction = document.querySelector(
+          'input[name="instant-direction"]:checked'
+        )?.value;
+        const bookmark = document.createElement("button");
+        bookmark.type = "button";
+        bookmark.className = "review-bookmark-button";
+        initializeReviewButton(
+          bookmark,
+          createVocabularyReviewItem(question, direction === "ja-en")
+        );
+        card.appendChild(bookmark);
+      }
+
       wrongList.appendChild(card);
     });
   }
