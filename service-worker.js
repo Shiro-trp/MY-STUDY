@@ -4,7 +4,7 @@
 // MY STUDY Service Worker
 // ===================================
 
-const CACHE_NAME = "my-study-v5";
+const CACHE_NAME = "my-study-v6";
 
 // アプリの基本ファイル
 const APP_FILES = [
@@ -22,25 +22,27 @@ const APP_FILES = [
   "./js/db.js"
 ];
 
-// インストール時にキャッシュ
+// インストール時にキャッシュし、完了したら新しいWorkerを待機させず有効化
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(APP_FILES);
-    })
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_FILES))
+      .then(() => self.skipWaiting())
   );
 });
 
-// 古いキャッシュを削除
+// 古いキャッシュを削除し、新しいWorkerをページに適用
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames
-          .filter(name => name !== CACHE_NAME)
-          .map(name => caches.delete(name))
-      );
-    })
+    caches.keys()
+      .then(cacheNames => {
+        return Promise.all(
+          cacheNames
+            .filter(name => name !== CACHE_NAME)
+            .map(name => caches.delete(name))
+        );
+      })
+      .then(() => self.clients.claim())
   );
 });
 
