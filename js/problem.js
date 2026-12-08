@@ -1430,7 +1430,8 @@ function createVocabularyReviewItem(question, isJapaneseToEnglish = false) {
     material: question.material || "",
     materialId: question.materialId || "",
     unit: question.unit || "",
-    partOfSpeech: question.partOfSpeech || ""
+    partOfSpeech: question.partOfSpeech || "",
+    isJapaneseToEnglish
   };
 }
 
@@ -2164,6 +2165,41 @@ importButton.addEventListener("click", async () => {
 });
 
 // ===================================
+// 保存した英単語の復習を開始
+// ===================================
+
+async function startSavedVocabularyReview(item) {
+  const question = studyDatabase.find(entry => entry.id === item.questionId);
+
+  if (!question) {
+    alert("この単語データが見つかりません。教材データを再インポートしてからお試しください。");
+    return;
+  }
+
+  const isJapaneseToEnglish = item.isJapaneseToEnglish ??
+    (item.prompt === question.meaning);
+
+  document.querySelector(
+    `input[name="instant-direction"][value="${isJapaneseToEnglish ? "ja-en" : "en-ja"}"]`
+  ).checked = true;
+  document.querySelector(
+    'input[name="instant-answer-mode"][value="choice"]'
+  ).checked = true;
+
+  currentSubject = item.subject || question.subject || "英語";
+  currentCategory = item.category || question.material || "単語";
+  currentQuestions = [question];
+  currentQuestionChoices = [generateChoices(question)];
+
+  if (!currentQuestionChoices[0]) {
+    alert("この問題の4択を作成できませんでした。");
+    return;
+  }
+
+  displayInstantQuestions();
+}
+
+// ===================================
 // ㉒ 初期化
 // ===================================
 
@@ -2183,6 +2219,29 @@ async function initializeProblemPage() {
 
   // 問題データ読み込み
   await loadStudyDatabase();
+
+  // 分析画面から指定された復習問題を開く
+  const reviewId = new URLSearchParams(window.location.search).get("review");
+  if (reviewId) {
+    try {
+      const reviewItem = await getReviewItem(reviewId);
+      if (!reviewItem) {
+        alert("復習リストに問題が見つかりません。");
+        return;
+      }
+
+      if (reviewItem.type === "math") {
+        startSavedMathReview(reviewItem);
+      } else if (reviewItem.type === "vocabulary") {
+        await startSavedVocabularyReview(reviewItem);
+      } else {
+        alert("この問題形式の解き直しにはまだ対応していません。");
+      }
+    } catch (error) {
+      console.error("復習問題を開けませんでした。", error);
+      alert("復習問題を開けませんでした。");
+    }
+  }
 }
 
 initializeProblemPage();
