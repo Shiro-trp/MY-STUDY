@@ -261,6 +261,7 @@ function createMathReviewItem(question, index = 0) {
     type: "math",
     prompt: question.prompt,
     answer: question.answers[0],
+    answers: [...question.answers],
     explanation: question.explanation,
     subject: "数学",
     category: "数ⅠA・数と式",
@@ -268,6 +269,28 @@ function createMathReviewItem(question, index = 0) {
     difficulty: question.difficulty,
     questionNumber: index + 1
   };
+}
+
+function startSavedMathReview(item) {
+  const savedAnswers = Array.isArray(item.answers) && item.answers.length
+    ? item.answers
+    : [item.answer];
+
+  mathLastSettings = null;
+  mathCurrentQuestions = [{
+    prompt: item.prompt,
+    answers: savedAnswers,
+    explanation: item.explanation || "保存時の解説はありません。",
+    unit: item.unit || "数と式｜復習問題",
+    difficulty: item.difficulty || "basic",
+    type: "review",
+    userAnswer: "",
+    result: null
+  }];
+
+  renderMathQuestions();
+  document.getElementById("math-exercise-description").textContent =
+    "復習リストから選んだ問題｜解き直し";
 }
 
 function renderMathQuestions() {
