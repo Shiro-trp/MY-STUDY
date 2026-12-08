@@ -423,6 +423,16 @@ async function displaySavedReviewItems(items) {
     const actions = document.createElement("div");
     actions.className = "saved-review-actions";
 
+    const retryButton = document.createElement("button");
+    retryButton.type = "button";
+    retryButton.className = "review-retry-button";
+    retryButton.textContent = "解き直す";
+    retryButton.addEventListener("click", () => {
+      const target = new URL("problem.html", window.location.href);
+      target.searchParams.set("review", item.id);
+      window.location.href = target.href;
+    });
+
     const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.className = "review-remove-button";
@@ -444,7 +454,7 @@ async function displaySavedReviewItems(items) {
       }
     });
 
-    actions.appendChild(removeButton);
+    actions.append(retryButton, removeButton);
     card.append(header, prompt, meta, answerDetails, actions);
     container.appendChild(card);
   });
