@@ -162,6 +162,7 @@ function mathNormalizeAnswer(value) {
     .replace(/[＋]/g, "+")
     .replace(/[－−]/g, "-")
     .replace(/[＝]/g, "=")
+    .replace(/[、，]/g, ",")
     .replace(/²/g, "^2")
     .replace(/√\(/g, "sqrt(")
     .replace(/√/g, "sqrt")
