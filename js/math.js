@@ -244,10 +244,30 @@ function startMathExercise() {
   mathCurrentQuestions = Array.from({ length: count }, (_, index) => {
     const difficulty = difficulties[index % difficulties.length];
     const question = mathBuildQuestion(difficulty, index);
-    return { ...question, difficulty, userAnswer: "", result: null };
+    return {
+      ...question,
+      difficulty,
+      userAnswer: "",
+      result: null
+    };
   });
   mathCurrentQuestions = mathShuffle(mathCurrentQuestions);
   renderMathQuestions();
+}
+
+function createMathReviewItem(question, index = 0) {
+  return {
+    id: `math:${encodeURIComponent(question.prompt)}`,
+    type: "math",
+    prompt: question.prompt,
+    answer: question.answers[0],
+    explanation: question.explanation,
+    subject: "数学",
+    category: "数ⅠA・数と式",
+    unit: question.unit,
+    difficulty: question.difficulty,
+    questionNumber: index + 1
+  };
 }
 
 function renderMathQuestions() {
@@ -283,7 +303,13 @@ function renderMathQuestions() {
     input.setAttribute("aria-label", `問${index + 1}の解答`);
     label.appendChild(input);
 
-    card.append(heading, prompt, label);
+    const bookmark = document.createElement("button");
+    bookmark.type = "button";
+    bookmark.className = "review-bookmark-button";
+    bookmark.textContent = "☆ 復習リストに保存";
+    initializeReviewButton(bookmark, createMathReviewItem(question, index));
+
+    card.append(heading, prompt, label, bookmark);
     list.appendChild(card);
   });
 
@@ -318,6 +344,20 @@ async function submitMathAnswers(event) {
       question.result = "incorrect";
     }
   });
+
+  // 不正解・未回答の問題を復習リストへ自動保存
+  try {
+    await Promise.all(
+      mathCurrentQuestions
+        .map((question, index) => ({ question, index }))
+        .filter(({ question }) => question.result !== "correct")
+        .map(({ question, index }) =>
+          saveReviewItem(createMathReviewItem(question, index), "auto")
+        )
+    );
+  } catch (error) {
+    console.error("数学の復習問題を自動保存できませんでした。", error);
+  }
 
   const elapsedSeconds = Math.max(1, Math.floor((Date.now() - mathStartedAt) / 1000));
   const incorrectCount = mathCurrentQuestions.length - correctCount - unansweredCount;

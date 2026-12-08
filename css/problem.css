@@ -1735,3 +1735,24 @@ input[type="radio"] {
   color: var(--text-color);
   font-size: 15px;
 }
+
+
+/* 復習リストのブックマーク */
+.review-bookmark-button {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px solid #d9e0ec;
+  border-radius: 9px;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-bookmark-button.is-saved {
+  border-color: #e5c46b;
+  background: #fff9e8;
+  color: #8a6417;
+}

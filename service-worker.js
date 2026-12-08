@@ -4,7 +4,7 @@
 // MY STUDY Service Worker
 // ===================================
 
-const CACHE_NAME = "my-study-v7";
+const CACHE_NAME = "my-study-v8";
 
 // アプリの基本ファイル
 const APP_FILES = [
@@ -21,7 +21,8 @@ const APP_FILES = [
   "./js/problem.js",
   "./js/math.js",
   "./js/analysis.js",
-  "./js/db.js"
+  "./js/db.js",
+  "./js/review.js"
 ];
 
 // インストール時にキャッシュし、完了したら新しいWorkerを待機させず有効化

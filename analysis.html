@@ -30,6 +30,17 @@
   </div>
     </section>
 
+    <section id="saved-review-section">
+      <div class="review-section-heading">
+        <h2>復習リスト</h2>
+        <span id="saved-review-count">0問</span>
+      </div>
+      <p class="analysis-period">保存した問題を確認できます。</p>
+      <div id="saved-review-list">
+        <p>復習リストを読み込んでいます...</p>
+      </div>
+    </section>
+
     <section id="subject-analysis">
   <h2>教科別分析</h2>
   <p class="analysis-period">直近7日間の学習結果</p>
@@ -41,6 +52,7 @@
 
   </main>
   <script src="js/db.js"></script>
+  <script src="js/review.js"></script>
   <script src="js/analysis.js"></script>
   <script>
   if ("serviceWorker" in navigator) {

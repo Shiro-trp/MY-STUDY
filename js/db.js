@@ -5,7 +5,7 @@
 // ===================================
 
 const DB_NAME = "myStudyDB";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 let db = null;
 
@@ -50,6 +50,13 @@ function openDatabase() {
       // 教材管理
       if (!database.objectStoreNames.contains("materials")) {
         database.createObjectStore("materials", {
+          keyPath: "id"
+        });
+      }
+
+      // 復習リスト・ブックマーク
+      if (!database.objectStoreNames.contains("reviewItems")) {
+        database.createObjectStore("reviewItems", {
           keyPath: "id"
         });
       }
@@ -170,7 +177,8 @@ async function createDatabaseBackup() {
   "history",
   "sessions",
   "synonyms",
-  "materials"
+  "materials",
+  "reviewItems"
 ];
 
   const transaction = db.transaction(storeNames, "readonly");
@@ -220,13 +228,15 @@ async function createDatabaseBackup() {
   history,
   sessions,
   synonyms,
-  materials
+  materials,
+  reviewItems
 ] = await Promise.all([
   getAll("questions"),
   getAll("history"),
   getSessionEntries(),
   getAll("synonyms"),
-  getAll("materials")
+  getAll("materials"),
+  getAll("reviewItems")
 ]);
 
   return {
@@ -239,7 +249,8 @@ async function createDatabaseBackup() {
   history,
   sessions,
   synonyms,
-  materials
+  materials,
+  reviewItems
     }
   };
 }
@@ -253,7 +264,8 @@ async function restoreDatabaseBackup(backup) {
   "history",
   "sessions",
   "synonyms",
-  "materials"
+  "materials",
+  "reviewItems"
 ];
 
   // バックアップ形式を確認
@@ -268,8 +280,8 @@ async function restoreDatabaseBackup(backup) {
 
   // 各データが配列か確認
   for (const storeName of storeNames) {
-  if (storeName === "materials") {
-    backup.data.materials ??= [];
+  if (storeName === "materials" || storeName === "reviewItems") {
+    backup.data[storeName] ??= [];
   }
 
   if (!Array.isArray(backup.data[storeName])) {
@@ -339,7 +351,12 @@ async function restoreDatabaseBackup(backup) {
 
     // 教材情報
     for (const record of backup.data.materials) {
-    transaction.objectStore("materials").put(record);
+      transaction.objectStore("materials").put(record);
+    }
+
+    // 復習リスト
+    for (const record of backup.data.reviewItems) {
+      transaction.objectStore("reviewItems").put(record);
     }
 
   } catch (error) {

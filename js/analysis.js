@@ -360,7 +360,98 @@ function displaySubjectAnalysis(subjectData) {
 }
 
 // ===================================
-// ⑨ 初期化
+// ⑨ 保存した問題の表示
+// ===================================
+
+async function displaySavedReviewItems(items) {
+  const container = document.getElementById("saved-review-list");
+  const count = document.getElementById("saved-review-count");
+  if (!container || !count) return;
+
+  const sortedItems = [...items].sort((a, b) =>
+    new Date(b.savedAt || 0) - new Date(a.savedAt || 0)
+  );
+
+  count.textContent = `${sortedItems.length}問`;
+  container.replaceChildren();
+
+  if (sortedItems.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "保存された問題はありません。";
+    container.appendChild(empty);
+    return;
+  }
+
+  sortedItems.forEach(item => {
+    const card = document.createElement("article");
+    card.className = "saved-review-card";
+
+    const header = document.createElement("div");
+    header.className = "saved-review-header";
+
+    const subject = document.createElement("strong");
+    subject.textContent = item.subject || "その他";
+
+    const source = document.createElement("span");
+    source.textContent = item.type === "math" ? "数学" : "単語";
+    header.append(subject, source);
+
+    const prompt = document.createElement("p");
+    prompt.className = "saved-review-prompt";
+    prompt.textContent = item.prompt || item.word || "問題";
+
+    const meta = document.createElement("p");
+    meta.className = "saved-review-meta";
+    meta.textContent = [item.category, item.unit, item.difficulty]
+      .filter(Boolean)
+      .join("｜");
+
+    const answerDetails = document.createElement("details");
+    answerDetails.className = "saved-review-answer";
+
+    const answerSummary = document.createElement("summary");
+    answerSummary.textContent = "解答・解説を見る";
+
+    const answer = document.createElement("p");
+    answer.textContent = `解答：${item.answer || item.meaning || "未登録"}`;
+
+    const explanation = document.createElement("p");
+    explanation.textContent = `解説：${item.explanation || "解説はありません。"}`;
+
+    answerDetails.append(answerSummary, answer, explanation);
+
+    const actions = document.createElement("div");
+    actions.className = "saved-review-actions";
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "review-remove-button";
+    removeButton.textContent = "復習リストから削除";
+    removeButton.addEventListener("click", async () => {
+      removeButton.disabled = true;
+      try {
+        await removeReviewItem(item.id);
+        card.remove();
+        const remaining = await getAllRecords("reviewItems");
+        count.textContent = `${remaining.length}問`;
+        if (remaining.length === 0) {
+          container.textContent = "保存された問題はありません。";
+        }
+      } catch (error) {
+        console.error("復習リストから削除できませんでした。", error);
+        alert("復習リストから削除できませんでした。");
+        removeButton.disabled = false;
+      }
+    });
+
+    actions.appendChild(removeButton);
+    card.append(header, prompt, meta, answerDetails, actions);
+    container.appendChild(card);
+  });
+}
+
+// ===================================
+// ⑩ 初期化
 // ===================================
 
 async function initializeAnalysis() {
@@ -371,9 +462,10 @@ async function initializeAnalysis() {
     // データベースの起動完了を確認してから読み込む
     await dbReady;
 
-    const [sessions, materials] = await Promise.all([
+    const [sessions, materials, reviewItems] = await Promise.all([
       loadStudySessions(),
-      getAllRecords("materials")
+      getAllRecords("materials"),
+      getAllRecords("reviewItems")
     ]);
 
     const recentSessions = getRecentSessions(sessions);
@@ -381,6 +473,7 @@ async function initializeAnalysis() {
 
     displaySubjectAnalysis(subjectData);
     displayTopReview(subjectData);
+    await displaySavedReviewItems(reviewItems);
   } catch (error) {
     console.error("分析データの読み込みに失敗しました。", error);
 
