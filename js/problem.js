@@ -231,17 +231,64 @@ function parseCSV(text) {
   return rows;
 }
 
-// IDから教材名を判定
-function getMaterialFromId(id) {
-  if (id.startsWith("A")) return "ユメタン赤";
-  if (id.startsWith("B")) return "ユメタン青";
-
-  return "その他";
+// 教材タイトルから安定した内部IDを生成
+function createMaterialId(title) {
+  let hash = 2166136261;
+  for (const character of title) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `material-${(hash >>> 0).toString(36)}`;
 }
 
+let studyMaterials = [];
 
-// CSVファイルを1つ読み込む
-async function loadCSVFile(file) {
+async function migrateMaterialMetadata(questions) {
+  const [savedMaterials, sessions] = await Promise.all([
+    getAllRecords("materials"),
+    getAllRecords("sessions")
+  ]);
+
+  const materialsByTitle = new Map(
+    savedMaterials.map(material => [material.title, material])
+  );
+  const sessionInfoByTitle = new Map();
+
+  sessions.forEach(session => {
+    if (!session.material || sessionInfoByTitle.has(session.material)) return;
+    sessionInfoByTitle.set(session.material, {
+      subject: session.subject || "その他",
+      category: session.category || session.material
+    });
+  });
+
+  for (const question of questions) {
+    const title = question.material || "未分類";
+    let material = materialsByTitle.get(title);
+
+    if (!material) {
+      const sessionInfo = sessionInfoByTitle.get(title);
+      material = {
+        id: createMaterialId(title),
+        title,
+        subject: sessionInfo?.subject || question.subject || "その他",
+        category: sessionInfo?.category || title,
+        classificationName: "UNIT"
+      };
+      await saveRecord("materials", material);
+      materialsByTitle.set(title, material);
+    }
+
+    if (question.materialId !== material.id) {
+      question.materialId = material.id;
+      await saveRecord("questions", question);
+    }
+  }
+
+  studyMaterials = [...materialsByTitle.values()];
+}
+
+async function loadCSVFile(file, materialInfo) {
   const fileName = file.name;
 
   // ファイルを読み込む
@@ -299,7 +346,9 @@ async function loadCSVFile(file) {
       meaning,
       partOfSpeech,
       unit,
-      material: getMaterialFromId(id)
+      material: materialInfo.title,
+      materialId: materialInfo.id,
+      subject: materialInfo.subject
     });
   });
 
@@ -328,6 +377,9 @@ async function loadStudyDatabase() {
 
     // 保存済みデータを使用
     studyDatabase = savedDatabase;
+
+    // 旧データを教材管理ストアへ移行
+    await migrateMaterialMetadata(studyDatabase);
 
     console.log("IndexedDBから問題データを読み込みました。");
 
@@ -730,21 +782,13 @@ const instantUnitList = document.getElementById("instant-unit-list");
 function updateInstantMaterials() {
   if (!instantMaterial) return;
 
-  const materials = [
-    ...new Set(
-      studyDatabase.map(item => item.material)
-    )
-  ];
-
   instantMaterial.innerHTML =
     '<option value="">教材を選択</option>';
 
-  materials.forEach(material => {
+  studyMaterials.forEach(material => {
     const option = document.createElement("option");
-
-    option.value = material;
-    option.textContent = material;
-
+    option.value = material.id;
+    option.textContent = material.title;
     instantMaterial.appendChild(option);
   });
 }
@@ -766,7 +810,7 @@ function updateInstantUnits() {
   const units = [
     ...new Set(
       studyDatabase
-        .filter(item => item.material === selectedMaterial)
+        .filter(item => item.materialId === selectedMaterial)
         .map(item => Number(item.unit))
     )
   ].sort((a, b) => a - b);
@@ -1071,6 +1115,7 @@ async function saveInstantSession(status = "completed") {
     endedAt,
 
     material: currentQuestions[0]?.material || "",
+    materialId: currentQuestions[0]?.materialId || "",
     subject: currentSubject,
     category: currentCategory,
 
@@ -1114,7 +1159,7 @@ function generateChoices(question) {
 
   const wrongAnswers = studyDatabase.filter(item =>
     item.id !== question.id &&
-    item.material === question.material &&
+    item.materialId === question.materialId &&
     item[answerKey] !== question[answerKey]
   );
 
@@ -1143,85 +1188,21 @@ function generateChoices(question) {
 // ⑭ 即興演習：問題抽出
 // ===================================
 
-// 学習分析：教科・演習分野の分類
-
-const MATERIAL_CATEGORIES = {
-  "現代文単語": {
-    subject: "国語",
-    category: "現代文単語"
-  },
-  "漢字": {
-    subject: "国語",
-    category: "漢字"
-  },
-  "漢文文法": {
-    subject: "国語",
-    category: "漢文文法"
-  },
-  "古文単語": {
-    subject: "国語",
-    category: "古文単語"
-  },
-  "古文助詞助動詞": {
-    subject: "国語",
-    category: "古文助詞助動詞"
-  },
-  "古文文法": {
-    subject: "国語",
-    category: "古文文法"
-  },
-
-  "問題演習": {
-    subject: "数学",
-    category: "問題演習"
-  },
-
-  "ユメタン赤": {
-    subject: "英語",
-    category: "ユメタン赤"
-  },
-  "ユメタン青": {
-    subject: "英語",
-    category: "ユメタン青"
-  },
-  "長文読解": {
-    subject: "英語",
-    category: "長文読解"
-  },
-
-  "物理演習": {
-    subject: "理科",
-    category: "物理演習"
-  },
-  "化学演習": {
-    subject: "理科",
-    category: "化学演習"
-  },
-
-  "地理用語確認": {
-    subject: "社会",
-    category: "地理用語確認"
-  },
-
-  "情報用語確認": {
-    subject: "情報",
-    category: "情報用語確認"
-  }
-};
-
-function getMaterialCategory(material) {
-  return MATERIAL_CATEGORIES[material] || {
-    subject: "その他",
-    category: material || "未分類"
+// 教材メタデータから教科・分類を取得
+function getMaterialCategory(materialId) {
+  const material = studyMaterials.find(item => item.id === materialId);
+  return {
+    subject: material?.subject || "その他",
+    category: material?.category || material?.title || "未分類"
   };
 }
 
 function generateInstantQuestions() {
 
-  const material = instantMaterial.value;
+  const materialId = instantMaterial.value;
 
-  // 教科・演習分野を取得
-  const materialInfo = getMaterialCategory(material);
+  // 教材メタデータから教科・演習分野を取得
+  const materialInfo = getMaterialCategory(materialId);
 
   currentSubject = materialInfo.subject;
   currentCategory = materialInfo.category;
@@ -1253,7 +1234,7 @@ function generateInstantQuestions() {
   )?.value;
 
   // 入力確認
-  if (!material) {
+  if (!materialId) {
     alert("教材を選択してください。");
     return;
   }
@@ -1278,7 +1259,7 @@ function generateInstantQuestions() {
 
   // 条件に合う問題を抽出
   const candidates = studyDatabase.filter(item =>
-    item.material === material &&
+    item.materialId === materialId &&
     selectedUnits.includes(String(item.unit)) &&
     (
       partOfSpeech === "all" ||
@@ -1758,6 +1739,7 @@ instantQuestionResults.push({
   category: currentCategory,
 
   material: question.material,
+  materialId: question.materialId,
   unit: question.unit,
 
   result: isTimeout
@@ -2041,81 +2023,82 @@ document.getElementById("retry-incorrect-button")
 const importButton = document.getElementById("import-csv-button");
 
 importButton.addEventListener("click", async () => {
-  const redFile = document.getElementById("red-csv-file").files[0];
-  const blueFile = document.getElementById("blue-csv-file").files[0];
   const status = document.getElementById("import-status");
+  const inputGroups = [
+    {
+      file: document.getElementById("material-file-1").files[0],
+      title: document.getElementById("material-title-1").value.trim(),
+      subject: document.getElementById("material-subject-1").value.trim()
+    },
+    {
+      file: document.getElementById("material-file-2").files[0],
+      title: document.getElementById("material-title-2").value.trim(),
+      subject: document.getElementById("material-subject-2").value.trim()
+    }
+  ].filter(item => item.file);
 
-  // ファイル選択チェック
-  if (!redFile || !blueFile) {
-    status.textContent = "赤と青のCSVファイルを両方選択してください。";
+  if (inputGroups.length === 0) {
+    status.textContent = "CSVファイルを少なくとも1つ選択してください。";
+    return;
+  }
+  if (inputGroups.some(item => !item.title || !item.subject)) {
+    status.textContent = "CSVを選択した教材のタイトルと教科を入力してください。";
     return;
   }
 
   importButton.disabled = true;
   status.textContent = "データを確認しています...";
 
-  let saveStarted = false;
-
   try {
-    // CSVを読み込む
-    const [redDatabase, blueDatabase] = await Promise.all([
-      loadCSVFile(redFile),
-      loadCSVFile(blueFile)
-    ]);
+    const newDatabase = [];
+    const newMaterials = [];
 
-    const newDatabase = [
-      ...redDatabase,
-      ...blueDatabase
-    ];
+    for (const item of inputGroups) {
+      const materialInfo = {
+        id: createMaterialId(item.title),
+        title: item.title,
+        subject: item.subject,
+        category: item.title,
+        classificationName: "UNIT"
+      };
+      newDatabase.push(...await loadCSVFile(item.file, materialInfo));
+      newMaterials.push(materialInfo);
+    }
 
-    // IDの重複チェック
     const usedIds = new Set();
-
     for (const item of newDatabase) {
       if (usedIds.has(item.id)) {
         throw new Error(`ID「${item.id}」が重複しています。`);
       }
-
       usedIds.add(item.id);
     }
-
     if (newDatabase.length === 0) {
       throw new Error("有効なデータがありません。");
     }
 
     status.textContent = "データを保存しています...";
-
-    // IndexedDBに保存
-    saveStarted = true;
-
+    for (const material of newMaterials) {
+      await saveRecord("materials", material);
+    }
     for (const item of newDatabase) {
       await saveRecord("questions", item);
     }
 
-    // 読み込み完了
-    studyDatabase = newDatabase;
+    const updatedQuestions = new Map(studyDatabase.map(item => [item.id, item]));
+    newDatabase.forEach(item => updatedQuestions.set(item.id, item));
+    studyDatabase = [...updatedQuestions.values()];
 
-    console.log("CSVから問題データを読み込み、保存しました。");
+    const updatedMaterials = new Map(studyMaterials.map(item => [item.id, item]));
+    newMaterials.forEach(item => updatedMaterials.set(item.id, item));
+    studyMaterials = [...updatedMaterials.values()];
 
-    // 演習設定を初期化
     initializeInstantSettings();
-
-    // 類義語候補を抽出
     synonymCandidates = generateSynonymCandidates();
-
-    // ホーム画面へ移動
     showView("home-view");
-
+    status.textContent = "教材データを取り込みました。";
   } catch (error) {
     console.error(error);
-
-    // 保存途中で失敗した場合は不完全なデータを削除
-    if (saveStarted) {
-      await clearStore("questions");
-    }
-
     status.textContent = `取り込みに失敗しました。\n${error.message}`;
-
   } finally {
     importButton.disabled = false;
   }

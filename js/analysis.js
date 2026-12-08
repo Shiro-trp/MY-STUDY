@@ -46,38 +46,32 @@ function getRecentSessions(sessions) {
 // ③ 教科・教材・UNIT別に集計
 // ===================================
 
-function analyzeStudyData(sessions) {
+function analyzeStudyData(sessions, materials = []) {
+  const materialsById = new Map(materials.map(material => [material.id, material]));
+  const materialsByTitle = new Map(materials.map(material => [material.title, material]));
   const subjects = {};
 
   sessions.forEach(session => {
     if (!Array.isArray(session.questions)) return;
 
-    // 旧データにも対応した教材分類
-const material = session.material || "";
+    const material =
+      materialsById.get(session.materialId) ||
+      materialsByTitle.get(session.material) ||
+      null;
 
-const legacyCategories = {
-  "ユメタン赤": {
-    subject: "英語",
-    category: "ユメタン赤"
-  },
-  "ユメタン青": {
-    subject: "英語",
-    category: "ユメタン青"
-  }
-};
+    const subject =
+      session.subject ||
+      material?.subject ||
+      "その他";
 
-const legacyInfo = legacyCategories[material];
+    const category =
+      session.category ||
+      material?.category ||
+      material?.title ||
+      session.material ||
+      "未分類";
 
-const subject =
-  session.subject ||
-  legacyInfo?.subject ||
-  "その他";
 
-const category =
-  session.category ||
-  legacyInfo?.category ||
-  material ||
-  "未分類";
     
     if (!subjects[subject]) {
       subjects[subject] = {};
@@ -370,11 +364,14 @@ function displaySubjectAnalysis(subjectData) {
 // ===================================
 
 async function initializeAnalysis() {
-  const sessions = await loadStudySessions();
+  const [sessions, materials] = await Promise.all([
+    loadStudySessions(),
+    getAllRecords("materials")
+  ]);
 
   const recentSessions = getRecentSessions(sessions);
 
-  const subjectData = analyzeStudyData(recentSessions);
+  const subjectData = analyzeStudyData(recentSessions, materials);
 
   displaySubjectAnalysis(subjectData);
   displayTopReview(subjectData);
