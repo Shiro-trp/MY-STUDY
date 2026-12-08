@@ -315,7 +315,7 @@ function renderMathQuestions() {
 
     const prompt = document.createElement("p");
     prompt.className = "math-question-prompt";
-    prompt.textContent = question.prompt;
+    setMathText(prompt, question.prompt);
 
     const label = document.createElement("label");
     label.className = "math-answer-label";
@@ -448,16 +448,16 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
     title.textContent = `問 ${index + 1}｜${question.result === "correct" ? "正解" : question.result === "unanswered" ? "未回答" : "不正解"}`;
 
     const prompt = document.createElement("p");
-    prompt.textContent = question.prompt;
+    setMathText(prompt, question.prompt);
 
     const user = document.createElement("p");
-    user.textContent = `あなたの解答：${question.userAnswer || "（未回答）"}`;
+    setMathText(user, `あなたの解答：${question.userAnswer || "（未回答）"}`);
 
     const answer = document.createElement("p");
-    answer.textContent = `解答例：${question.answers[0]}`;
+    setMathText(answer, `解答例：${question.answers[0]}`);
 
     const explanation = document.createElement("p");
-    explanation.textContent = `解説：${question.explanation}`;
+    setMathText(explanation, `解説：${question.explanation}`);
 
     const bookmark = document.createElement("button");
     bookmark.type = "button";
