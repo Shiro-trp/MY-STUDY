@@ -1697,3 +1697,41 @@ input[type="radio"] {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* ========================================
+   数学の演習設定
+======================================== */
+
+.math-curriculum-group {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: #fafbfd;
+}
+
+.math-curriculum-group h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.math-curriculum-group .instant-unit-option {
+  max-width: 100%;
+}
+
+.math-coming-soon {
+  margin: 8px 0 0;
+  color: var(--sub-text-color);
+  font-size: 12px;
+}
+
+#math-question-count {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: #fafbfd;
+  color: var(--text-color);
+  font-size: 15px;
+}
