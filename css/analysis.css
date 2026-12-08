@@ -352,3 +352,115 @@ body {
     padding: 16px;
   }
 }
+
+
+/* ===================================
+   保存した問題・復習リスト
+=================================== */
+
+#saved-review-section {
+  margin: 0 0 16px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(30, 50, 90, 0.05);
+}
+
+.review-section-heading,
+.saved-review-header,
+.saved-review-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.review-section-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+#saved-review-count {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.saved-review-card {
+  padding: 14px 0;
+  border-top: 1px solid #e8edf5;
+}
+
+.saved-review-header strong {
+  font-size: 13px;
+}
+
+.saved-review-header span {
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: #edf0f5;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.saved-review-prompt {
+  margin: 10px 0 5px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.saved-review-meta {
+  margin: 0 0 10px;
+  color: #8491a5;
+  font-size: 11px;
+}
+
+.saved-review-answer {
+  padding: 10px;
+  border-radius: 9px;
+  background: #f5f7fb;
+  font-size: 13px;
+}
+
+.saved-review-answer summary {
+  color: #4263eb;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saved-review-answer p {
+  margin: 10px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.saved-review-actions {
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.review-remove-button,
+.review-bookmark-button {
+  padding: 8px 12px;
+  border: 1px solid #d9e0ec;
+  border-radius: 9px;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-remove-button:disabled,
+.review-bookmark-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+@media (max-width: 480px) {
+  #saved-review-section {
+    padding: 15px;
+  }
+}
