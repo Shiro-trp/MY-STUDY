@@ -1415,6 +1415,25 @@ function displayInstantQuestions() {
 // ⑯ 即興演習：1問表示
 // ===================================
 
+function createVocabularyReviewItem(question, isJapaneseToEnglish = false) {
+  return {
+    id: `vocab:${question.id}`,
+    type: "vocabulary",
+    questionId: question.id,
+    prompt: isJapaneseToEnglish ? question.meaning : question.word,
+    answer: isJapaneseToEnglish ? question.word : question.meaning,
+    explanation: `${question.word}：${question.meaning}`,
+    word: question.word,
+    meaning: question.meaning,
+    subject: currentSubject || "英語",
+    category: currentCategory || question.material || "単語",
+    material: question.material || "",
+    materialId: question.materialId || "",
+    unit: question.unit || "",
+    partOfSpeech: question.partOfSpeech || ""
+  };
+}
+
 function showInstantQuestion() {
 
   const question = currentQuestions[currentQuestionIndex];
@@ -1468,6 +1487,12 @@ if (timeLimitGroup) {
   ).textContent = isJapaneseToEnglish
     ? "この日本語の英単語を入力してください"
     : "この単語の意味を入力してください";
+
+  // 手動ブックマーク
+  initializeReviewButton(
+    document.getElementById("instant-bookmark-button"),
+    createVocabularyReviewItem(question, isJapaneseToEnglish)
+  );
 
   // フィードバックを隠す
   document.getElementById(
@@ -1772,6 +1797,18 @@ instantQuestionResults.push({
 
   answeredAt: new Date().toISOString()
 });
+
+  // 不正解・時間切れの問題を復習リストへ自動保存
+  if (!isCorrect) {
+    try {
+      await saveReviewItem(
+        createVocabularyReviewItem(question, isJapaneseToEnglish),
+        "auto"
+      );
+    } catch (error) {
+      console.error("復習問題を自動保存できませんでした。", error);
+    }
+  }
 
   instantAnsweredCount++;
 
