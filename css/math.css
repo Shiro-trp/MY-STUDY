@@ -1,0 +1,129 @@
+/* ========================================
+   数学演習画面
+======================================== */
+
+.math-page-header {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.math-page-header h1 {
+  margin: 4px 0;
+  font-size: 23px;
+}
+
+.math-page-header p {
+  color: var(--sub-text-color);
+  font-size: 13px;
+}
+
+#math-elapsed-time {
+  justify-self: start;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--main-light);
+}
+
+.math-question-card,
+.math-result-card {
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--card-color);
+}
+
+.math-question-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.math-question-heading strong {
+  font-size: 15px;
+}
+
+.math-question-heading span {
+  color: var(--sub-text-color);
+  font-size: 11px;
+}
+
+.math-question-prompt {
+  margin: 0 0 18px;
+  color: var(--text-color);
+  font-size: 16px;
+  line-height: 1.9;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.math-answer-label {
+  display: grid;
+  gap: 7px;
+  color: var(--sub-text-color);
+  font-size: 12px;
+}
+
+.math-answer-label input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color, #fff);
+  color: var(--text-color);
+  font-size: 16px;
+}
+
+.math-submit-button {
+  width: 100%;
+  margin: 18px 0 30px;
+}
+
+.math-result-summary {
+  margin: 12px 0 22px;
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--main-light);
+}
+
+.math-result-summary h2 {
+  margin: 4px 0 10px;
+}
+
+.math-result-summary p {
+  margin: 6px 0;
+}
+
+.math-result-card {
+  border-left: 4px solid var(--border-color);
+}
+
+.math-result-card.correct {
+  border-left-color: #329b68;
+}
+
+.math-result-card.incorrect,
+.math-result-card.unanswered {
+  border-left-color: #d18a36;
+}
+
+.math-result-card h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.math-result-card p {
+  margin: 8px 0;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+#math-result-area > button {
+  width: 100%;
+  margin: 8px 0;
+}
