@@ -46,7 +46,7 @@ function mathBuildQuestion(difficulty, index) {
       ? `x^2 + ${product * sign}`
       : `x^2 ${middle > 0 ? "+" : "-"} ${Math.abs(middle)}x ${product * sign >= 0 ? "+" : "-"} ${Math.abs(product * sign)}`;
     return {
-      prompt: `次の式を展開せよ。\\n(x + ${a})(x ${signedB >= 0 ? "+" : "-"} ${Math.abs(signedB)})`,
+      prompt: `次の式を展開せよ。\n(x + ${a})(x ${signedB >= 0 ? "+" : "-"} ${Math.abs(signedB)})`,
       answers: [answer],
       explanation: `分配法則より x² + (${a} ${signedB >= 0 ? "+" : "-"} ${Math.abs(signedB)})x + ${a * signedB}。`,
       unit: "数と式｜展開・因数分解",
@@ -61,7 +61,7 @@ function mathBuildQuestion(difficulty, index) {
     const product = a * b;
     const answer = `(x+${a})(x+${b})`;
     return {
-      prompt: `次の式を因数分解せよ。\\nx² + ${sum}x + ${product}`,
+      prompt: `次の式を因数分解せよ。\nx² + ${sum}x + ${product}`,
       answers: [answer, `(x+${b})(x+${a})`],
       explanation: `積が ${product}、和が ${sum} となる2数は ${a} と ${b}。したがって (x+${a})(x+${b})。`,
       unit: "数と式｜展開・因数分解",
@@ -71,11 +71,11 @@ function mathBuildQuestion(difficulty, index) {
 
   if (type === "radical") {
     const outside = mathRandomInt(2, level === "advanced" ? 8 : 5);
-    const inside = mathRandomInt(2, 10);
+    const inside = [2, 3, 5, 6, 7, 10, 11, 13][mathRandomInt(0, 7)];
     const radicand = outside * outside * inside;
     const answer = `${outside}√${inside}`;
     return {
-      prompt: `次の平方根を簡単にせよ。\\n√${radicand}`,
+      prompt: `次の平方根を簡単にせよ。\n√${radicand}`,
       answers: [answer, `${outside}√(${inside})`, `${outside}sqrt(${inside})`],
       explanation: `√${radicand} = √(${outside}²×${inside}) = ${outside}√${inside}。`,
       unit: "数と式｜実数・平方根",
@@ -90,7 +90,7 @@ function mathBuildQuestion(difficulty, index) {
     const right = center + distance;
     const expression = center >= 0 ? `x-${center}` : `x+${Math.abs(center)}`;
     return {
-      prompt: `方程式 | ${expression} | = ${distance} を解け。\\n解は x= を用いて2つ答えること。`,
+      prompt: `方程式 | ${expression} | = ${distance} を解け。\n解は x= を用いて2つ答えること。`,
       answers: [`x=${left},${right}`, `${left},${right}`, `x=${right},${left}`, `${right},${left}`],
       explanation: `絶対値の定義より ${expression}=${distance} または ${expression}=-${distance}。よって x=${left}, ${right}。`,
       unit: "数と式｜絶対値",
@@ -107,7 +107,7 @@ function mathBuildQuestion(difficulty, index) {
   const answer = `x${answerRelation}${solution}`;
   const term = constant >= 0 ? `+${constant}` : `-${Math.abs(constant)}`;
   return {
-    prompt: `次の不等式を解け。\\n${coefficient}x ${term} ${relation} ${rightSide}`,
+    prompt: `次の不等式を解け。\n${coefficient}x ${term} ${relation} ${rightSide}`,
     answers: [answer],
     explanation: `両辺から ${constant} を引き、正の数 ${coefficient} で割る。${coefficient} が正なので不等号の向きは変わらず、${answer}。`,
     unit: "数と式｜一次不等式",
