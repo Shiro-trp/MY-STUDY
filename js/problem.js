@@ -802,13 +802,8 @@ function updateInstantMaterialSettings() {
   const isMath = instantMaterial.value === "builtin-math";
   const mathSettings = document.getElementById("instant-math-settings");
   const vocabularySettings = document.getElementById("instant-vocabulary-settings");
-  const vocabularyExtraSettings = document.getElementById("instant-vocabulary-extra-settings");
-  const questionCountGroup = document.getElementById("instant-question-count")?.closest(".setting-card");
-
   if (mathSettings) mathSettings.hidden = !isMath;
   if (vocabularySettings) vocabularySettings.hidden = isMath;
-  if (vocabularyExtraSettings) vocabularyExtraSettings.hidden = isMath;
-  if (questionCountGroup) questionCountGroup.hidden = isMath;
 }
 
 // UNIT一覧を生成
