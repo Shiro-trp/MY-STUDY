@@ -139,7 +139,7 @@ function mathBuildQuestion(difficulty, index) {
   const actualConstant = negative ? -constant : constant;
   const actualRelation = negative ? (relation === "<" ? ">" : "<") : relation;
   const term = (actualConstant >= 0 ? "+ " : "- ") + Math.abs(actualConstant);
-  const answer = "x" + actualRelation + solution;
+  const answer = "x" + relation + solution;
   return {
     prompt: "次の不等式を解け。\n" + actualCoefficient + "x " + term + " " + actualRelation + " " + actualRight,
     answers: [answer],
