@@ -43,11 +43,14 @@ function setReviewButtonState(button, saved) {
 async function initializeReviewButton(button, item) {
   if (!button) return;
 
+  button.disabled = true;
   try {
     const saved = await getReviewItem(item.id);
     setReviewButtonState(button, Boolean(saved));
   } catch (error) {
     console.error("ブックマーク状態を確認できませんでした。", error);
+  } finally {
+    button.disabled = false;
   }
 
   button.onclick = async () => {
