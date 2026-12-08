@@ -264,7 +264,8 @@ async function restoreDatabaseBackup(backup) {
   "history",
   "sessions",
   "synonyms",
-  "materials"
+  "materials",
+  "reviewItems"
 ];
 
   // バックアップ形式を確認
