@@ -313,17 +313,81 @@
           </select>
         </div>
 
-        <!-- UNIT選択 -->
-        <div class="setting-card">
-          <h2>出題範囲</h2>
-          <p class="setting-description">
-            出題したいUNITを選択しよう。
-          </p>
+        <!-- 数学専用設定 -->
+        <div id="instant-math-settings" hidden>
+          <div class="setting-card">
+            <h2>演習形式</h2>
+            <div class="radio-option">
+              <input type="radio" name="math-exercise-mode" id="math-mode-mixed" value="mixed" checked>
+              <label for="math-mode-mixed">小問集合</label>
+            </div>
+            <div class="radio-option">
+              <input type="radio" name="math-exercise-mode" id="math-mode-unit" value="unit">
+              <label for="math-mode-unit">単元別問題演習</label>
+            </div>
+          </div>
 
-          <div id="instant-unit-list">
-            <p>教材を選択するとUNITが表示されます。</p>
+          <div class="setting-card">
+            <h2>出題範囲・単元</h2>
+            <p class="setting-description">出題したい単元を選択しよう。単元は順次追加していくよ。</p>
+            <div class="math-curriculum-group">
+              <h3>数ⅠA</h3>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math1-expression" checked>
+                <span>数と式</span>
+              </label>
+              <p class="math-coming-soon">その他の単元は順次追加予定</p>
+            </div>
+            <div class="math-curriculum-group">
+              <h3>数ⅡB</h3>
+              <p class="math-coming-soon">単元追加予定</p>
+            </div>
+            <div class="math-curriculum-group">
+              <h3>数ⅢC</h3>
+              <p class="math-coming-soon">単元追加予定</p>
+            </div>
+          </div>
+
+          <div class="setting-card">
+            <h2>出題数</h2>
+            <input type="number" id="math-question-count" min="1" max="100" value="20">
+            <p class="setting-description">1〜100問で設定できます。</p>
+          </div>
+
+          <div class="setting-card">
+            <h2>難易度</h2>
+            <div class="radio-option">
+              <input type="checkbox" name="math-difficulty" id="math-difficulty-basic" value="basic" checked>
+              <label for="math-difficulty-basic">基礎</label>
+            </div>
+            <div class="radio-option">
+              <input type="checkbox" name="math-difficulty" id="math-difficulty-standard" value="standard" checked>
+              <label for="math-difficulty-standard">標準</label>
+            </div>
+            <div class="radio-option">
+              <input type="checkbox" name="math-difficulty" id="math-difficulty-advanced" value="advanced">
+              <label for="math-difficulty-advanced">応用</label>
+            </div>
+          </div>
+
+          <div class="setting-card">
+            <h2>解答形式</h2>
+            <p class="setting-description">最終答案を入力する記述式です。途中式の入力には対応していません。</p>
           </div>
         </div>
+
+        <!-- 既存教材専用設定 -->
+        <div id="instant-vocabulary-settings">
+          <!-- UNIT選択 -->
+          <div class="setting-card">
+            <h2>出題範囲</h2>
+            <p class="setting-description">
+              出題したいUNITを選択しよう。
+            </p>
+            <div id="instant-unit-list">
+              <p>教材を選択するとUNITが表示されます。</p>
+            </div>
+          </div>
 
         <!-- 出題数 -->
         <div class="setting-card">
@@ -336,6 +400,11 @@
             <option value="50">50問</option>
             <option value="100">100問</option>
           </select>
+        </div> 
+        <!-- 既存教材専用設定ここから -->
+        <div id="instant-vocabulary-extra-settings">
+        
+        </div>
         </div>
         
         <!-- 制限時間 -->
@@ -466,6 +535,8 @@
           </div>
         </div>
 
+        </div>
+        
         <button
           type="button"
           class="primary-button"
