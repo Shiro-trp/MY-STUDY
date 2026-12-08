@@ -398,7 +398,7 @@ async function displaySavedReviewItems(items) {
 
     const prompt = document.createElement("p");
     prompt.className = "saved-review-prompt";
-    prompt.textContent = item.prompt || item.word || "問題";
+    setMathText(prompt, item.type === "math" ? (item.prompt || "問題") : (item.prompt || item.word || "問題"));
 
     const meta = document.createElement("p");
     meta.className = "saved-review-meta";
@@ -413,10 +413,10 @@ async function displaySavedReviewItems(items) {
     answerSummary.textContent = "解答・解説を見る";
 
     const answer = document.createElement("p");
-    answer.textContent = `解答：${item.answer || item.meaning || "未登録"}`;
+    setMathText(answer, `解答：${item.type === "math" ? (item.answer || "未登録") : (item.answer || item.meaning || "未登録")}`);
 
     const explanation = document.createElement("p");
-    explanation.textContent = `解説：${item.explanation || "解説はありません。"}`;
+    setMathText(explanation, `解説：${item.explanation || "解説はありません。"}`);
 
     answerDetails.append(answerSummary, answer, explanation);
 
