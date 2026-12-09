@@ -1827,3 +1827,33 @@ input[type="radio"] {
   font-size: 14px;
   line-height: 1.7;
 }
+
+
+/* ===================================
+   単元・UNITの一括選択
+=================================== */
+
+.math-unit-actions,
+.instant-unit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.math-unit-actions button,
+.instant-unit-actions button {
+  padding: 7px 11px;
+  border: 1px solid #d9e0ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #52627a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.instant-unit-actions {
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e8edf5;
+}
