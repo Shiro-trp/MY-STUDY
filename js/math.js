@@ -51,8 +51,12 @@ function resumeMathQuestionTimer() {
   const index = mathPausedQuestionIndex;
   mathPausedQuestionIndex = null;
   const input = document.querySelector(`#math-question-list input[data-index="${index}"]`);
-  if (input) input.focus();
-  else startMathQuestionTimer(index);
+  if (input) {
+    input.focus();
+    if (mathActiveQuestionIndex !== index) startMathQuestionTimer(index);
+  } else {
+    startMathQuestionTimer(index);
+  }
 }
 
 function stopMathQuestionTimer() {
@@ -1370,6 +1374,10 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
     const prompt = document.createElement("p");
     setMathText(prompt, question.prompt);
 
+    const answerTime = document.createElement("p");
+    answerTime.className = "unit-details";
+    answerTime.textContent = `解答時間：${(question.answerDurationSeconds || 0).toFixed(1)}秒`;
+
     const user = document.createElement("p");
     setMathText(user, `あなたの解答：${question.userAnswer || "（未回答）"}`);
 
@@ -1387,7 +1395,7 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
       createMathReviewItem(question, index)
     );
 
-    card.append(title, prompt, user, answer, explanation, bookmark);
+    card.append(title, prompt, answerTime, user, answer, explanation, bookmark);
     list.appendChild(card);
   });
 
