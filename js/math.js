@@ -911,6 +911,7 @@ function mathIsCorrect(input, acceptedAnswers, question = null) {
 }
 
 function startMathExercise() {
+  exerciseReturnView = "instant-settings-view";
   const selectedUnits = [...document.querySelectorAll('input[name="math-unit"]:checked')]
     .map(input => input.value);
   const count = Number(document.getElementById("math-question-count").value);
@@ -999,6 +1000,7 @@ function createMathReviewItem(question, index = 0) {
 }
 
 function startSavedMathReview(item) {
+  exerciseReturnView = "review-view";
   const savedAnswers = Array.isArray(item.answers) && item.answers.length
     ? item.answers
     : [item.answer];
@@ -1029,6 +1031,7 @@ function normalizeMathPromptTemplate(prompt) {
 }
 
 function startSimilarMathReview(item) {
+  exerciseReturnView = "review-view";
   const originalUnit = String(item.unit || "");
   const unitName = originalUnit.split("｜")[0];
   const unitMap = [
@@ -1139,6 +1142,7 @@ function renderMathQuestions() {
       ? (mathReviewDescription || "復習問題｜解き直し")
       : `${mathCurrentQuestions.length}問｜すべて解答してからまとめて採点`;
   document.getElementById("math-retry-button").hidden = mathReviewMode;
+  activeExerciseView = "math-exercise-view";
   mathStartedAt = Date.now();
   document.getElementById("math-elapsed-time").textContent = "解答中";
   showView("math-exercise-view");
@@ -1283,12 +1287,10 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
 
 function exitMathExercise() {
   if (document.getElementById("math-answer-form").hidden) {
-    showView("instant-settings-view");
+    returnFromExerciseResult();
     return;
   }
-  if (confirm("演習を中断して設定画面に戻りますか？今回の結果は保存されません。")) {
-    showView("instant-settings-view");
-  }
+  openExerciseInterrupt();
 }
 
 
@@ -1321,7 +1323,7 @@ document.getElementById("math-answer-form")
 document.getElementById("math-exit-button")
   .addEventListener("click", exitMathExercise);
 document.getElementById("math-back-settings-button")
-  .addEventListener("click", () => showView("instant-settings-view"));
+  .addEventListener("click", returnFromExerciseResult);
 document.getElementById("math-retry-button")
   .addEventListener("click", () => {
     const incorrectQuestions = mathCurrentQuestions.filter(
