@@ -489,8 +489,8 @@ function mathBuildTrigonometryQuestion(level, index, mode) {
       { a: 8, b: 15, c: 17, ratio: "tan", answer: "8/15", explanation: "対辺/隣辺" }
     ][r(0, 2)];
     return {
-      prompt: "直角三角形ABCで、∠C = 90°、AB = " + v.c + "、BC = " + v.b +
-        "、CA = " + v.a + " とする。" + v.ratio + " A の値を求めよ。",
+      prompt: "直角三角形ABCで、∠C = 90°、AB = " + v.c + "、BC = " + v.a +
+        "、CA = " + v.b + " とする。" + v.ratio + " A の値を求めよ。",
       answers: [v.answer],
       explanation: v.ratio + " A = " + v.explanation + " = " + v.answer + "。",
       unit: base + "三角比の定義", type
