@@ -330,7 +330,7 @@
 
           <div class="setting-card">
             <h2>出題範囲・単元</h2>
-            <p class="setting-description">小問集合は複数単元を選択できます。単元別問題演習では1単元だけ選択してください。</p>
+            <p class="setting-description">小問集合は複数単元を選択できます。単元別問題演習では1単元だけ選択でき、別の単元を選ぶと前の選択は解除されます。</p>
             <div class="math-curriculum-group">
               <h3>数ⅠA</h3>
               <label class="instant-unit-option">
@@ -352,6 +352,11 @@
               <label class="instant-unit-option">
                 <input type="checkbox" name="math-unit" value="math1-data-analysis">
                 <span>データの分析</span>
+              </label>
+              <h3>数A</h3>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="mathA-counting-probability">
+                <span>場合の数と確率</span>
               </label>
               <p class="math-coming-soon">その他の単元は順次追加予定</p>
             </div>
@@ -840,6 +845,7 @@
   <script src="js/problem.js"></script>
   <script src="js/math.js"></script>
   <script src="js/math-data-analysis.js"></script>
+  <script src="js/math-counting-probability.js"></script>
   <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {

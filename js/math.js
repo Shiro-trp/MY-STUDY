@@ -2,7 +2,7 @@
 
 // ===================================
 // MY STUDY 数学問題生成・一括採点
-// 対応：数ⅠA「数と式」「集合と命題」「2次関数」「図形と計量」
+// 対応：数ⅠA「数と式」「集合と命題」「2次関数」「図形と計量」「データの分析」、数A「場合の数と確率」
 // ===================================
 
 let mathCurrentQuestions = [];
@@ -609,6 +609,7 @@ function mathBuildQuestion(difficulty, index, unit, mode) {
   if (unit === "math1-quadratic") return mathBuildQuadraticQuestion(difficulty, index, mode);
   if (unit === "math1-trigonometry") return mathBuildTrigonometryQuestion(difficulty, index, mode);
   if (unit === "math1-data-analysis") return mathBuildDataAnalysisQuestion(difficulty, index, mode);
+  if (unit === "mathA-counting-probability") return mathBuildCountingProbabilityQuestion(difficulty, index, mode);
   return mathBuildExpressionQuestionV2(difficulty, index, mode);
 }
 
@@ -617,6 +618,7 @@ function mathGetUnitTitle(question) {
   if (question.unit.startsWith("2次関数")) return "2次関数";
   if (question.unit.startsWith("図形と計量")) return "図形と計量";
   if (question.unit.startsWith("データの分析")) return "データの分析";
+  if (question.unit.startsWith("場合の数と確率")) return "場合の数と確率";
   return "数と式";
 }
 
@@ -918,7 +920,7 @@ function startMathExercise() {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
-  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis"].includes(unit))) {
+  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
     return;
   }
@@ -1185,6 +1187,31 @@ function exitMathExercise() {
     showView("instant-settings-view");
   }
 }
+
+
+// 単元別問題演習では、単元を1つだけ選択する
+function mathIsUnitMode() {
+  return document.querySelector('input[name="math-exercise-mode"]:checked')?.value === "unit";
+}
+
+function mathKeepSingleSelectedUnit(preferredInput = null) {
+  if (!mathIsUnitMode()) return;
+  const checked = [...document.querySelectorAll('input[name="math-unit"]:checked')];
+  const keep = preferredInput?.checked ? preferredInput : checked[0];
+  checked.forEach(input => {
+    if (input !== keep) input.checked = false;
+  });
+}
+
+document.querySelectorAll('input[name="math-exercise-mode"]').forEach(input => {
+  input.addEventListener("change", () => mathKeepSingleSelectedUnit());
+});
+
+document.querySelectorAll('input[name="math-unit"]').forEach(input => {
+  input.addEventListener("change", () => {
+    if (input.checked) mathKeepSingleSelectedUnit(input);
+  });
+});
 
 document.getElementById("math-answer-form")
   .addEventListener("submit", submitMathAnswers);
