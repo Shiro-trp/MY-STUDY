@@ -481,3 +481,73 @@ body {
   opacity: 0.55;
   cursor: wait;
 }
+
+
+/* ===================================
+   教科別カードの独立スクロール
+=================================== */
+
+#subject-analysis {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#subject-analysis-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.subject-card {
+  margin: 0;
+  border: 1px solid #e3e9f2;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(30, 50, 90, 0.04);
+  overflow: hidden;
+}
+
+.subject-card > summary {
+  padding: 17px 18px;
+  background: #ffffff;
+}
+
+.subject-card[open] > summary {
+  background: #f8faff;
+}
+
+.subject-card[open] .category-list {
+  max-height: min(45vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.subject-card[open] .category-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.subject-card[open] .category-list::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: #cbd5e1;
+}
+
+.subject-card[open] .category-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (max-width: 480px) {
+  #subject-analysis {
+    padding: 0;
+  }
+
+  .subject-card > summary {
+    padding: 16px;
+  }
+
+  .subject-card[open] .category-list {
+    max-height: 45vh;
+  }
+}
