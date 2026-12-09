@@ -178,7 +178,7 @@ function mathBuildHumanActivitiesQuestion(level, index, mode) {
       "なので、" + x + " × " + y + " ÷ " + gcd(x, y) + " = " + answer + "。", "約数と倍数");
   }
   if (type === "divisors") {
-    const p = [2, 3, 5, 7][r(0, 3)], q = [2, 3, 5][r(0, 2)], answer = (p + 1) * (q + 1);
+    const p = [2, 3, 5, 7][r(0, 3)], q = [2, 3, 5, 7].filter(value => value !== p)[r(0, 2)], answer = 3 * 4;
     return make("整数N = " + p + "² × " + q + "³の正の約数は全部で何個あるか。", answer,
       "素因数分解がp²q³の形なら、正の約数の個数は(2+1)(3+1) = " + answer + "個。", "素因数分解と約数の個数");
   }
@@ -210,11 +210,11 @@ function mathBuildHumanActivitiesQuestion(level, index, mode) {
       "真", "ベズーの等式より、最大公約数はax + byの形で表せる。", "最大公約数と一次不定方程式", "truth");
   }
   if (type === "modular") {
-    const m = r(3, 9), a = r(2, 20), b = r(2, 20), answer = (a + b) % m;
-    return make("整数" + a + "を" + m + "で割った余りがa、整数" + b +
-      "を" + m + "で割った余りがbである。a + bを" + m + "で割った余りを求めよ。",
-      answer, "余りの計算では、" + a + "と" + b + "をそれぞれ" + m +
-      "で割った余りを足し、必要なら" + m + "を引く。答えは" + answer + "。", "整数の性質と余り");
+    const m = r(3, 9), a = r(0, m - 1), b = r(0, m - 1), answer = (a + b) % m;
+    return make("整数Aを" + m + "で割った余りが" + a + "、整数Bを" + m +
+      "で割った余りが" + b + "である。A + Bを" + m + "で割った余りを求めよ。",
+      answer, "余りの計算では、" + a + "と" + b + "を足し、必要なら" + m +
+      "を引く。(" + a + " + " + b + ") ÷ " + m + " の余りは" + answer + "。", "整数の性質と余り");
   }
   if (type === "integerEquation") {
     const x = r(2, 8), y = r(2, 8), a = r(2, 5), b = r(2, 5), c = a * x + b * y;
@@ -246,12 +246,12 @@ function mathBuildHumanActivitiesQuestion(level, index, mode) {
       "積を計算するたびに" + m + "で割った余りに置き換える。答えは" + value + "。", "余りの周期性");
   }
   if (type === "euclideanReverse") {
-    const a = r(3, 8), b = r(2, 7), g = gcd(a, b), x = a * g, y = b * g;
-    return make(x + "と" + y + "の最大公約数を求めよ。", g,
+    const a = r(3, 8), b = r(2, 7), g = gcd(a, b), x = a * g, y = b * g, answer = gcd(x, y);
+    return make(x + "と" + y + "の最大公約数を求めよ。", answer,
       "ユークリッドの互除法を用いる。最大公約数は" + g + "。", "ユークリッドの互除法の応用");
   }
   if (type === "divisorCount") {
-    const p = [2, 3, 5][r(0, 2)], q = [3, 5, 7][r(0, 2)], e = r(2, 4), f = r(1, 3);
+    const p = [2, 3, 5][r(0, 2)], q = [2, 3, 5, 7].filter(value => value !== p)[r(0, 2)], e = r(2, 4), f = r(1, 3);
     const answer = (e + 1) * (f + 1);
     return make("N = " + p + "^" + e + " × " + q + "^" + f + "と素因数分解される。Nの正の約数の個数を求めよ。",
       answer, "指数に1を加えた数の積。( " + e + " + 1)( " + f + " + 1) = " + answer + "個。", "素因数分解の応用");
