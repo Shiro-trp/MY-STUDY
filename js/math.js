@@ -433,15 +433,180 @@ function mathBuildQuadraticQuestion(level, index, mode) {
   };
 }
 
+
+function mathBuildTrigonometryQuestion(level, index, mode) {
+  const pools = {
+    mixed: {
+      basic: ["ratio", "special", "right", "area", "sine"],
+      standard: ["extended", "sine", "cosine", "area", "elevation", "sine"],
+      advanced: ["sineSolve", "cosineSolve", "areaReverse", "spatial", "multi"]
+    },
+    unit: {
+      basic: ["ratio", "special", "right", "area", "sine", "ratio", "right"],
+      standard: ["extended", "sine", "cosine", "area", "elevation", "sine", "cosine"],
+      advanced: ["sineSolve", "cosineSolve", "areaReverse", "spatial", "multi", "cosineSolve"]
+    }
+  };
+  const list = pools[mode === "unit" ? "unit" : "mixed"][level];
+  const type = list[index % list.length];
+  const base = "図形と計量｜";
+  const r = mathRandomInt;
+  const ratios = {
+    "30": { sin: "1/2", cos: "√3/2", tan: "√3/3" },
+    "45": { sin: "√2/2", cos: "√2/2", tan: "1" },
+    "60": { sin: "√3/2", cos: "1/2", tan: "√3" },
+    "120": { sin: "√3/2", cos: "-1/2", tan: "-√3" },
+    "135": { sin: "√2/2", cos: "-√2/2", tan: "-1" },
+    "150": { sin: "1/2", cos: "-√3/2", tan: "-√3/3" },
+    "210": { sin: "-1/2", cos: "-√3/2", tan: "√3/3" },
+    "225": { sin: "-√2/2", cos: "-√2/2", tan: "1" },
+    "240": { sin: "-√3/2", cos: "-1/2", tan: "√3" },
+    "300": { sin: "-√3/2", cos: "1/2", tan: "-√3" },
+    "315": { sin: "-√2/2", cos: "√2/2", tan: "-1" },
+    "330": { sin: "-1/2", cos: "√3/2", tan: "-√3/3" }
+  };
+  const rootAlt = value => value.replace(/√(\d+)/g, "sqrt($1)");
+
+  if (type === "ratio" || type === "special" || type === "extended") {
+    const angles = type === "extended"
+      ? ["120", "135", "150", "210", "225", "240", "300", "315", "330"]
+      : ["30", "45", "60"];
+    const angle = angles[r(0, angles.length - 1)];
+    const ratio = ["sin", "cos", "tan"][r(0, 2)];
+    const answer = ratios[angle][ratio];
+    return {
+      prompt: "θ = " + angle + "° のとき、" + ratio + " θ の値を求めよ。",
+      answers: [answer, rootAlt(answer)],
+      explanation: "特殊角の三角比と象限による符号を用いる。答えは " + answer + "。",
+      unit: base + (type === "extended" ? "三角比の拡張" : "三角比の基本"), type
+    };
+  }
+
+  if (type === "right") {
+    const v = [
+      { a: 3, b: 4, c: 5, ratio: "sin", answer: "3/5", explanation: "対辺/斜辺" },
+      { a: 5, b: 12, c: 13, ratio: "cos", answer: "12/13", explanation: "隣辺/斜辺" },
+      { a: 8, b: 15, c: 17, ratio: "tan", answer: "8/15", explanation: "対辺/隣辺" }
+    ][r(0, 2)];
+    return {
+      prompt: "直角三角形ABCで、∠C = 90°、AB = " + v.c + "、BC = " + v.b +
+        "、CA = " + v.a + " とする。" + v.ratio + " A の値を求めよ。",
+      answers: [v.answer],
+      explanation: v.ratio + " A = " + v.explanation + " = " + v.answer + "。",
+      unit: base + "三角比の定義", type
+    };
+  }
+
+  if (type === "sine" || type === "sineSolve") {
+    const v = [
+      { a: 6, A: 30, B: 90, answer: "12" },
+      { a: 4, A: 30, B: 60, answer: "4√3" },
+      { a: 8, A: 90, B: 30, answer: "4" },
+      { a: 6, A: 30, B: 60, answer: "6√3" }
+    ][r(0, 3)];
+    return {
+      prompt: "三角形ABCで、a = " + v.a + "、∠A = " + v.A + "°、∠B = " + v.B +
+        "°である。正弦定理を用いて辺bの長さを求めよ。",
+      answers: [v.answer, rootAlt(v.answer)],
+      explanation: "正弦定理より b = a sin B / sin A。代入して b = " + v.answer + "。",
+      unit: base + "正弦定理", type
+    };
+  }
+
+  if (type === "cosine") {
+    const v = [
+      { a: 5, b: 5, C: 60, answer: "5" },
+      { a: 3, b: 4, C: 90, answer: "5" },
+      { a: 5, b: 7, C: 60, answer: "√39" }
+    ][r(0, 2)];
+    return {
+      prompt: "三角形ABCで、a = " + v.a + "、b = " + v.b + "、∠C = " + v.C +
+        "°である。余弦定理を用いて辺cの長さを求めよ。",
+      answers: [v.answer, rootAlt(v.answer)],
+      explanation: "余弦定理 c² = a² + b² − 2ab cos C に代入する。c = " + v.answer + "。",
+      unit: base + "余弦定理", type
+    };
+  }
+
+  if (type === "area") {
+    const v = [
+      { a: 6, b: 8, C: 30, answer: "12" },
+      { a: 5, b: 6, C: 90, answer: "15" },
+      { a: 4, b: 10, C: 30, answer: "10" },
+      { a: 8, b: 8, C: 60, answer: "16√3" }
+    ][r(0, 3)];
+    return {
+      prompt: "三角形ABCで、辺a = " + v.a + "、辺b = " + v.b + "、その間の角∠C = " + v.C +
+        "°である。三角形ABCの面積を求めよ。",
+      answers: [v.answer, rootAlt(v.answer)],
+      explanation: "面積 S = 1/2 ab sin C に代入する。S = " + v.answer + "。",
+      unit: base + "三角形の面積", type
+    };
+  }
+
+  if (type === "elevation" || type === "spatial") {
+    const v = [
+      { length: 10, angle: 30, answer: "5", object: "斜面に沿った長さ10 mの道" },
+      { length: 8, angle: 30, answer: "4", object: "長さ8 mのはしご" },
+      { length: 12, angle: 60, answer: "6√3", object: "長さ12 mのロープ" }
+    ][r(0, 2)];
+    return {
+      prompt: v.object + "が水平面となす角は" + v.angle + "°である。垂直方向の高さを求めよ。",
+      answers: [v.answer, rootAlt(v.answer)],
+      explanation: "高さ = 斜辺×sin(角度) = " + v.length + "×sin" + v.angle + "° = " + v.answer + " m。",
+      unit: base + "空間図形への応用", type
+    };
+  }
+
+  if (type === "cosineSolve") {
+    const v = [
+      { a: 5, b: 5, c: 5, angle: 60, shownC: "5" },
+      { a: 3, b: 4, c: 5, angle: 90, shownC: "5" },
+      { a: 5, b: 5, c: 5 * Math.sqrt(3), angle: 120, shownC: "5√3" }
+    ][r(0, 2)];
+    return {
+      prompt: "三角形ABCで、a = " + v.a + "、b = " + v.b + "、c = " + v.shownC +
+        " である。余弦定理を用いて∠Cを求めよ。",
+      answers: [String(v.angle)],
+      explanation: "cos C = (a² + b² − c²)/(2ab) より、∠C = " + v.angle + "°。",
+      unit: base + "余弦定理の応用", type
+    };
+  }
+
+  if (type === "areaReverse") {
+    const v = [
+      { area: 12, a: 6, b: 8, answer: "1/2" },
+      { area: 15, a: 5, b: 6, answer: "1" },
+      { area: 10, a: 4, b: 10, answer: "1/2" }
+    ][r(0, 2)];
+    return {
+      prompt: "三角形ABCの面積が" + v.area + "、辺a = " + v.a + "、辺b = " + v.b +
+        "である。∠Cについて sin C の値を求めよ。",
+      answers: [v.answer],
+      explanation: "S = 1/2 ab sin C より、sin C = 2S/(ab) = " + v.answer + "。",
+      unit: base + "面積公式の逆利用", type
+    };
+  }
+
+  return {
+    prompt: "水平な地面上の点から塔の頂点を見上げた角度は30°、塔の頂点までの直線距離は10 mであった。塔の高さを求めよ。",
+    answers: ["5"],
+    explanation: "sin30° = 高さ/10 より、高さ = 10×1/2 = 5 m。",
+    unit: base + "複合的な図形と計量", type: "multi"
+  };
+}
+
 function mathBuildQuestion(difficulty, index, unit, mode) {
   if (unit === "math1-sets") return mathBuildSetQuestionV2(difficulty, index, mode);
   if (unit === "math1-quadratic") return mathBuildQuadraticQuestion(difficulty, index, mode);
+  if (unit === "math1-trigonometry") return mathBuildTrigonometryQuestion(difficulty, index, mode);
   return mathBuildExpressionQuestionV2(difficulty, index, mode);
 }
 
 function mathGetUnitTitle(question) {
   if (question.unit.startsWith("集合と命題")) return "集合と命題";
   if (question.unit.startsWith("2次関数")) return "2次関数";
+  if (question.unit.startsWith("図形と計量")) return "図形と計量";
   return "数と式";
 }
 
@@ -743,7 +908,7 @@ function startMathExercise() {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
-  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic"].includes(unit))) {
+  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
     return;
   }
