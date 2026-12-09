@@ -57,7 +57,45 @@ function mathBuildSetQuestion(difficulty, index) {
   const union = (left, right) => [...new Set([...left, ...right])];
   const difference = (left, right) => left.filter(value => !right.includes(value));
   const complement = values => difference(universe, values);
-  const type = index % 14;
+  const type = index % 7;
+
+  if (difficulty !== "basic" && type < 5) {
+    const C = universe.filter(() => Math.random() < (difficulty === "advanced" ? 0.5 : 0.45));
+    let answer;
+    let expression;
+    if (difficulty === "standard") {
+      if (type % 3 === 0) {
+        answer = union(A, intersection(B, C));
+        expression = "A ∪ (B ∩ C)";
+      } else if (type % 3 === 1) {
+        answer = union(difference(A, B), C);
+        expression = "(A \\ B) ∪ C";
+      } else {
+        answer = intersection(union(A, B), C);
+        expression = "(A ∪ B) ∩ C";
+      }
+    } else {
+      if (type % 3 === 0) {
+        answer = intersection(union(A, B), complement(C));
+        expression = "(A ∪ B) ∩ C の補集合";
+      } else if (type % 3 === 1) {
+        answer = difference(A, intersection(B, C));
+        expression = "A \\ (B ∩ C)";
+      } else {
+        answer = union(intersection(A, B), difference(C, A));
+        expression = "(A ∩ B) ∪ (C \\ A)";
+      }
+    }
+    return {
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) +
+        "、B = " + setText(B) + "、C = " + setText(C) +
+        " のとき、次の集合を求めよ。\n" + expression,
+      answers: [setText(answer)], answerType: "set",
+      explanation: "かっこの内側から順に集合の演算を行う。\n" +
+        expression + " = " + setText(answer) + "。",
+      unit: "集合と命題｜複合的な集合の演算", type: "set-composite"
+    };
+  }
 
   if (type === 0) {
     const answer = union(A, B);
@@ -99,7 +137,7 @@ function mathBuildSetQuestion(difficulty, index) {
       unit: "集合と命題｜集合の演算", type: "set-complement"
     };
   }
-  if (type === 4 || type === 5) {
+  if (type === 4) {
     const answer = type === 4 ? complement(union(A, B)) : complement(intersection(A, B));
     const expression = type === 4 ? "(A ∪ B) の補集合" : "(A ∩ B) の補集合";
     return {
@@ -110,7 +148,7 @@ function mathBuildSetQuestion(difficulty, index) {
       unit: "集合と命題｜ド・モルガンの法則", type: "set-de-morgan"
     };
   }
-  if (type === 6) {
+  if (type === 5) {
     const right = B.length && B.length < universe.length ? B : universe.slice(0, -1);
     const left = index % 2 === 0
       ? right.filter(() => Math.random() < 0.7)
@@ -127,28 +165,30 @@ function mathBuildSetQuestion(difficulty, index) {
     };
   }
 
-  const propositionType = (index - 7) % 7;
-  const base = "nが6の倍数ならば、nは3の倍数である";
+  const propositionType = mathRandomInt(0, 6);
+  const multiple = difficulty === "advanced" ? 24 : difficulty === "standard" ? 10 : 6;
+  const divisor = difficulty === "advanced" ? 6 : difficulty === "standard" ? 5 : 3;
+  const base = "nが" + multiple + "の倍数ならば、nは" + divisor + "の倍数である";
   const variants = [
     { name: "もとの命題", statement: base, truth: true,
-      explanation: "6の倍数は必ず3の倍数なので、命題は真。" },
-    { name: "逆", statement: "nが3の倍数ならば、nは6の倍数である", truth: false,
-      explanation: "n = 3 は3の倍数だが6の倍数ではないため、偽。" },
-    { name: "裏", statement: "nが6の倍数でないならば、nは3の倍数でない", truth: false,
-      explanation: "n = 3 は6の倍数ではないが3の倍数なので、偽。" },
-    { name: "対偶", statement: "nが3の倍数でないならば、nは6の倍数でない", truth: true,
+      explanation: multiple + "の倍数は必ず" + divisor + "の倍数なので、命題は真。" },
+    { name: "逆", statement: "nが" + divisor + "の倍数ならば、nは" + multiple + "の倍数である", truth: false,
+      explanation: "n = " + divisor + " は" + divisor + "の倍数だが" + multiple + "の倍数ではないため、偽。" },
+    { name: "裏", statement: "nが" + multiple + "の倍数でないならば、nは" + divisor + "の倍数でない", truth: false,
+      explanation: "n = " + divisor + " は" + multiple + "の倍数ではないが" + divisor + "の倍数なので、偽。" },
+    { name: "対偶", statement: "nが" + divisor + "の倍数でないならば、nは" + multiple + "の倍数でない", truth: true,
       explanation: "もとの命題と対偶は真偽が一致するため、真。" },
-    { name: "十分条件", statement: "「nが6の倍数である」は「nが3の倍数である」ための十分条件である", truth: true,
-      explanation: "6の倍数なら必ず3の倍数になるため、6の倍数であることは3の倍数であるための十分条件。" },
-    { name: "必要条件", statement: "「nが6の倍数である」は「nが3の倍数である」ための必要条件である", truth: false,
-      explanation: "3の倍数でも6の倍数とは限らないため、6の倍数であることは3の倍数であるための必要条件ではない。" },
-    { name: "必要十分条件", statement: "「nが6の倍数である」は「nが3の倍数である」ための必要十分条件である", truth: false,
-      explanation: "6の倍数であることは3の倍数であるための十分条件だが、必要条件ではないため、必要十分条件ではない。" }
+    { name: "十分条件", statement: "「nが" + multiple + "の倍数である」は「nが" + divisor + "の倍数である」ための十分条件である", truth: true,
+      explanation: multiple + "の倍数なら必ず" + divisor + "の倍数になるため、十分条件である。" },
+    { name: "必要条件", statement: "「nが" + multiple + "の倍数である」は「nが" + divisor + "の倍数である」ための必要条件である", truth: false,
+      explanation: divisor + "の倍数でも" + multiple + "の倍数とは限らないため、必要条件ではない。" },
+    { name: "必要十分条件", statement: "「nが" + multiple + "の倍数である」は「nが" + divisor + "の倍数である」ための必要十分条件である", truth: false,
+      explanation: "十分条件ではあるが、必要条件ではないため、必要十分条件ではない。" }
   ];
   const selected = variants[propositionType];
   return {
     prompt: propositionType >= 4
-      ? "P：nが6の倍数である、Q：nが3の倍数である。\n次の記述は正しいか。\n" + selected.statement
+      ? "P：nが" + multiple + "の倍数である、Q：nが" + divisor + "の倍数である。\n次の記述は正しいか。\n" + selected.statement
       : "命題「" + base + "」について、次の命題は真か偽か。\n" +
         selected.name + "：「" + selected.statement + "」",
     answers: [selected.truth ? "真" : "偽"], answerType: "truth",
@@ -167,7 +207,9 @@ function mathBuildQuestion(difficulty, index, unit) {
 }
 
 function mathBuildExpressionQuestion(difficulty, index) {
-  const types = ["expand", "factor", "radical", "absolute", "inequality"];
+  const types = difficulty === "basic"
+    ? ["expand", "factor", "radical", "absolute", "inequality"]
+    : ["expand", "factor", "radical", "absolute", "inequality", "quadratic"];
   const type = types[index % types.length];
   const level = difficulty;
 
@@ -178,8 +220,8 @@ function mathBuildExpressionQuestion(difficulty, index) {
     } else if (level === "standard") {
       a = 1; b = mathRandomInt(-6, 6) || 2; c = 1; d = mathRandomInt(-6, 6) || -3;
     } else {
-      a = mathRandomInt(2, 4); b = mathRandomInt(-7, 7) || 3;
-      c = mathRandomInt(2, 4); d = mathRandomInt(-7, 7) || -2;
+      a = mathRandomInt(2, 6); b = mathRandomInt(-12, 12) || 5;
+      c = mathRandomInt(2, 6); d = mathRandomInt(-12, 12) || -4;
     }
     const A = a * c, B = a * d + b * c, C = b * d;
     const answer = mathFormatPolynomial(A, B, C);
@@ -201,8 +243,8 @@ function mathBuildExpressionQuestion(difficulty, index) {
     } else if (level === "standard") {
       a = 1; c = 1; b = mathRandomInt(-6, 6) || 2; d = mathRandomInt(-6, 6) || -3;
     } else {
-      a = mathRandomInt(2, 4); c = 1;
-      b = mathRandomInt(-6, 6) || 2; d = mathRandomInt(-6, 6) || -3;
+      a = mathRandomInt(2, 6); c = mathRandomInt(2, 5);
+      b = mathRandomInt(-10, 10) || 3; d = mathRandomInt(-10, 10) || -4;
     }
     const A = a * c, B = a * d + b * c, C = b * d;
     const expression = mathFormatPolynomial(A, B, C);
@@ -217,10 +259,50 @@ function mathBuildExpressionQuestion(difficulty, index) {
     };
   }
 
+  if (type === "quadratic") {
+    const firstRoot = mathRandomInt(-8, difficulty === "advanced" ? 12 : 8);
+    let secondRoot = mathRandomInt(-8, difficulty === "advanced" ? 12 : 8);
+    while (secondRoot === firstRoot) secondRoot = mathRandomInt(-8, difficulty === "advanced" ? 12 : 8);
+    const a = difficulty === "advanced" ? mathRandomInt(2, 6) : 1;
+    const b = -a * (firstRoot + secondRoot);
+    const c = a * firstRoot * secondRoot;
+    const expression = mathFormatPolynomial(a, b, c);
+    const roots = [firstRoot, secondRoot].sort((left, right) => left - right);
+    const answer = roots.join(",");
+    const firstFactor = (a === 1 ? "x" : a + "x") +
+      (firstRoot < 0 ? "+" + Math.abs(firstRoot) : firstRoot > 0 ? "-" + firstRoot : "");
+    const secondFactor = "x" +
+      (secondRoot < 0 ? "+" + Math.abs(secondRoot) : secondRoot > 0 ? "-" + secondRoot : "");
+    const factor = "(" + firstFactor + ")(" + secondFactor + ")";
+    return {
+      prompt: "次の二次方程式を解け。\n" + expression + " = 0\n解は小さい順に2つ答えること。",
+      answers: [answer, "x=" + answer],
+      answerType: "roots",
+      explanation: "左辺を因数分解すると、\n" + expression + " = " + factor +
+        " = 0。\nよって x = " + roots[0] + ", " + roots[1] + "。",
+      unit: "数と式｜二次方程式", type
+    };
+  }
+
   if (type === "radical") {
-    const outside = mathRandomInt(2, level === "advanced" ? 9 : level === "standard" ? 7 : 5);
     const options = [2, 3, 5, 6, 7, 10, 11, 13];
     const inside = options[mathRandomInt(0, options.length - 1)];
+    if (level === "advanced") {
+      const firstOutside = mathRandomInt(2, 9);
+      const secondOutside = mathRandomInt(2, 9);
+      const firstRadicand = firstOutside * firstOutside * inside;
+      const secondRadicand = secondOutside * secondOutside * inside;
+      const coefficient = firstOutside + secondOutside;
+      const answer = coefficient + "√" + inside;
+      return {
+        prompt: "次の式を簡単にせよ。\n√" + firstRadicand + " + √" + secondRadicand,
+        answers: [answer, coefficient + "√(" + inside + ")", coefficient + "sqrt(" + inside + ")"],
+        explanation: "それぞれの平方根から平方因子を取り出して同類項をまとめる。\n" +
+          firstOutside + "√" + inside + " + " + secondOutside + "√" + inside + " = " + answer + "。",
+        unit: "数と式｜実数・平方根", type
+      };
+    }
+    const outside = mathRandomInt(2, level === "standard" ? 7 : 5);
     const radicand = outside * outside * inside;
     const answer = outside + "√" + inside;
     return {
@@ -336,6 +418,20 @@ function mathParseSetAnswer(value) {
   return [...new Set(values)].sort((a, b) => a - b);
 }
 
+function mathParseRootAnswer(value) {
+  const source = String(value ?? "")
+    .replace(/[０-９]/g, character =>
+      String.fromCharCode(character.charCodeAt(0) - 0xFEE0)
+    )
+    .replace(/[\s　]/g, "")
+    .replace(/[、，]/g, ",")
+    .replace(/x=/gi, "");
+  if (!/^-?\d+,-?\d+$/.test(source)) return null;
+  const roots = source.split(",").map(Number);
+  if (roots.some(root => !Number.isSafeInteger(root))) return null;
+  return roots.sort((left, right) => left - right);
+}
+
 function mathNormalizeTruth(value) {
   const source = String(value ?? "").trim().toLowerCase();
   if (["真", "true", "○", "〇", "正しい", "yes"].includes(source)) return "true";
@@ -354,6 +450,15 @@ function mathIsCorrect(input, acceptedAnswers, question = null) {
       const expected = mathParseSetAnswer(answer);
       return expected && actual.length === expected.length &&
         actual.every((value, index) => value === expected[index]);
+    });
+  }
+
+  if (question?.answerType === "roots") {
+    const actual = mathParseRootAnswer(input);
+    if (!actual) return false;
+    return acceptedAnswers.some(answer => {
+      const expected = mathParseRootAnswer(answer);
+      return expected && actual[0] === expected[0] && actual[1] === expected[1];
     });
   }
 
@@ -400,24 +505,34 @@ function startMathExercise() {
     return;
   }
 
-  mathLastSettings = { selectedUnits, count, difficulties, mode };
+  const difficultyOrder = ["basic", "standard", "advanced"];
+  const orderedDifficulties = difficultyOrder.filter(level => difficulties.includes(level));
+  const baseCount = Math.floor(count / orderedDifficulties.length);
+  const remainder = count % orderedDifficulties.length;
+
+  mathLastSettings = { selectedUnits, count, difficulties: orderedDifficulties, mode };
   mathReviewMode = false;
-  mathCurrentQuestions = Array.from({ length: count }, (_, index) => {
-    const difficulty = difficulties[index % difficulties.length];
-    const unitIndex = mode === "unit"
-      ? Math.min(selectedUnits.length - 1, Math.floor(index * selectedUnits.length / count))
-      : index % selectedUnits.length;
-    const question = mathBuildQuestion(difficulty, index, selectedUnits[unitIndex]);
-    return {
-      ...question,
-      difficulty,
-      userAnswer: "",
-      result: null
-    };
+  mathCurrentQuestions = [];
+
+  orderedDifficulties.forEach((difficulty, difficultyIndex) => {
+    const questionsForLevel = baseCount + (difficultyIndex < remainder ? 1 : 0);
+    for (let localIndex = 0; localIndex < questionsForLevel; localIndex++) {
+      const unitIndex = mode === "unit"
+        ? Math.min(
+            selectedUnits.length - 1,
+            Math.floor(localIndex * selectedUnits.length / Math.max(1, questionsForLevel))
+          )
+        : localIndex % selectedUnits.length;
+      const question = mathBuildQuestion(difficulty, localIndex, selectedUnits[unitIndex]);
+      mathCurrentQuestions.push({
+        ...question,
+        difficulty,
+        userAnswer: "",
+        result: null
+      });
+    }
   });
-  if (mode !== "unit") {
-    mathCurrentQuestions = mathShuffle(mathCurrentQuestions);
-  }
+
   renderMathQuestions();
 }
 
@@ -477,7 +592,7 @@ function renderMathQuestions() {
     const number = document.createElement("strong");
     number.textContent = `問 ${index + 1}`;
     const meta = document.createElement("span");
-    const difficultyLabels = { basic: "基礎", standard: "標準", advanced: "応用" };
+    const difficultyLabels = { basic: "基礎", standard: "標準", advanced: "発展" };
     meta.textContent = `${difficultyLabels[question.difficulty]}｜${question.unit.split("｜")[1]}`;
     heading.append(number, meta);
 
