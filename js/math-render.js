@@ -24,6 +24,9 @@ function formatMathText(value) {
     // sqrt(2) / sqrt2 → √(2) / √2
     .replace(/sqrt\(([^()]+)\)/gi, "√($1)")
     .replace(/sqrt(\d+)/gi, "√$1")
+    // 二重符号を整理（x--2 → x + 2、x + -2 → x − 2）
+    .replace(/\s*[+＋]\s*-\s*(?=\d)/g, " − ")
+    .replace(/\s*[−-]\s*-\s*(?=\d)/g, " + ")
     // 記号を一般的な数学表記へ
     .replace(/<=/g, "≤")
     .replace(/>=/g, "≥")
