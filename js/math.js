@@ -2,7 +2,7 @@
 
 // ===================================
 // MY STUDY 数学問題生成・一括採点
-// 対応：数ⅠAの全単元
+// 対応：数学Ⅰ・数学Aの全単元
 // ===================================
 
 let mathCurrentQuestions = [];
@@ -615,6 +615,15 @@ function mathBuildQuestion(difficulty, index, unit, mode) {
   return mathBuildExpressionQuestionV2(difficulty, index, mode);
 }
 
+function mathGetCourseTitle(question) {
+  const unit = question.unit || "";
+  return [
+    "場合の数と確率",
+    "図形の性質",
+    "数学と人間の活動"
+  ].some(title => unit.startsWith(title)) ? "数学A" : "数学Ⅰ";
+}
+
 function mathGetUnitTitle(question) {
   if (question.unit.startsWith("集合と命題")) return "集合と命題";
   if (question.unit.startsWith("2次関数")) return "2次関数";
@@ -980,7 +989,7 @@ function createMathReviewItem(question, index = 0) {
     answerType: question.answerType || "expression",
     explanation: question.explanation,
     subject: "数学",
-    category: "数ⅠA・" + mathGetUnitTitle(question),
+    category: mathGetCourseTitle(question) + "・" + mathGetUnitTitle(question),
     unit: question.unit,
     difficulty: question.difficulty,
     questionNumber: index + 1
@@ -1051,8 +1060,9 @@ function renderMathQuestions() {
   document.getElementById("math-result-area").hidden = true;
   document.getElementById("math-answer-form").hidden = false;
   const unitTitles = [...new Set(mathCurrentQuestions.map(mathGetUnitTitle))];
+  const courseTitles = [...new Set(mathCurrentQuestions.map(mathGetCourseTitle))];
   document.getElementById("math-exercise-title").textContent =
-    "数ⅠA｜" + unitTitles.join("・");
+    courseTitles.join("・") + "｜" + unitTitles.join("・");
   document.getElementById("math-exercise-description").textContent =
     mathReviewMode
       ? "復習リストから選んだ問題｜解き直し"
@@ -1110,7 +1120,7 @@ async function submitMathAnswers(event) {
     material: "数学",
     materialId: "builtin-math",
     subject: "数学",
-    category: "数ⅠA・" + unitNames.join("・"),
+    category: [...new Set(mathCurrentQuestions.map(mathGetCourseTitle))].join("・") + "・" + unitNames.join("・"),
     units: unitNames,
     answeringDurationSeconds: elapsedSeconds,
     durationSeconds: elapsedSeconds,
