@@ -413,7 +413,9 @@ function startMathExercise() {
       result: null
     };
   });
-  mathCurrentQuestions = mathShuffle(mathCurrentQuestions);
+  if (mode !== "unit") {
+    mathCurrentQuestions = mathShuffle(mathCurrentQuestions);
+  }
   renderMathQuestions();
 }
 
