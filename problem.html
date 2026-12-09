@@ -96,13 +96,18 @@
             </span>
             <span class="menu-arrow">→</span>
           </button>
+          <button class="menu-card" data-view="review-view">
+            <span class="menu-icon">🔁</span>
+            <span class="menu-title">復習</span>
+            <span class="menu-description">間違えた問題の解き直し・数学の類題演習</span>
+            <span class="menu-arrow">→</span>
+          </button>
+
           <button class="menu-card" data-view="synonym-view">
-  <span class="menu-icon">📖</span>
-  <span class="menu-title">類義語辞書</span>
-  <span class="menu-description">
-    記述式問題で認める別解を管理する
-  </span>
-  <span class="menu-arrow">→</span>
+            <span class="menu-icon">📖</span>
+            <span class="menu-title">類義語辞書</span>
+            <span class="menu-description">記述式問題で認める別解を管理する</span>
+            <span class="menu-arrow">→</span>
           </button>
         </div>
 
@@ -115,6 +120,17 @@
         </div>
       </section>
 
+      <!-- 復習メニュー -->
+      <section class="page-view" id="review-view" hidden>
+        <button class="back-button view-back" data-view="home-view">← 問題集に戻る</button>
+        <div class="page-title">
+          <p class="eyebrow">REVIEW</p>
+          <h1>復習</h1>
+          <p>間違えた問題を解き直そう。数学は同じ単元・難易度の類題にも挑戦できます。</p>
+          <p id="review-count" class="review-count">復習問題を読み込み中...</p>
+        </div>
+        <div id="review-list"></div>
+      </section>
       <!-- ルーティン一覧 -->
       <section class="page-view" id="routine-view" hidden>
         <button class="back-button view-back" data-view="home-view">
@@ -757,7 +773,7 @@
       <p id="math-result-time"></p>
     </div>
     <div id="math-result-list"></div>
-    <button type="button" class="primary-button" id="math-retry-button">同じ条件でもう一度</button>
+    <button type="button" class="primary-button" id="math-retry-button">間違えた問題を解き直す</button>
     <button type="button" class="secondary-button" id="math-back-settings-button">設定に戻る</button>
   </section>
 </section>

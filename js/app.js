@@ -99,6 +99,9 @@ function getDailyStats(sessions, dateKey) {
       studySeconds += seconds;
     }
 
+    // 復習セッションの解答結果は正答率に含めない。学習時間は記録する。
+    if (session.excludeFromAccuracy) return;
+
     (session.questions || []).forEach(question => {
       if (
         question.result !== "correct" &&
