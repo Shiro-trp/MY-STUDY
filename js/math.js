@@ -265,7 +265,7 @@ function mathBuildSetQuestionV2(level,index,mode){
     let prompt,answer,explanation;
     if(type==="converse"){const m=mathRandomInt(2,5),k=m*mathRandomInt(2,4);prompt="命題「整数nが"+k+"の倍数ならば、nは"+m+"の倍数である」の逆は真か偽か。";answer="偽";explanation="n = "+m+" は"+m+"の倍数だが"+k+"の倍数ではない。";}
     else if(type==="negation"){prompt="「すべての実数xについて x² ≥ 0」の否定は「ある実数xについて x² < 0」である。この否定の作り方は正しいか。";answer="真";explanation="「すべて」の否定は「ある」、「以上」の否定は「未満」。";}
-    else if(type==="counterexample"){prompt="命題「整数nが奇数ならば、n²は偶数である」は真か偽か。";answer="偽";explanation:"n = 1 は反例になる。";}
+    else if(type==="counterexample"){prompt="命題「整数nが奇数ならば、n²は偶数である」は真か偽か。";answer="偽";explanation="n = 1 は反例になる。";}
     else{prompt="命題「整数nが12の倍数ならば、nは3の倍数である」は真か偽か。";answer="真";explanation="12の倍数は必ず3の倍数でもある。";}
     return {prompt:prompt,answers:[answer],answerType:"truth",explanation:explanation,unit:"集合と命題｜命題・否定・反例",type:type};
   }
