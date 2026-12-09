@@ -86,12 +86,7 @@ function mathBuildGeometryQuestion(level, index, mode) {
       "。よって DC = 3 × " + ratio + " = " + (3 * ratio) + " cm。", "三角形の辺の比");
   }
   if (type === "circlePower") {
-    const near = [1, 2, 3, 4][r(0, 3)], far = near + [3, 5, 8, 12][r(0, 3)];
-    const external = r(1, 3), tangentSquared = external * (external + far);
-    const tangent = Math.sqrt(tangentSquared);
-    const use = Number.isInteger(tangent) ? tangent : Math.sqrt(4 * 9);
-    const p = Number.isInteger(tangent) ? external : 2;
-    const q = Number.isInteger(tangent) ? external + far : 18;
+    const p = 2, q = 18;
     const ans = Math.sqrt(p * q);
     return make("円の外部の点Pから引いた接線の長さをx cmとする。また、Pを通る割線が円と交わる点をA、Bとし、PA = " +
       p + " cm、PB = " + q + " cmである。接線の長さxを求めよ。",
@@ -99,7 +94,6 @@ function mathBuildGeometryQuestion(level, index, mode) {
       (p * q) + "。したがって x = " + ans + " cm。", "方べきの定理");
   }
   if (type === "triangleRatio") {
-    const a = r(2, 5), b = r(2, 5), answer = a + b;
     return make("三角形ABCで、D、E、Fはそれぞれ辺BC、CA、ABの中点である。中点連結定理より、DEの長さはBCの長さの何倍か。小数ではなく分数で答えよ。",
       "1/2", "三角形の2辺の中点を結ぶ線分は、残りの1辺に平行で、その長さは半分。答えは1/2。", "中点連結定理");
   }
@@ -108,9 +102,8 @@ function mathBuildGeometryQuestion(level, index, mode) {
       1, "メネラウスの定理より、3つの比の積は1。", "メネラウスの定理");
   }
   if (type === "ceva") {
-    const yes = index % 2 === 0;
     return make("三角形ABCで、DはBC上、EはCA上、FはAB上にある。AD、BE、CFが1点で交わる条件は、(BD/DC) × (CE/EA) × (AF/FB) = 1 である。この条件は正しいか。真または偽で答えよ。",
-      yes ? "真" : "真", "チェバの定理より、3本の線分が1点で交わるための条件は比の積が1となること。", "チェバの定理", "truth");
+      "真", "チェバの定理より、3本の線分が1点で交わるための条件は比の積が1となること。", "チェバの定理", "truth");
   }
   if (type === "tangentSecant") {
     return make("円の外部の点Pから接線PTと割線PABを引いた。PA = 4 cm、PB = 9 cmのとき、接線PTの長さを求めよ。",
@@ -248,7 +241,7 @@ function mathBuildHumanActivitiesQuestion(level, index, mode) {
   if (type === "euclideanReverse") {
     const a = r(3, 8), b = r(2, 7), g = gcd(a, b), x = a * g, y = b * g, answer = gcd(x, y);
     return make(x + "と" + y + "の最大公約数を求めよ。", answer,
-      "ユークリッドの互除法を用いる。最大公約数は" + g + "。", "ユークリッドの互除法の応用");
+      "ユークリッドの互除法を用いる。最大公約数は" + answer + "。", "ユークリッドの互除法の応用");
   }
   if (type === "divisorCount") {
     const p = [2, 3, 5][r(0, 2)], q = [2, 3, 5, 7].filter(value => value !== p)[r(0, 2)], e = r(2, 4), f = r(1, 3);
