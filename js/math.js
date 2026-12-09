@@ -321,6 +321,9 @@ function mathParsePolynomial(value) {
 
 function mathParseSetAnswer(value) {
   const source = String(value ?? "").trim()
+    .replace(/[０-９]/g, character =>
+      String.fromCharCode(character.charCodeAt(0) - 0xFEE0)
+    )
     .replace(/[{}［］\[\]（）()]/g, "")
     .replace(/[、，]/g, ",")
     .replace(/\s/g, "");
