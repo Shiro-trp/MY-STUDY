@@ -2,7 +2,7 @@
 
 // ===================================
 // MY STUDY 数学問題生成・一括採点
-// 初期対応：数ⅠA「数と式」
+// 対応：数ⅠA「数と式」「集合と命題」
 // ===================================
 
 let mathCurrentQuestions = [];
@@ -253,14 +253,14 @@ function mathBuildSetQuestionV2(level,index,mode){
   const pool=lists[mode==="unit"?"unit":"mixed"][level],type=pool[index%pool.length],U=[1,2,3,4,5,6,7,8,9,10],A=U.filter(()=>Math.random()<.48),B=U.filter(()=>Math.random()<.48),C=U.filter(()=>Math.random()<.48);
   const fmt=x=>"{"+[...x].sort((a,b)=>a-b).join(", ")+"}",uni=(x,y)=>[...new Set([...x,...y])].sort((a,b)=>a-b),inter=(x,y)=>x.filter(v=>y.includes(v)),diff=(x,y)=>x.filter(v=>!y.includes(v)),comp=x=>diff(U,x);
   if(["union","intersection","complement","difference","set-expression"].includes(type)){
-    let exp,ans;if(type==="union"){exp="A ∪ B";ans=uni(A,B);}else if(type==="intersection"){exp="A ∩ B";ans=inter(A,B);}else if(type==="complement"){exp="A の補集合";ans=comp(A);}else if(type==="difference"){exp="A \\\\ B";ans=diff(A,B);}else{exp="(A ∪ B) \\\\ C";ans=diff(uni(A,B),C);}
+    let exp,ans;if(type==="union"){exp="A ∪ B";ans=uni(A,B);}else if(type==="intersection"){exp="A ∩ B";ans=inter(A,B);}else if(type==="complement"){exp="A の補集合";ans=comp(A);}else if(type==="difference"){exp="A \\ B";ans=diff(A,B);}else{exp="(A ∪ B) \\ C";ans=diff(uni(A,B),C);}
     return {prompt:"U = "+fmt(U)+", A = "+fmt(A)+", B = "+fmt(B)+", C = "+fmt(C)+" とする。"+exp+" を求めよ。",answers:[fmt(ans)],answerType:"set",explanation:"集合の演算の定義に従って要素を整理する。答えは "+fmt(ans)+"。",unit:"集合と命題｜集合の演算",type:type};
   }
   if(type==="subset"){const yes=Math.random()<.5,left=yes?[2,4]:[2,7];return {prompt:"A = "+fmt(left)+"、B = {2, 4, 6, 8} とする。A ⊆ B は真か偽か。",answers:[yes?"真":"偽"],answerType:"truth",explanation:yes?"Aのすべての要素がBに含まれる。":"7はBに含まれない。",unit:"集合と命題｜部分集合",type:type};}
   if(type==="cardinality"){const both=inter(A,B).length,ans=A.length+B.length-both;return {prompt:"n(A) = "+A.length+"、n(B) = "+B.length+"、n(A ∩ B) = "+both+" のとき、n(A ∪ B) を求めよ。",answers:[String(ans)],explanation:"n(A ∪ B) = n(A) + n(B) − n(A ∩ B) = "+ans+"。",unit:"集合と命題｜集合の要素数",type:type};}
   if(type==="venn"||type==="venn-total"){const a=mathRandomInt(14,30),b=mathRandomInt(12,28),both=mathRandomInt(3,Math.min(a,b)-1),none=mathRandomInt(2,9),ans=a+b-both+(type==="venn-total"?none:0);return {prompt:type==="venn"?"Aに該当する人は"+a+"人、Bに該当する人は"+b+"人、両方に該当する人は"+both+"人。少なくとも一方に該当する人は何人か。":"Aに該当する人は"+a+"人、Bに該当する人は"+b+"人、両方に該当する人は"+both+"人、どちらにも該当しない人は"+none+"人。全体は何人か。",answers:[String(ans)],explanation:"包除原理より "+a+" + "+b+" − "+both+" = "+(a+b-both)+"人。"+(type==="venn-total"?"該当しない人を加える。":""),unit:"集合と命題｜ベン図",type:type};}
   if(type==="de-morgan"){const e=Math.random()<.5?"(A ∪ B) の補集合 = A の補集合 ∩ B の補集合":"(A ∩ B) の補集合 = A の補集合 ∪ B の補集合";return {prompt:"次の等式は常に成り立つか。真か偽か。\n"+e,answers:["真"],answerType:"truth",explanation:"ド・モルガンの法則より常に成り立つ。",unit:"集合と命題｜ド・モルガンの法則",type:type};}
-  if(type==="composite"){const ans=diff(uni(A,B),inter(B,C));return {prompt:"A = "+fmt(A)+"、B = "+fmt(B)+"、C = "+fmt(C)+" とする。(A ∪ B) \\\\ (B ∩ C) を求めよ。",answers:[fmt(ans)],answerType:"set",explanation:"先にB ∩ Cを求め、その集合をA ∪ Bから除く。答えは "+fmt(ans)+"。",unit:"集合と命題｜複合的な集合の演算",type:type};}
+  if(type==="composite"){const ans=diff(uni(A,B),inter(B,C));return {prompt:"A = "+fmt(A)+"、B = "+fmt(B)+"、C = "+fmt(C)+" とする。(A ∪ B) \\ (B ∩ C) を求めよ。",answers:[fmt(ans)],answerType:"set",explanation:"先にB ∩ Cを求め、その集合をA ∪ Bから除く。答えは "+fmt(ans)+"。",unit:"集合と命題｜複合的な集合の演算",type:type};}
   if(type==="converse"||type==="negation"||type==="counterexample"||type==="proposition"){
     let prompt,answer,explanation;
     if(type==="converse"){const m=mathRandomInt(2,5),k=m*mathRandomInt(2,4);prompt="命題「整数nが"+k+"の倍数ならば、nは"+m+"の倍数である」の逆は真か偽か。";answer="偽";explanation="n = "+m+" は"+m+"の倍数だが"+k+"の倍数ではない。";}
