@@ -77,7 +77,7 @@ function mathBuildCountingProbabilityQuestion(level, index, mode) {
       "加法定理より P(A∪B) = P(A)+P(B)−P(A∩B) = ("+a+"+"+b+"−"+both+")/20 = "+answer+"。","確率の加法定理");
   }
   if (type === "independent") {
-    const a=r(2,5),b=r(2,4),answer=frac(a*b,5*4);
+    const a=r(2,4),b=r(1,3),answer=frac(a*b,5*4);
     return question("事象A、Bは独立で、P(A) = "+frac(a,5)+"、P(B) = "+frac(b,4)+" である。P(A∩B)を求めよ。",answer,
       "独立な事象では P(A∩B) = P(A)P(B)。よって "+frac(a,5)+" × "+frac(b,4)+" = "+answer+"。","独立な試行と確率");
   }
@@ -87,14 +87,15 @@ function mathBuildCountingProbabilityQuestion(level, index, mode) {
       "1個目が赤玉と分かっているので、残りは赤"+(red-1)+"個、青"+blue+"個。求める確率は "+frac(red-1,red+blue-1)+"。","条件付き確率");
   }
   if (type === "repeatedExactly") {
-    const n=3,p=2,k=2,answer=frac(choose(n,k)*p**k*(3-p)**(n-k),3**n);
-    return question("成功確率が2/3の独立な試行を3回行う。ちょうど2回成功する確率を求めよ。",answer,
-      "二項分布の考え方より 3C2 × (2/3)² × (1/3) = "+answer+"。","反復試行の確率");
+    const n=r(3,5),den=r(2,3),p=1,k=r(1,n-1),failure=den-p;
+    const answer=frac(choose(n,k)*p**k*failure**(n-k),den**n);
+    return question("成功確率が"+frac(p,den)+"の独立な試行を"+n+"回行う。ちょうど"+k+"回成功する確率を求めよ。",answer,
+      "成功が"+k+"回、失敗が"+(n-k)+"回となる並びは"+n+"C"+k+"通り。よって "+n+"C"+k+" × ("+frac(p,den)+")^"+k+" × ("+frac(failure,den)+")^"+(n-k)+" = "+answer+"。","反復試行の確率");
   }
   if (type === "repeatedAtLeastOne") {
-    const n=r(3,5),den=4,fail=3,answer=frac(den**n-fail**n,den**n);
-    return question("成功確率が1/4の独立な試行を"+n+"回行う。少なくとも1回成功する確率を求めよ。",answer,
-      "余事象は1回も成功しないこと。その確率は (3/4)^"+n+"。よって求める確率は 1 − (3/4)^"+n+" = "+answer+"。","反復試行と余事象");
+    const n=r(3,5),den=r(3,4),fail=den-1,answer=frac(den**n-fail**n,den**n);
+    return question("成功確率が"+frac(1,den)+"の独立な試行を"+n+"回行う。少なくとも1回成功する確率を求めよ。",answer,
+      "余事象は1回も成功しないこと。その確率は ("+frac(fail,den)+")^"+n+"。よって求める確率は 1 − ("+frac(fail,den)+")^"+n+" = "+answer+"。","反復試行と余事象");
   }
   if (type === "multiset") {
     const a=r(2,3),b=r(2,3),c=1,n=a+b+c,answer=perm(n,n)/(perm(a,a)*perm(b,b));
@@ -102,35 +103,36 @@ function mathBuildCountingProbabilityQuestion(level, index, mode) {
       "同じ文字の入れ替えを区別しないので、"+n+"! / ("+a+"! × "+b+"!) = "+answer+" 通り。","同じものを含む順列");
   }
   if (type === "expectation") {
-    const values=[0,2,5],weights=[2,2,1],den=5;
+    const values=[0,r(2,4),r(5,8)],weights=[r(1,3),r(1,3),r(1,3)],den=weights.reduce((a,b)=>a+b,0);
     const numerator=values.reduce((sum,v,i)=>sum+v*weights[i],0),answer=frac(numerator,den);
-    return question("確率変数Xの値と確率が、X=0のとき2/5、X=2のとき2/5、X=5のとき1/5である。期待値E(X)を求めよ。",answer,
-      "期待値は値と確率の積の和。E(X)=0×2/5+2×2/5+5×1/5 = "+answer+"。","期待値");
+    return question("確率変数Xの値と確率が、X=0のとき"+frac(weights[0],den)+"、X="+values[1]+"のとき"+frac(weights[1],den)+"、X="+values[2]+"のとき"+frac(weights[2],den)+"である。期待値E(X)を求めよ。",answer,
+      "期待値は値と確率の積の和。E(X)=0×"+frac(weights[0],den)+"+"+values[1]+"×"+frac(weights[1],den)+"+"+values[2]+"×"+frac(weights[2],den)+" = "+answer+"。","期待値");
   }
   if (type === "repeatedAtLeastTwo") {
-    const n=4,p=1,q=2,den=3;
+    const n=r(4,5),den=r(2,3),p=1,q=den-p;
     let numerator=0;
     for(let k=2;k<=n;k++)numerator+=choose(n,k)*p**k*q**(n-k);
     const answer=frac(numerator,den**n);
-    return question("成功確率が1/3の独立な試行を4回行う。2回以上成功する確率を求めよ。",answer,
-      "成功回数が2、3、4回の場合を加える。Σ 4Ck(1/3)^k(2/3)^(4−k) = "+answer+"。","反復試行");
+    return question("成功確率が"+frac(p,den)+"の独立な試行を"+n+"回行う。2回以上成功する確率を求めよ。",answer,
+      "成功回数が2回以上の場合を合計する。Σ "+n+"Ck("+frac(p,den)+")^k("+frac(q,den)+")^("+n+"−k) = "+answer+"。","反復試行");
   }
   if (type === "conditionalTree") {
-    const pA=frac(1,3),pNotA=frac(2,3),pBgivenA=frac(1,2),pBgivenNotA=frac(1,4),answer=frac(1,3);
-    return question("P(A)=1/3、P(B|A)=1/2、P(B|Aの余事象)=1/4である。P(B)を求めよ。",answer,
-      "全確率の公式より P(B)=P(A)P(B|A)+P(Aの余事象)P(B|Aの余事象) = 1/3×1/2+2/3×1/4 = 1/3。","条件付き確率と乗法定理");
+    const pA=frac(1,3),pNotA=frac(2,3),a=r(1,2),b=r(1,2),pBgivenA=frac(a,3),pBgivenNotA=frac(b,4);
+    const numerator=4*a+6*b,answer=frac(numerator,36);
+    return question("P(A)=1/3、P(B|A)="+pBgivenA+"、P(B|Aの余事象)="+pBgivenNotA+"である。P(B)を求めよ。",answer,
+      "全確率の公式より P(B)=P(A)P(B|A)+P(Aの余事象)P(B|Aの余事象) = 1/3×"+pBgivenA+"+2/3×"+pBgivenNotA+" = "+answer+"。","条件付き確率と乗法定理");
   }
   if (type === "adjacentPermutation") {
-    const n=5,answer=2*perm(4,4);
-    return question("A、Bを含む異なる5人が1列に並ぶ。AとBが隣り合う並び方は何通りか。",answer,
-      "AとBを1つのまとまりと考えると4個を並べる方法が4!通り。まとまりの中の順序が2通りなので、2×4! = "+answer+" 通り。","条件付きの順列");
+    const n=r(5,7),answer=2*perm(n-1,n-1);
+    return question("A、Bを含む異なる"+n+"人が1列に並ぶ。AとBが隣り合う並び方は何通りか。",answer,
+      "AとBを1つのまとまりと考えると"+(n-1)+"個を並べる方法が"+(n-1)+"!通り。まとまりの中の順序が2通りなので、2×"+(n-1)+"! = "+answer+" 通り。","条件付きの順列");
   }
   if (type === "combinationProbability") {
-    const red=5,blue=3,total=choose(8,2),favorable=choose(5,1)*choose(3,1),answer=frac(favorable,total);
-    return question("赤玉5個、青玉3個が入った袋から同時に2個取り出す。赤玉1個、青玉1個となる確率を求めよ。",answer,
-      "全体は8C2通り。有利な場合は5C1×3C1通り。よって確率は 15/28。","組合せを用いた確率");
+    const red=r(4,7),blue=r(3,6),total=choose(red+blue,2),favorable=red*blue,answer=frac(favorable,total);
+    return question("赤玉"+red+"個、青玉"+blue+"個が入った袋から同時に2個取り出す。赤玉1個、青玉1個となる確率を求めよ。",answer,
+      "全体は"+(red+blue)+"C2通り。有利な場合は"+red+"C1×"+blue+"C1通り。よって確率は "+answer+"。","組合せを用いた確率");
   }
-  const red=4,blue=3,answer=frac(red*blue,choose(red+blue,2));
-  return question("赤玉4個、青玉3個が入った袋から同時に2個取り出す。赤玉と青玉が1個ずつ出る確率を求めよ。",answer,
-    "全体は7C2通り。有利な場合は赤玉4個から1個、青玉3個から1個を選ぶ4C1×3C1通り。よって確率は 12/21 = "+answer+"。","組合せと確率");
+  const red=r(3,6),blue=r(2,5),answer=frac(red*blue,choose(red+blue,2));
+  return question("赤玉"+red+"個、青玉"+blue+"個が入った袋から同時に2個取り出す。赤玉と青玉が1個ずつ出る確率を求めよ。",answer,
+    "全体は"+(red+blue)+"C2通り。有利な場合は赤玉"+red+"C1×青玉"+blue+"C1通り。よって確率は "+answer+"。","組合せと確率");
 }
