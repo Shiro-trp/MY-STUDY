@@ -51,6 +51,23 @@ function analyzeStudyData(sessions, materials = []) {
   const materialsByTitle = new Map(materials.map(material => [material.title, material]));
   const subjects = {};
 
+  // 数学は演習履歴がない単元も含め、全8単元のカードを常に表示する。
+  const mathUnits = [
+    "数と式",
+    "集合と命題",
+    "二次関数",
+    "図形と計量",
+    "データの分析",
+    "場合の数と確率",
+    "図形の性質",
+    "数学と人間の活動"
+  ];
+
+  subjects["数学"] = {};
+  mathUnits.forEach(unit => {
+    subjects["数学"][unit] = {};
+  });
+
   sessions.forEach(session => {
     if (!Array.isArray(session.questions)) return;
 
@@ -268,6 +285,13 @@ function createCategoryElement(category, unitData) {
   unitList.className = "unit-analysis-list";
 
   const unitStats = createUnitStats(unitData);
+
+  if (unitStats.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "unit-empty-message";
+    empty.textContent = "まだ演習記録がありません。";
+    unitList.appendChild(empty);
+  }
 
   unitStats.forEach(stats => {
     const card = document.createElement("div");
