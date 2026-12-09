@@ -831,6 +831,30 @@ function updateInstantUnits() {
     )
   ].sort((a, b) => a - b);
 
+  const actions = document.createElement("div");
+  actions.className = "instant-unit-actions";
+
+  const selectAll = document.createElement("button");
+  selectAll.type = "button";
+  selectAll.textContent = "すべて選択";
+  selectAll.addEventListener("click", () => {
+    instantUnitList.querySelectorAll('input[name="instant-unit"]').forEach(input => {
+      input.checked = true;
+    });
+  });
+
+  const clearAll = document.createElement("button");
+  clearAll.type = "button";
+  clearAll.textContent = "すべて解除";
+  clearAll.addEventListener("click", () => {
+    instantUnitList.querySelectorAll('input[name="instant-unit"]').forEach(input => {
+      input.checked = false;
+    });
+  });
+
+  actions.append(selectAll, clearAll);
+  instantUnitList.appendChild(actions);
+
   units.forEach(unit => {
     const label = document.createElement("label");
     label.className = "instant-unit-option";
@@ -1438,6 +1462,11 @@ function openExerciseInterrupt() {
   exerciseInterruptStartedAt = Date.now();
   pausedInstantTimerMs = null;
 
+  if (activeExerciseView === "math-exercise-view" &&
+      typeof pauseMathQuestionTimer === "function") {
+    pauseMathQuestionTimer();
+  }
+
   if (activeExerciseView === "instant-exercise-view") {
     if (feedbackTimeout) {
       clearTimeout(feedbackTimeout);
@@ -1474,8 +1503,11 @@ function resumeExercise() {
       }
     }
   } else {
-    if (typeof mathStartedAt === "number") mathStartedAt += pausedDuration;
     showView(activeExerciseView);
+    if (activeExerciseView === "math-exercise-view" &&
+        typeof resumeMathQuestionTimer === "function") {
+      resumeMathQuestionTimer();
+    }
   }
 
   pausedInstantTimerMs = null;
@@ -2474,7 +2506,26 @@ async function initializeProblemPage() {
   await loadStudyDatabase();
 
   // 分析画面から指定された復習問題を開く
-  const reviewId = new URLSearchParams(window.location.search).get("review");
+  const searchParams = new URLSearchParams(window.location.search);
+  const reviewId = searchParams.get("review");
+  const reviewUnit = searchParams.get("reviewUnit");
+
+  if (reviewUnit) {
+    try {
+      const reviewItems = await getAllRecords("reviewItems");
+      const matchingItems = reviewItems.filter(item =>
+        item.type === "math" &&
+        String(item.unit || "").split("｜")[0] === reviewUnit
+      );
+      startSavedMathUnitReview(matchingItems, reviewUnit);
+      return;
+    } catch (error) {
+      console.error("単元別の復習問題を読み込めませんでした。", error);
+      alert("単元別の復習問題を読み込めませんでした。");
+      return;
+    }
+  }
+
   if (reviewId) {
     try {
       const reviewItem = await getReviewItem(reviewId);
