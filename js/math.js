@@ -10,6 +10,67 @@ let mathStartedAt = null;
 let mathLastSettings = null;
 let mathReviewMode = false;
 let mathReviewDescription = "";
+let mathActiveQuestionIndex = null;
+let mathActiveQuestionStartedAt = null;
+let mathPausedQuestionIndex = null;
+let mathTimerDisplayInterval = null;
+
+function getMathTotalAnswerMilliseconds() {
+  return mathCurrentQuestions.reduce((total, question) =>
+    total + (question.answerDurationMs || 0), 0
+  ) + (mathActiveQuestionIndex !== null && mathActiveQuestionStartedAt !== null
+    ? Date.now() - mathActiveQuestionStartedAt
+    : 0);
+}
+
+function updateMathTimerDisplay() {
+  const display = document.getElementById("math-elapsed-time");
+  if (!display) return;
+  const seconds = Math.floor(getMathTotalAnswerMilliseconds() / 1000);
+  const minutes = Math.floor(seconds / 60);
+  display.textContent = mathActiveQuestionIndex === null
+    ? `解答時間：${minutes}分${seconds % 60}秒`
+    : `計測中｜合計 ${minutes}分${seconds % 60}秒`;
+}
+
+function pauseMathQuestionTimer() {
+  if (mathActiveQuestionIndex === null || mathActiveQuestionStartedAt === null) return;
+  const question = mathCurrentQuestions[mathActiveQuestionIndex];
+  if (question) {
+    question.answerDurationMs = (question.answerDurationMs || 0) +
+      (Date.now() - mathActiveQuestionStartedAt);
+  }
+  mathPausedQuestionIndex = mathActiveQuestionIndex;
+  mathActiveQuestionIndex = null;
+  mathActiveQuestionStartedAt = null;
+  updateMathTimerDisplay();
+}
+
+function resumeMathQuestionTimer() {
+  if (mathPausedQuestionIndex === null) return;
+  const index = mathPausedQuestionIndex;
+  mathPausedQuestionIndex = null;
+  const input = document.querySelector(`#math-question-list input[data-index="${index}"]`);
+  if (input) input.focus();
+  else startMathQuestionTimer(index);
+}
+
+function stopMathQuestionTimer() {
+  pauseMathQuestionTimer();
+  mathPausedQuestionIndex = null;
+  if (mathTimerDisplayInterval !== null) {
+    clearInterval(mathTimerDisplayInterval);
+    mathTimerDisplayInterval = null;
+  }
+}
+
+function startMathQuestionTimer(index) {
+  if (mathActiveQuestionIndex !== null) pauseMathQuestionTimer();
+  mathPausedQuestionIndex = null;
+  mathActiveQuestionIndex = index;
+  mathActiveQuestionStartedAt = Date.now();
+  updateMathTimerDisplay();
+}
 
 const mathRandomInt = (min, max) =>
   Math.floor(Math.random() * (max - min + 1)) + min;
@@ -973,7 +1034,8 @@ function startMathExercise() {
         ...question,
         difficulty,
         userAnswer: "",
-        result: null
+        result: null,
+        answerDurationMs: 0
       });
       questionIndex++;
     }
@@ -1017,7 +1079,8 @@ function startSavedMathReview(item) {
     difficulty: item.difficulty || "basic",
     type: "review",
     userAnswer: "",
-    result: null
+    result: null,
+    answerDurationMs: 0
   }];
 
   renderMathQuestions();
@@ -1026,6 +1089,34 @@ function startSavedMathReview(item) {
 }
 
 // 問題文から数値だけを取り除き、出題パターンが同じか判定する。
+function startSavedMathUnitReview(items, unitName) {
+  if (!Array.isArray(items) || items.length === 0) {
+    alert("この単元の復習問題はありません。");
+    return;
+  }
+
+  exerciseReturnView = "review-view";
+  mathLastSettings = null;
+  mathReviewMode = true;
+  mathReviewDescription = `${unitName}｜復習問題 ${items.length}問`;
+  mathCurrentQuestions = items.map(item => ({
+    prompt: item.prompt,
+    answers: Array.isArray(item.answers) && item.answers.length
+      ? [...item.answers]
+      : [item.answer],
+    answerType: item.answerType || "expression",
+    explanation: item.explanation || "保存時の解説はありません。",
+    unit: item.unit || `${unitName}｜復習問題`,
+    difficulty: item.difficulty || "basic",
+    type: "review",
+    userAnswer: "",
+    result: null,
+    answerDurationMs: 0
+  }));
+
+  renderMathQuestions();
+}
+
 function normalizeMathPromptTemplate(prompt) {
   return String(prompt || "").replace(/[-−]?\d+(?:\.\d+)?/g, "#");
 }
@@ -1088,7 +1179,7 @@ function startSimilarMathReview(item) {
   mathReviewMode = true;
   const difficultyLabel = difficulty === "basic" ? "基礎" : difficulty === "standard" ? "標準" : "発展";
   mathReviewDescription = "類題演習｜" + unitName + "・" + difficultyLabel;
-  mathCurrentQuestions = [{ ...similarQuestion, difficulty, userAnswer: "", result: null }];
+  mathCurrentQuestions = [{ ...similarQuestion, difficulty, userAnswer: "", result: null, answerDurationMs: 0 }];
   renderMathQuestions();
 }
 
@@ -1123,6 +1214,10 @@ function renderMathQuestions() {
     input.placeholder = "答えを入力";
     input.dataset.index = String(index);
     input.setAttribute("aria-label", `問${index + 1}の解答`);
+    input.addEventListener("focus", () => startMathQuestionTimer(index));
+    input.addEventListener("blur", () => {
+      if (mathActiveQuestionIndex === index) pauseMathQuestionTimer();
+    });
     label.appendChild(input);
 
     card.append(heading, prompt, label);
@@ -1135,8 +1230,7 @@ function renderMathQuestions() {
   if (submitButton) submitButton.disabled = false;
   const unitTitles = [...new Set(mathCurrentQuestions.map(mathGetUnitTitle))];
   const courseTitles = [...new Set(mathCurrentQuestions.map(mathGetCourseTitle))];
-  document.getElementById("math-exercise-title").textContent =
-    courseTitles.join("・") + "｜" + unitTitles.join("・");
+  document.getElementById("math-exercise-title").textContent = "数学";
   document.getElementById("math-exercise-description").textContent =
     mathReviewMode
       ? (mathReviewDescription || "復習問題｜解き直し")
@@ -1144,7 +1238,15 @@ function renderMathQuestions() {
   document.getElementById("math-retry-button").hidden = mathReviewMode;
   activeExerciseView = "math-exercise-view";
   mathStartedAt = Date.now();
-  document.getElementById("math-elapsed-time").textContent = "解答中";
+  mathActiveQuestionIndex = null;
+  mathActiveQuestionStartedAt = null;
+  mathPausedQuestionIndex = null;
+  mathCurrentQuestions.forEach(question => {
+    question.answerDurationMs = 0;
+  });
+  if (mathTimerDisplayInterval !== null) clearInterval(mathTimerDisplayInterval);
+  updateMathTimerDisplay();
+  mathTimerDisplayInterval = setInterval(updateMathTimerDisplay, 1000);
   showView("math-exercise-view");
 }
 
@@ -1152,6 +1254,8 @@ async function submitMathAnswers(event) {
   event.preventDefault();
   if (!mathCurrentQuestions.length) return;
   if (!confirm("入力した解答をまとめて採点しますか？")) return;
+
+  stopMathQuestionTimer();
 
   const submitButton = document.querySelector("#math-answer-form button[type='submit']");
   if (submitButton) submitButton.disabled = true;
@@ -1188,7 +1292,11 @@ async function submitMathAnswers(event) {
     console.error("数学の復習問題を自動保存できませんでした。", error);
   }
 
-  const elapsedSeconds = Math.max(1, Math.floor((Date.now() - mathStartedAt) / 1000));
+  const totalAnswerMilliseconds = getMathTotalAnswerMilliseconds();
+  const elapsedSeconds = Math.round(totalAnswerMilliseconds / 1000);
+  mathCurrentQuestions.forEach(question => {
+    question.answerDurationSeconds = Math.round((question.answerDurationMs || 0) / 100) / 10;
+  });
   const incorrectCount = mathCurrentQuestions.length - correctCount - unansweredCount;
   const endedAt = new Date().toISOString();
 
@@ -1217,7 +1325,8 @@ async function submitMathAnswers(event) {
       unit: question.unit,
       result: question.result === "unanswered" ? "timeout" : question.result,
       userAnswer: question.userAnswer,
-      difficulty: question.difficulty
+      difficulty: question.difficulty,
+      answerDurationSeconds: question.answerDurationSeconds || 0
     }))
   };
 
@@ -1318,6 +1427,20 @@ document.querySelectorAll('input[name="math-unit"]').forEach(input => {
   });
 });
 
+document.getElementById("math-select-all-units")?.addEventListener("click", () => {
+  const mixedMode = document.getElementById("math-mode-mixed");
+  if (mixedMode) mixedMode.checked = true;
+  document.querySelectorAll('input[name="math-unit"]').forEach(input => {
+    input.checked = true;
+  });
+});
+
+document.getElementById("math-clear-all-units")?.addEventListener("click", () => {
+  document.querySelectorAll('input[name="math-unit"]').forEach(input => {
+    input.checked = false;
+  });
+});
+
 document.getElementById("math-answer-form")
   .addEventListener("submit", submitMathAnswers);
 document.getElementById("math-exit-button")
@@ -1337,7 +1460,9 @@ document.getElementById("math-retry-button")
     mathCurrentQuestions = incorrectQuestions.map(question => ({
       ...question,
       userAnswer: "",
-      result: null
+      result: null,
+      answerDurationMs: 0,
+      answerDurationSeconds: 0
     }));
     renderMathQuestions();
   });
