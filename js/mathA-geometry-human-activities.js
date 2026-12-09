@@ -219,7 +219,7 @@ function mathBuildHumanActivitiesQuestion(level, index, mode) {
   if (type === "integerEquation") {
     const x = r(2, 8), y = r(2, 8), a = r(2, 5), b = r(2, 5), c = a * x + b * y;
     return make("方程式" + a + "x + " + b + "y = " + c + "を満たす正の整数の組(x, y)として、次のうち1つを答えよ。xの値を求めよ。ただし、y = " + y + "とする。",
-      x, "y = " + y + "を代入すると" + a + "x + " + (b * y) + " = " + c。よってx = " + x + "。", "一次不定方程式");
+      x, "y = " + y + "を代入すると" + a + "x + " + (b * y) + " = " + c + "。よってx = " + x + "。", "一次不定方程式");
   }
   if (type === "coordinate") {
     const x1 = r(-5, 5), y1 = r(-5, 5), x2 = x1 + r(3, 7), y2 = y1 + r(3, 7);
