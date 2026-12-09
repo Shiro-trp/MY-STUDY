@@ -1207,6 +1207,8 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
   document.getElementById("math-result-time").textContent =
     `解答時間：${Math.floor(elapsedSeconds / 60)}分${elapsedSeconds % 60}秒｜未回答：${unansweredCount}問`;
   document.getElementById("math-elapsed-time").textContent = "採点完了";
+  document.getElementById("math-retry-button").hidden =
+    mathReviewMode || !mathCurrentQuestions.some(question => question.result !== "correct");
 
   const list = document.getElementById("math-result-list");
   list.replaceChildren();
