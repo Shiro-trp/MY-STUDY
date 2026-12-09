@@ -1531,10 +1531,28 @@ function returnFromExerciseResult() {
   showView(exerciseReturnView);
 }
 
+function returnToExerciseSettings() {
+  stopQuestionTimer();
+  if (feedbackTimeout) {
+    clearTimeout(feedbackTimeout);
+    feedbackTimeout = null;
+  }
+  if (typeof stopMathQuestionTimer === "function") {
+    stopMathQuestionTimer();
+  }
+  exerciseInterruptStartedAt = null;
+  pausedInstantTimerMs = null;
+  currentQuestionStartedAt = null;
+  activeExerciseView = null;
+  showView(exerciseReturnView);
+}
+
 document.getElementById("resume-exercise-button").addEventListener("click", resumeExercise);
 document.getElementById("quit-exercise-button").addEventListener("click", quitExercise);
-document.querySelector("#instant-exercise-view .exercise-header .back-button")
+document.getElementById("instant-pause-button")
   .addEventListener("click", openExerciseInterrupt);
+document.getElementById("instant-return-button")
+  .addEventListener("click", returnToExerciseSettings);
 document.getElementById("instant-result-back-button")
   .addEventListener("click", returnFromExerciseResult);
 
