@@ -295,10 +295,154 @@ function mathBuildSetQuestionV2(level,index,mode){
   return {prompt:"命題「pならばq」が真ならば、その対偶「qでないならばpでない」も真か偽か。",answers:["真"],answerType:"truth",explanation:"命題と対偶の真偽は一致する。",unit:"集合と命題｜命題の対偶",type:"logic"};
 }
 
+
+function mathBuildQuadraticQuestion(level, index, mode) {
+  const patterns = {
+    mixed: {
+      basic: ["axis", "extreme", "value", "solve", "discriminant", "vertex"],
+      standard: ["vertex", "inequality", "coefficient", "interval", "discriminant", "solve"],
+      advanced: ["tangent", "interval", "coefficient", "inequality", "vertex", "discriminant"]
+    },
+    unit: {
+      basic: ["vertex", "axis", "extreme", "solve", "value", "discriminant", "axis", "vertex"],
+      standard: ["complete", "inequality", "coefficient", "interval", "vertex", "discriminant", "solve", "coefficient"],
+      advanced: ["tangent", "interval", "coefficient", "inequality", "parameter", "vertex", "discriminant", "interval"]
+    }
+  };
+  const pool = patterns[mode === "unit" ? "unit" : "mixed"][level];
+  const type = pool[index % pool.length];
+  const r = mathRandomInt;
+  const signed = n => n < 0 ? " − " + Math.abs(n) : " + " + n;
+  const vertexForm = (a, p, q) =>
+    (a === 1 ? "" : a === -1 ? "-" : a) + "(x" +
+    (p < 0 ? " + " + Math.abs(p) : " − " + p) + ")²" + signed(q);
+  const base = "2次関数｜";
+
+  if (type === "axis" || type === "vertex" || type === "extreme") {
+    const a = level === "basic" ? r(1, 3) : (Math.random() < 0.5 ? -1 : 1) * r(1, 3);
+    const p = r(-6, 6), q = r(-8, 8), form = vertexForm(a, p, q);
+    if (type === "axis") return {
+      prompt: "次の2次関数の軸の方程式を求めよ。\ny = " + form,
+      answers: ["x=" + p, String(p)],
+      explanation: "頂点形式 y = a(x − p)² + q の軸は x = p。したがって x = " + p + "。",
+      unit: base + "グラフと軸", type
+    };
+    if (type === "extreme") return {
+      prompt: "次の2次関数の頂点のy座標を求めよ。\ny = " + form,
+      answers: [String(q)],
+      explanation: "頂点形式から頂点は (" + p + ", " + q + ")。y座標は " + q + "。",
+      unit: base + "最大・最小", type
+    };
+    return {
+      prompt: "次の2次関数の頂点の座標を答えよ。x座標、y座標の順にコンマで区切ること。\ny = " + form,
+      answers: [p + "," + q], answerType: "roots",
+      explanation: "頂点形式から頂点は (" + p + ", " + q + ")。",
+      unit: base + "グラフと頂点", type
+    };
+  }
+
+  if (type === "value") {
+    const a = r(1, 4), p = r(-4, 4), q = r(-7, 7), x = p + r(-3, 3);
+    const answer = a * (x - p) ** 2 + q;
+    return {
+      prompt: "f(x) = " + vertexForm(a, p, q) + " のとき、f(" + x + ") の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "x = " + x + " を代入して計算する。答えは " + answer + "。",
+      unit: base + "関数の値", type
+    };
+  }
+
+  if (type === "solve") {
+    const x1 = r(-7, 3), x2 = r(4, 9), a = r(1, 3);
+    const b = -a * (x1 + x2), c = a * x1 * x2;
+    const expression = mathFormatPolynomial(a, b, c);
+    return {
+      prompt: "次の2次方程式を解け。解は小さい順に2つ答えること。\n" + expression + " = 0",
+      answers: [[x1, x2].sort((m, n) => m - n).join(",")],
+      answerType: "roots",
+      explanation: "左辺を " + a + "(x − " + x1 + ")(x − " + x2 + ") と因数分解できる。よって x = " + x1 + ", " + x2 + "。",
+      unit: base + "2次方程式", type
+    };
+  }
+
+  if (type === "discriminant") {
+    const a = r(1, 3), b = r(-8, 8), c = r(-6, 8);
+    const d = b * b - 4 * a * c, count = d > 0 ? 2 : d === 0 ? 1 : 0;
+    return {
+      prompt: "2次関数 y = " + mathFormatPolynomial(a, b, c) + " のグラフとx軸との共有点は何個か。",
+      answers: [String(count)],
+      explanation: "判別式 D = b² − 4ac = " + d + (d > 0 ? " > 0 なので2個。" : d === 0 ? " = 0 なので1個。" : " < 0 なので0個。"),
+      unit: base + "グラフとx軸の位置関係", type
+    };
+  }
+
+  if (type === "inequality") {
+    const x1 = r(-7, 1), x2 = r(x1 + 2, 8);
+    const expression = mathFormatPolynomial(1, -(x1 + x2), x1 * x2);
+    return {
+      prompt: "次の2次不等式を解け。\n" + expression + " < 0",
+      answers: [x1 + "<x<" + x2],
+      explanation: "左辺は (x − " + x1 + ")(x − " + x2 + ")。上に開く放物線がx軸より下にある範囲は2つの解の間。",
+      unit: base + "2次不等式", type
+    };
+  }
+
+  if (type === "coefficient") {
+    const p = r(-4, 4), q = r(-6, 6), t = p + r(1, 4), a = r(1, 5);
+    const value = a * (t - p) ** 2 + q;
+    return {
+      prompt: "2次関数 y = a(x − " + p + ")²" + signed(q) + " が点 (" + t + ", " + value + ") を通るとき、定数aを求めよ。",
+      answers: [String(a)],
+      explanation: "点の座標を代入して整理すると a = " + a + "。",
+      unit: base + "2次関数の決定", type
+    };
+  }
+
+  if (type === "interval") {
+    const p = r(-6, 6), q = r(-8, 8);
+    const left = p + r(-5, 1), right = p + r(1, 5);
+    const minX = p < left ? left : p > right ? right : p;
+    const min = (minX - p) ** 2 + q;
+    const maxX = Math.abs(left - p) > Math.abs(right - p) ? left : right;
+    const max = (maxX - p) ** 2 + q, askMax = Math.random() < 0.5;
+    return {
+      prompt: "関数 y = (x − " + p + ")²" + signed(q) + " の " + left + " ≤ x ≤ " + right + " における" + (askMax ? "最大値" : "最小値") + "を求めよ。",
+      answers: [String(askMax ? max : min)],
+      explanation: "頂点と区間の両端での値を比較する。答えは " + (askMax ? max : min) + "。",
+      unit: base + "定義域と最大・最小", type
+    };
+  }
+
+  if (type === "tangent" || type === "parameter") {
+    const b = 2 * r(-5, 5), k = b * b / 4;
+    return {
+      prompt: "2次関数 y = x²" + signed(b) + "x + k のグラフがx軸に接するとき、定数kの値を求めよ。",
+      answers: [String(k)],
+      explanation: "x軸に接する条件は判別式 D = 0。b² − 4k = 0 より k = " + k + "。",
+      unit: base + "判別式と定数の決定", type
+    };
+  }
+
+  const b = 2 * r(-5, 5), c = r(-8, 8), p = -b / 2, q = c - p * p;
+  const vertex = "(x" + (p < 0 ? "+" + Math.abs(p) : p > 0 ? "-" + p : "") + ")²" + signed(q);
+  return {
+    prompt: "次の2次関数を平方完成せよ。\ny = x²" + signed(b) + "x" + signed(c),
+    answers: [vertex],
+    explanation: "平方完成すると y = " + vertex + "。",
+    unit: base + "平方完成", type: "complete"
+  };
+}
+
 function mathBuildQuestion(difficulty, index, unit, mode) {
-  return unit === "math1-sets"
-    ? mathBuildSetQuestionV2(difficulty, index, mode)
-    : mathBuildExpressionQuestionV2(difficulty, index, mode);
+  if (unit === "math1-sets") return mathBuildSetQuestionV2(difficulty, index, mode);
+  if (unit === "math1-quadratic") return mathBuildQuadraticQuestion(difficulty, index, mode);
+  return mathBuildExpressionQuestionV2(difficulty, index, mode);
+}
+
+function mathGetUnitTitle(question) {
+  if (question.unit.startsWith("集合と命題")) return "集合と命題";
+  if (question.unit.startsWith("2次関数")) return "2次関数";
+  return "数と式";
 }
 
 function mathBuildExpressionQuestion(difficulty, index) {
@@ -599,7 +743,7 @@ function startMathExercise() {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
-  if (selectedUnits.some(unit => !["math1-expression", "math1-sets"].includes(unit))) {
+  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
     return;
   }
@@ -645,9 +789,7 @@ function createMathReviewItem(question, index = 0) {
     answerType: question.answerType || "expression",
     explanation: question.explanation,
     subject: "数学",
-    category: question.unit?.startsWith("集合と命題")
-      ? "数ⅠA・集合と命題"
-      : "数ⅠA・数と式",
+    category: "数ⅠA・" + mathGetUnitTitle(question),
     unit: question.unit,
     difficulty: question.difficulty,
     questionNumber: index + 1
@@ -717,9 +859,7 @@ function renderMathQuestions() {
 
   document.getElementById("math-result-area").hidden = true;
   document.getElementById("math-answer-form").hidden = false;
-  const unitTitles = [...new Set(mathCurrentQuestions.map(question =>
-    question.unit.startsWith("集合と命題") ? "集合と命題" : "数と式"
-  ))];
+  const unitTitles = [...new Set(mathCurrentQuestions.map(mathGetUnitTitle))];
   document.getElementById("math-exercise-title").textContent =
     "数ⅠA｜" + unitTitles.join("・");
   document.getElementById("math-exercise-description").textContent =
@@ -772,9 +912,7 @@ async function submitMathAnswers(event) {
   const incorrectCount = mathCurrentQuestions.length - correctCount - unansweredCount;
   const endedAt = new Date().toISOString();
 
-  const unitNames = [...new Set(mathCurrentQuestions.map(question =>
-    question.unit.startsWith("集合と命題") ? "集合と命題" : "数と式"
-  ))];
+  const unitNames = [...new Set(mathCurrentQuestions.map(mathGetUnitTitle))];
   const session = {
     startedAt: new Date(mathStartedAt).toISOString(),
     endedAt,
