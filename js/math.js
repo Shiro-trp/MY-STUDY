@@ -220,8 +220,8 @@ function mathBuildExpressionQuestion(difficulty, index) {
     } else if (level === "standard") {
       a = 1; b = mathRandomInt(-6, 6) || 2; c = 1; d = mathRandomInt(-6, 6) || -3;
     } else {
-      a = mathRandomInt(2, 4); b = mathRandomInt(-7, 7) || 3;
-      c = mathRandomInt(2, 4); d = mathRandomInt(-7, 7) || -2;
+      a = mathRandomInt(2, 6); b = mathRandomInt(-12, 12) || 5;
+      c = mathRandomInt(2, 6); d = mathRandomInt(-12, 12) || -4;
     }
     const A = a * c, B = a * d + b * c, C = b * d;
     const answer = mathFormatPolynomial(A, B, C);
@@ -243,8 +243,8 @@ function mathBuildExpressionQuestion(difficulty, index) {
     } else if (level === "standard") {
       a = 1; c = 1; b = mathRandomInt(-6, 6) || 2; d = mathRandomInt(-6, 6) || -3;
     } else {
-      a = mathRandomInt(2, 4); c = 1;
-      b = mathRandomInt(-6, 6) || 2; d = mathRandomInt(-6, 6) || -3;
+      a = mathRandomInt(2, 6); c = mathRandomInt(2, 5);
+      b = mathRandomInt(-10, 10) || 3; d = mathRandomInt(-10, 10) || -4;
     }
     const A = a * c, B = a * d + b * c, C = b * d;
     const expression = mathFormatPolynomial(A, B, C);
@@ -285,9 +285,24 @@ function mathBuildExpressionQuestion(difficulty, index) {
   }
 
   if (type === "radical") {
-    const outside = mathRandomInt(2, level === "advanced" ? 9 : level === "standard" ? 7 : 5);
     const options = [2, 3, 5, 6, 7, 10, 11, 13];
     const inside = options[mathRandomInt(0, options.length - 1)];
+    if (level === "advanced") {
+      const firstOutside = mathRandomInt(2, 9);
+      const secondOutside = mathRandomInt(2, 9);
+      const firstRadicand = firstOutside * firstOutside * inside;
+      const secondRadicand = secondOutside * secondOutside * inside;
+      const coefficient = firstOutside + secondOutside;
+      const answer = coefficient + "√" + inside;
+      return {
+        prompt: "次の式を簡単にせよ。\n√" + firstRadicand + " + √" + secondRadicand,
+        answers: [answer, coefficient + "√(" + inside + ")", coefficient + "sqrt(" + inside + ")"],
+        explanation: "それぞれの平方根から平方因子を取り出して同類項をまとめる。\n" +
+          firstOutside + "√" + inside + " + " + secondOutside + "√" + inside + " = " + answer + "。",
+        unit: "数と式｜実数・平方根", type
+      };
+    }
+    const outside = mathRandomInt(2, level === "standard" ? 7 : 5);
     const radicand = outside * outside * inside;
     const answer = outside + "√" + inside;
     return {
