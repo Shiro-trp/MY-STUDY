@@ -50,7 +50,7 @@ function mathBuildDataAnalysisQuestion(level, index, mode) {
   }
   if (type === "transformMean") {
     const m=r(4,12),d=r(-5,5)||3,answer=m+d;
-    return {prompt:"あるデータの平均値は"+m+"である。各データに"+d+"を加えたとき、新しい平均値を求めよ。",answers:[String(answer)],explanation:"すべてのデータに同じ数を加えると平均値も同じ数だけ変化する。答えは"+answer+"。",unit:base+"データの変換",type};
+    return {prompt:"あるデータの平均値は"+m+"である。各データ"+(d<0?"から"+Math.abs(d)+"を引いた":"に"+d+"を加えた")+"とき、新しい平均値を求めよ。",answers:[String(answer)],explanation:"すべてのデータに同じ数を加えると平均値も同じ数だけ変化する。新しい平均値は"+m+" + ("+d+") = "+answer+"。",unit:base+"データの変換",type};
   }
   if (type === "correlation") {
     const x=[1,2,3,4,5],y=[12,9,8,9,12];
