@@ -1453,6 +1453,8 @@ document.getElementById("math-answer-form")
   .addEventListener("submit", submitMathAnswers);
 document.getElementById("math-exit-button")
   .addEventListener("click", exitMathExercise);
+document.getElementById("math-return-button")
+  .addEventListener("click", returnToExerciseSettings);
 document.getElementById("math-back-settings-button")
   .addEventListener("click", returnFromExerciseResult);
 document.getElementById("math-retry-button")
