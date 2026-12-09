@@ -9,6 +9,7 @@ let mathCurrentQuestions = [];
 let mathStartedAt = null;
 let mathLastSettings = null;
 let mathReviewMode = false;
+let mathReviewDescription = "";
 
 const mathRandomInt = (min, max) =>
   Math.floor(Math.random() * (max - min + 1)) + min;
@@ -945,6 +946,7 @@ function startMathExercise() {
 
   mathLastSettings = { selectedUnits, count, difficulties: orderedDifficulties, mode };
   mathReviewMode = false;
+  mathReviewDescription = "";
   mathCurrentQuestions = [];
 
   // 難易度をまたいで単元の出題数を均等にする。
@@ -1003,6 +1005,7 @@ function startSavedMathReview(item) {
 
   mathLastSettings = null;
   mathReviewMode = true;
+  mathReviewDescription = "復習リストから選んだ問題｜解き直し";
   mathCurrentQuestions = [{
     prompt: item.prompt,
     answers: savedAnswers,
@@ -1018,6 +1021,38 @@ function startSavedMathReview(item) {
   renderMathQuestions();
   document.getElementById("math-exercise-description").textContent =
     "復習リストから選んだ問題｜解き直し";
+}
+
+function startSimilarMathReview(item) {
+  const unitName = String(item.unit || "数と式").split("｜")[0];
+  const unitMap = [
+    ["集合と命題", "math1-sets"],
+    ["2次関数", "math1-quadratic"],
+    ["二次関数", "math1-quadratic"],
+    ["図形と計量", "math1-trigonometry"],
+    ["データの分析", "math1-data-analysis"],
+    ["場合の数と確率", "mathA-counting-probability"],
+    ["図形の性質", "mathA-geometry"],
+    ["数学と人間の活動", "mathA-human-activities"],
+    ["数と式", "math1-expression"]
+  ];
+  const selectedUnit = unitMap.find(entry => unitName.startsWith(entry[0]))?.[1] || "math1-expression";
+  const difficulty = ["basic", "standard", "advanced"].includes(item.difficulty) ? item.difficulty : "basic";
+  let similarQuestion = null;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const candidate = mathBuildQuestion(difficulty, mathRandomInt(0, 1000) + attempt, selectedUnit, "unit");
+    if (candidate && candidate.prompt !== item.prompt) { similarQuestion = candidate; break; }
+  }
+  if (!similarQuestion) {
+    alert("類題を作成できませんでした。もう一度お試しください。");
+    return;
+  }
+  mathLastSettings = null;
+  mathReviewMode = true;
+  const difficultyLabel = difficulty === "basic" ? "基礎" : difficulty === "standard" ? "標準" : "発展";
+  mathReviewDescription = "類題演習｜" + unitName + "・" + difficultyLabel;
+  mathCurrentQuestions = [{ ...similarQuestion, difficulty, userAnswer: "", result: null }];
+  renderMathQuestions();
 }
 
 function renderMathQuestions() {
@@ -1065,7 +1100,7 @@ function renderMathQuestions() {
     courseTitles.join("・") + "｜" + unitTitles.join("・");
   document.getElementById("math-exercise-description").textContent =
     mathReviewMode
-      ? "復習リストから選んだ問題｜解き直し"
+      ? (mathReviewDescription || "復習問題｜解き直し")
       : `${mathCurrentQuestions.length}問｜すべて解答してからまとめて採点`;
   document.getElementById("math-retry-button").hidden = mathReviewMode;
   mathStartedAt = Date.now();
@@ -1076,6 +1111,10 @@ function renderMathQuestions() {
 async function submitMathAnswers(event) {
   event.preventDefault();
   if (!mathCurrentQuestions.length) return;
+  if (!confirm("入力した解答をまとめて採点しますか？")) return;
+
+  const submitButton = document.querySelector("#math-answer-form button[type='submit']");
+  if (submitButton) submitButton.disabled = true;
 
   const inputs = [...document.querySelectorAll("#math-question-list input")];
   let correctCount = 0;
@@ -1125,6 +1164,8 @@ async function submitMathAnswers(event) {
     answeringDurationSeconds: elapsedSeconds,
     durationSeconds: elapsedSeconds,
     status: "completed",
+    sessionType: mathReviewMode ? "review" : "practice",
+    excludeFromAccuracy: mathReviewMode,
     questionCount: mathCurrentQuestions.length,
     correctCount,
     incorrectCount,
@@ -1245,5 +1286,18 @@ document.getElementById("math-back-settings-button")
   .addEventListener("click", () => showView("instant-settings-view"));
 document.getElementById("math-retry-button")
   .addEventListener("click", () => {
-    if (mathLastSettings) startMathExercise();
+    const incorrectQuestions = mathCurrentQuestions.filter(
+      question => question.result !== "correct"
+    );
+    if (incorrectQuestions.length === 0) return;
+
+    mathLastSettings = null;
+    mathReviewMode = true;
+    mathReviewDescription = "間違えた問題｜解き直し";
+    mathCurrentQuestions = incorrectQuestions.map(question => ({
+      ...question,
+      userAnswer: "",
+      result: null
+    }));
+    renderMathQuestions();
   });
