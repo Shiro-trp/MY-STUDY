@@ -46,6 +46,14 @@ function mathFormatPolynomial(a, b, c) {
   return terms.join("") || "0";
 }
 
+function mathFormatXMinus(value) {
+  if (value < 0) return "x + " + Math.abs(value);
+  if (value > 0) return "x − " + value;
+  return "x";
+}
+function mathFormatRootFactor(root) {
+  return "(" + mathFormatXMinus(root) + ")";
+}
 function mathBuildSetQuestion(difficulty, index) {
   const levelSize = difficulty === "basic" ? 5 : difficulty === "standard" ? 7 : 9;
   const universe = Array.from({ length: levelSize }, (_, i) => i + 1);
@@ -360,7 +368,7 @@ function mathBuildQuadraticQuestion(level, index, mode) {
       prompt: "次の2次方程式を解け。解は小さい順に2つ答えること。\n" + expression + " = 0",
       answers: [[x1, x2].sort((m, n) => m - n).join(",")],
       answerType: "roots",
-      explanation: "左辺を " + a + "(x − " + x1 + ")(x − " + x2 + ") と因数分解できる。よって x = " + x1 + ", " + x2 + "。",
+      explanation: "左辺を " + a + mathFormatRootFactor(x1) + mathFormatRootFactor(x2) + " と因数分解できる。よって x = " + x1 + ", " + x2 + "。",
       unit: base + "2次方程式", type
     };
   }
@@ -382,7 +390,7 @@ function mathBuildQuadraticQuestion(level, index, mode) {
     return {
       prompt: "次の2次不等式を解け。\n" + expression + " < 0",
       answers: [x1 + "<x<" + x2],
-      explanation: "左辺は (x − " + x1 + ")(x − " + x2 + ")。上に開く放物線がx軸より下にある範囲は2つの解の間。",
+      explanation: "左辺は " + mathFormatRootFactor(x1) + mathFormatRootFactor(x2) + "。上に開く放物線がx軸より下にある範囲は2つの解の間。",
       unit: base + "2次不等式", type
     };
   }
@@ -391,7 +399,7 @@ function mathBuildQuadraticQuestion(level, index, mode) {
     const p = r(-4, 4), q = r(-6, 6), t = p + r(1, 4), a = r(1, 5);
     const value = a * (t - p) ** 2 + q;
     return {
-      prompt: "2次関数 y = a(x − " + p + ")²" + signed(q) + " が点 (" + t + ", " + value + ") を通るとき、定数aを求めよ。",
+      prompt: "2次関数 y = a(" + mathFormatXMinus(p) + ")²" + signed(q) + " が点 (" + t + ", " + value + ") を通るとき、定数aを求めよ。",
       answers: [String(a)],
       explanation: "点の座標を代入して整理すると a = " + a + "。",
       unit: base + "2次関数の決定", type
@@ -406,7 +414,7 @@ function mathBuildQuadraticQuestion(level, index, mode) {
     const maxX = Math.abs(left - p) > Math.abs(right - p) ? left : right;
     const max = (maxX - p) ** 2 + q, askMax = Math.random() < 0.5;
     return {
-      prompt: "関数 y = (x − " + p + ")²" + signed(q) + " の " + left + " ≤ x ≤ " + right + " における" + (askMax ? "最大値" : "最小値") + "を求めよ。",
+      prompt: "関数 y = (" + mathFormatXMinus(p) + ")²" + signed(q) + " の " + left + " ≤ x ≤ " + right + " における" + (askMax ? "最大値" : "最小値") + "を求めよ。",
       answers: [String(askMax ? max : min)],
       explanation: "頂点と区間の両端での値を比較する。答えは " + (askMax ? max : min) + "。",
       unit: base + "定義域と最大・最小", type
@@ -600,6 +608,7 @@ function mathBuildQuestion(difficulty, index, unit, mode) {
   if (unit === "math1-sets") return mathBuildSetQuestionV2(difficulty, index, mode);
   if (unit === "math1-quadratic") return mathBuildQuadraticQuestion(difficulty, index, mode);
   if (unit === "math1-trigonometry") return mathBuildTrigonometryQuestion(difficulty, index, mode);
+  if (unit === "math1-data-analysis") return mathBuildDataAnalysisQuestion(difficulty, index, mode);
   return mathBuildExpressionQuestionV2(difficulty, index, mode);
 }
 
@@ -607,6 +616,7 @@ function mathGetUnitTitle(question) {
   if (question.unit.startsWith("集合と命題")) return "集合と命題";
   if (question.unit.startsWith("2次関数")) return "2次関数";
   if (question.unit.startsWith("図形と計量")) return "図形と計量";
+  if (question.unit.startsWith("データの分析")) return "データの分析";
   return "数と式";
 }
 
@@ -908,7 +918,7 @@ function startMathExercise() {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
-  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry"].includes(unit))) {
+  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
     return;
   }
