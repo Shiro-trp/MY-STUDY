@@ -57,7 +57,7 @@ function mathBuildSetQuestion(difficulty, index) {
   const union = (left, right) => [...new Set([...left, ...right])];
   const difference = (left, right) => left.filter(value => !right.includes(value));
   const complement = values => difference(universe, values);
-  const type = index % 13;
+  const type = index % 14;
 
   if (type === 0) {
     const answer = union(A, B);
@@ -127,7 +127,7 @@ function mathBuildSetQuestion(difficulty, index) {
     };
   }
 
-  const propositionType = (index - 7) % 6;
+  const propositionType = (index - 7) % 7;
   const base = "nが6の倍数ならば、nは3の倍数である";
   const variants = [
     { name: "もとの命題", statement: base, truth: true,
@@ -141,7 +141,9 @@ function mathBuildSetQuestion(difficulty, index) {
     { name: "十分条件", statement: "「nが6の倍数である」は「nが3の倍数である」ための十分条件である", truth: true,
       explanation: "6の倍数なら必ず3の倍数になるため、6の倍数であることは3の倍数であるための十分条件。" },
     { name: "必要条件", statement: "「nが6の倍数である」は「nが3の倍数である」ための必要条件である", truth: false,
-      explanation: "3の倍数でも6の倍数とは限らないため、6の倍数であることは3の倍数であるための必要条件ではない。" }
+      explanation: "3の倍数でも6の倍数とは限らないため、6の倍数であることは3の倍数であるための必要条件ではない。" },
+    { name: "必要十分条件", statement: "「nが6の倍数である」は「nが3の倍数である」ための必要十分条件である", truth: false,
+      explanation: "6の倍数であることは3の倍数であるための十分条件だが、必要条件ではないため、必要十分条件ではない。" }
   ];
   const selected = variants[propositionType];
   return {
