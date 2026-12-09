@@ -14,7 +14,6 @@
   <div class="container">
 
     <header class="page-header">
-      <a href="index.html" class="back-button">← ホーム</a>
       <p class="logo">MY STUDY</p>
     </header>
 
@@ -739,9 +738,9 @@
     <button
       type="button"
       class="back-button"
-      data-view="instant-view"
+      id="instant-result-back-button"
     >
-      問題集に戻る
+      戻る
     </button>
 
   </div>
@@ -750,10 +749,21 @@
       </section>
       
 
+<!-- 演習中断確認画面 -->
+<section class="page-view" id="exercise-interrupt-view" hidden>
+  <div class="exercise-interrupt-card">
+    <p class="eyebrow">PAUSE</p>
+    <h1>演習を中断しますか？</h1>
+    <p>演習を再開するか、開始元の画面に戻るか選択してください。</p>
+    <button type="button" class="primary-button" id="resume-exercise-button">演習を再開する</button>
+    <button type="button" class="secondary-button" id="quit-exercise-button">演習を中断する</button>
+  </div>
+</section>
+
 <!-- 数学演習画面 -->
 <section class="page-view" id="math-exercise-view" hidden>
   <div class="math-page-header">
-    <button type="button" class="back-button" id="math-exit-button">← 設定に戻る</button>
+    <button type="button" class="back-button" id="math-exit-button">← 中断する</button>
     <div>
       <p class="eyebrow">MATHEMATICS</p>
       <h1 id="math-exercise-title">数学I｜数と式</h1>
@@ -774,7 +784,7 @@
     </div>
     <div id="math-result-list"></div>
     <button type="button" class="primary-button" id="math-retry-button">間違えた問題を解き直す</button>
-    <button type="button" class="secondary-button" id="math-back-settings-button">設定に戻る</button>
+    <button type="button" class="secondary-button" id="math-back-settings-button">戻る</button>
   </section>
 </section>
 
