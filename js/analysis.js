@@ -64,25 +64,33 @@ function analyzeStudyData(sessions, materials = []) {
       material?.subject ||
       "その他";
 
-    const category =
+    const defaultCategory =
       session.category ||
       material?.category ||
       material?.title ||
       session.material ||
       "未分類";
 
-
-    
     if (!subjects[subject]) {
       subjects[subject] = {};
     }
 
-    if (!subjects[subject][category]) {
-      subjects[subject][category] = {};
-    }
-
     session.questions.forEach(question => {
-      const unit = question.unit || "不明";
+      const rawUnit = question.unit || "不明";
+      let category = defaultCategory;
+      let unit = rawUnit;
+
+      // 数学は「単元｜分野」の形式で保存されているため、
+      // 教科カード直下に単元カード、その中に分野カードを作る。
+      if (subject === "数学" && rawUnit.includes("｜")) {
+        const parts = rawUnit.split("｜");
+        category = parts.shift() || "単元不明";
+        unit = parts.join("｜") || "分野未分類";
+      }
+
+      if (!subjects[subject][category]) {
+        subjects[subject][category] = {};
+      }
 
       if (!subjects[subject][category][unit]) {
         subjects[subject][category][unit] = {
@@ -94,7 +102,6 @@ function analyzeStudyData(sessions, materials = []) {
       }
 
       const stats = subjects[subject][category][unit];
-
       stats.attempts++;
 
       if (question.result === "correct") {

@@ -207,18 +207,24 @@
   <script src="js/app.js"></script>
   <script>
   if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker
-        .register("./service-worker.js")
-        .then(() => {
-          console.log("Service Workerの登録に成功しました。");
-        })
-        .catch(error => {
-          console.error(
-            "Service Workerの登録に失敗しました。",
-            error
-          );
-        });
+    let refreshing = false;
+
+    // 新しいService Workerがページを制御したら、最新ファイルで再読み込み
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+
+    window.addEventListener("load", async () => {
+      try {
+        const registration = await navigator.serviceWorker.register("./service-worker.js");
+        // ページ表示のたびに更新を確認する
+        await registration.update();
+        console.log("Service Workerの登録・更新確認に成功しました。");
+      } catch (error) {
+        console.error("Service Workerの登録・更新確認に失敗しました。", error);
+      }
     });
   }
   </script>

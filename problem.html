@@ -332,7 +332,7 @@
             <h2>出題範囲・単元</h2>
             <p class="setting-description">小問集合は複数単元を選択できます。単元別問題演習では1単元だけ選択でき、別の単元を選ぶと前の選択は解除されます。</p>
             <div class="math-curriculum-group">
-              <h3>数学Ⅰ</h3>
+              <h3>数学I</h3>
               <label class="instant-unit-option">
                 <input type="checkbox" name="math-unit" value="math1-expression" checked>
                 <span>数と式</span>
@@ -366,7 +366,7 @@
                 <input type="checkbox" name="math-unit" value="mathA-human-activities">
                 <span>数学と人間の活動</span>
               </label>
-              <p class="math-coming-soon">数学Ⅰ・数学Aの全単元に対応しました。</p>
+              <p class="math-coming-soon">数学I・数学Aの全単元に対応しました。</p>
             </div>
             <div class="math-curriculum-group">
               <h3>数ⅡB</h3>
@@ -740,7 +740,7 @@
     <button type="button" class="back-button" id="math-exit-button">← 設定に戻る</button>
     <div>
       <p class="eyebrow">MATHEMATICS</p>
-      <h1 id="math-exercise-title">数学Ⅰ｜数と式</h1>
+      <h1 id="math-exercise-title">数学I｜数と式</h1>
       <p id="math-exercise-description">すべての問題に解答してから採点しよう。</p>
     </div>
     <p id="math-elapsed-time" aria-live="polite">解答中</p>
@@ -857,18 +857,24 @@
   <script src="js/mathA-geometry-human-activities.js"></script>
   <script>
   if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker
-        .register("./service-worker.js")
-        .then(() => {
-          console.log("Service Workerの登録に成功しました。");
-        })
-        .catch(error => {
-          console.error(
-            "Service Workerの登録に失敗しました。",
-            error
-          );
-        });
+    let refreshing = false;
+
+    // 新しいService Workerがページを制御したら、最新ファイルで再読み込み
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+
+    window.addEventListener("load", async () => {
+      try {
+        const registration = await navigator.serviceWorker.register("./service-worker.js");
+        // ページ表示のたびに更新を確認する
+        await registration.update();
+        console.log("Service Workerの登録・更新確認に成功しました。");
+      } catch (error) {
+        console.error("Service Workerの登録・更新確認に失敗しました。", error);
+      }
     });
   }
   </script>
