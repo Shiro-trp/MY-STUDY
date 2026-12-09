@@ -185,7 +185,7 @@ function mathBuildHumanActivitiesQuestion(level, index, mode) {
   if (type === "remainder") {
     const divisor = r(3, 9), quotient = r(4, 15), rem = r(0, divisor - 1), n = divisor * quotient + rem;
     return make("整数" + n + "を" + divisor + "で割ったときの余りを求めよ。", rem,
-      "割り算の関係 n = dq + r より、" + n + " = " + divisor + " × " + quotient + " + " + rem。余りは" + rem + "。", "整数の割り算と余り");
+      "割り算の関係 n = dq + r より、" + n + " = " + divisor + " × " + quotient + " + " + rem + "。余りは" + rem + "。", "整数の割り算と余り");
   }
   if (type === "baseConvert") {
     const b = [2, 3, 4, 5, 6][r(0, 4)], n = r(20, 150), answer = toBase(n, b);
