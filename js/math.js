@@ -232,8 +232,14 @@ function mathBuildExpressionQuestionV2(level,index,mode){
     const prompt=type==="radical"?"√"+(a*a*d)+" を簡単にせよ。":"√"+(a*a*d)+" + √"+(b*b*d)+" を簡単にせよ。";
     return {prompt:prompt,answers:[ans,ans.replace("√","sqrt(")+")",ans.replace("√","√(")+")"],explanation:"平方因子を根号の外に出し、同類項をまとめる。答えは "+ans+"。",unit:base+"実数・平方根",type:type};
   }
-  if(type==="inequality"||type==="negative"||type==="parameter"){
-    const a=r(2,level==="advanced"?8:5),x=r(-6,8),c=r(-8,8),neg=type==="negative"||(type==="parameter"&&r(0,1)===1),k=neg?-a:a,t=neg?-c:c,rhs=k*x+t,rel=r(0,1)?"<":">",shown=neg?(rel==="<"?">":"<"):rel,ans="x"+rel+x;
+  if(type==="parameter"){
+    const x0=r(2,6),a=r(2,5),c=r(-5,5),b=a*x0+c;
+    return {prompt:"不等式 ax"+sg(c)+" > "+b+" の解が x > "+x0+" となるとき、定数aの値を求めよ。",
+      answers:[String(a)],explanation:"境界 x = "+x0+" を代入すると ax"+sg(c)+" = "+b+"。よって a = "+a+"。",
+      unit:base+"一次不等式・係数の決定",type:type};
+  }
+  if(type==="inequality"||type==="negative"){
+    const a=r(2,level==="advanced"?8:5),x=r(-6,8),c=r(-8,8),neg=type==="negative",k=neg?-a:a,t=neg?-c:c,rhs=k*x+t,rel=r(0,1)?"<":">",shown=neg?(rel==="<"?">":"<"):rel,ans="x"+rel+x;
     return {prompt:k+"x"+sg(t)+" "+shown+" "+rhs+" を解け。",answers:[ans],explanation:"係数が"+(neg?"負なので不等号を逆にする。":"正なので不等号の向きは変わらない。")+" 答えは "+ans+"。",unit:base+"一次不等式",type:type};
   }
   if(type==="absolute"){
@@ -269,7 +275,23 @@ function mathBuildSetQuestionV2(level,index,mode){
     else{prompt="命題「整数nが12の倍数ならば、nは3の倍数である」は真か偽か。";answer="真";explanation="12の倍数は必ず3の倍数でもある。";}
     return {prompt:prompt,answers:[answer],answerType:"truth",explanation:explanation,unit:"集合と命題｜命題・否定・反例",type:type};
   }
-  if(type==="condition")return {prompt:"P：x = 2、Q：x² = 4 とする。PはQの十分条件か。真か偽か。",answers:["真"],answerType:"truth",explanation:"x = 2ならx² = 4となるため十分条件である。",unit:"集合と命題｜必要条件・十分条件",type:type};
+  if(type==="condition"){
+    const variant=mathRandomInt(0,3);
+    const prompts=[
+      "P：x = 2、Q：x² = 4 とする。PはQの十分条件か。",
+      "P：x = 2、Q：x² = 4 とする。PはQの必要条件か。",
+      "P：x² = 4、Q：x = 2 とする。PはQの必要条件か。",
+      "P：x² = 4、Q：x = 2 とする。PはQの十分条件か。"
+    ];
+    const answer=variant===0||variant===2?"真":"偽";
+    const explanations=[
+      "x = 2ならx² = 4となるため十分条件である。",
+      "x² = 4でもx = −2の場合があるため必要条件ではない。",
+      "x = 2なら必ずx² = 4となるため、PはQの必要条件である。",
+      "x² = 4にはx = −2も含まれるため、PはQの十分条件ではない。"
+    ];
+    return {prompt:prompts[variant]+" 真か偽か。",answers:[answer],answerType:"truth",explanation:explanations[variant],unit:"集合と命題｜必要条件・十分条件",type:type};
+  }
   return {prompt:"命題「pならばq」が真ならば、その対偶「qでないならばpでない」も真か偽か。",answers:["真"],answerType:"truth",explanation:"命題と対偶の真偽は一致する。",unit:"集合と命題｜命題の対偶",type:"logic"};
 }
 
