@@ -200,10 +200,83 @@ function mathBuildSetQuestion(difficulty, index) {
   };
 }
 
-function mathBuildQuestion(difficulty, index, unit) {
+
+// 出題モード別の追加パターン
+function mathBuildExpressionQuestionV2(level,index,mode){
+  const lists={
+    mixed:{basic:["add","expand","radical","inequality","common","absolute","subtract","compare"],standard:["multiply","expand2","factor","radical2","negative","absolute","difference","value"],advanced:["group","substitution","parameter","radical2","factor","value","absolute","compare"]},
+    unit:{basic:["expand","common","add","inequality","radical","subtract","absolute","difference"],standard:["factor","expand2","multiply","negative","radical2","value","difference","absolute"],advanced:["group","substitution","parameter","radical2","factor","value","absolute","compare"]}
+  };
+  const list=lists[mode==="unit"?"unit":"mixed"][level],type=list[index%list.length],r=mathRandomInt;
+  const poly=(a,b,c)=>mathFormatPolynomial(a,b,c),sg=n=>n<0?" − "+Math.abs(n):" + "+n,base="数と式｜";
+  if(type==="add"||type==="subtract"){
+    const p=[r(1,4),r(-6,6),r(-8,8)],q=[r(1,4),r(-6,6),r(-8,8)],s=type==="add"?1:-1,z=p.map((v,i)=>v+s*q[i]),ans=poly(...z);
+    return {prompt:"("+poly(...p)+") "+(s>0?"+":"−")+" ("+poly(...q)+") を計算せよ。",answers:[ans],explanation:"同じ次数の項をまとめる。答えは "+ans+"。",unit:base+(s>0?"多項式の加法":"多項式の減法"),type:type};
+  }
+  if(type==="expand"||type==="expand2"){
+    const a=type==="expand"?1:r(2,4),b=r(-6,6)||2,c=type==="expand"?1:r(1,4),d=type==="expand"?b:(r(-6,6)||-3),ans=poly(a*c,a*d+b*c,b*d);
+    return {prompt:"("+(a===1?"x":a+"x")+sg(b)+")("+(c===1?"x":c+"x")+sg(d)+") を展開せよ。",answers:[ans],explanation:"分配法則で展開し、同類項をまとめる。答えは "+ans+"。",unit:base+"展開",type:type};
+  }
+  if(type==="common"||type==="difference"||type==="factor"){
+    const a=r(2,8),b=r(1,6);
+    if(type==="common"){const ans=a+"x(x+"+b+")";return {prompt:a+"x² + "+a*b+"x を因数分解せよ。",answers:[ans],explanation:"共通因数 "+a+"x をくくり出す。答えは "+ans+"。",unit:base+"因数分解・共通因数",type:type};}
+    if(type==="difference"){const ans="(x-"+a+")(x+"+a+")";return {prompt:"x² − "+a*a+" を因数分解せよ。",answers:[ans,"(x+"+a+")(x-"+a+")"],explanation:"平方の差を利用する。答えは "+ans+"。",unit:base+"因数分解・平方の差",type:type};}
+    const ans="(x+"+a+")(x+"+b+")";return {prompt:"x² + "+(a+b)+"x + "+a*b+" を因数分解せよ。",answers:[ans,"(x+"+b+")(x+"+a+")"],explanation:"積が "+a*b+"、和が "+(a+b)+" となる2数を探す。答えは "+ans+"。",unit:base+"因数分解・二次式",type:type};
+  }
+  if(type==="group"||type==="substitution"){
+    const a=r(2,5),b=r(1,5),expr=type==="group"?"x³ + "+a+"x² + "+b+"x + "+a*b:"x⁴ − "+a*a+"x²",ans=type==="group"?"(x+"+a+")(x²+"+b+")":"x²(x-"+a+")(x+"+a+")";
+    return {prompt:expr+" を因数分解せよ。",answers:[ans],explanation:"式の形に注目して因数分解する。答えは "+ans+"。",unit:base+"因数分解・工夫",type:type};
+  }
+  if(type==="radical"||type==="radical2"){
+    const d=[2,3,5,6,7,10,11,13][r(0,7)],a=r(2,7),b=r(2,6),ans=type==="radical"?a+"√"+d:(a+b)+"√"+d;
+    const prompt=type==="radical"?"√"+a*a*d+" を簡単にせよ。":"√"+a*a*d+" + √"+b*b*d+" を簡単にせよ。";
+    return {prompt:prompt,answers:[ans,ans.replace("√","sqrt(")+")",ans.replace("√","√(")+")"],explanation:"平方因子を根号の外に出し、同類項をまとめる。答えは "+ans+"。",unit:base+"実数・平方根",type:type};
+  }
+  if(type==="inequality"||type==="negative"||type==="parameter"){
+    const a=r(2,level==="advanced"?8:5),x=r(-6,8),c=r(-8,8),neg=type==="negative"||(type==="parameter"&&r(0,1)===1),k=neg?-a:a,t=neg?-c:c,rhs=k*x+t,rel=r(0,1)?"<":">",shown=neg?(rel==="<"?">":"<"):rel,ans="x"+rel+x;
+    return {prompt:k+"x"+sg(t)+" "+shown+" "+rhs+" を解け。",answers:[ans],explanation:"係数が"+(neg?"負なので不等号を逆にする。":"正なので不等号の向きは変わらない。")+" 答えは "+ans+"。",unit:base+"一次不等式",type:type};
+  }
+  if(type==="absolute"){
+    const x1=r(-8,3),x2=r(4,10),c=x1+x2,d=x2-x1;
+    return {prompt:"|2x − "+c+"| = "+d+" を解け。解は小さい順に答えること。",answers:[x1+","+x2,"x="+x1+","+x2],answerType:"roots",explanation:"絶対値の定義から2つの場合に分ける。x = "+x1+", "+x2+"。",unit:base+"実数・絶対値",type:type};
+  }
+  if(type==="value"){
+    const a=r(1,5),b=r(-6,6),c=r(-8,8),x=r(-3,4),ans=a*x*x+b*x+c;
+    return {prompt:"P(x) = "+poly(a,b,c)+" のとき、P("+x+") を求めよ。",answers:[String(ans)],explanation:"x = "+x+" を代入して計算する。答えは "+ans+"。",unit:base+"多項式の値",type:type};
+  }
+  const a=r(2,12),b=r(2,12),rel=a<b?"<":a>b?">":"=";
+  return {prompt:"√"+a*a+" □ "+b+" の□に入る記号（<、>、=）を答えよ。",answers:[rel],explanation:"√"+a*a+" = "+a+" なので、"+a+" と "+b+" を比較する。",unit:base+"実数の大小",type:"compare"};
+}
+
+function mathBuildSetQuestionV2(level,index,mode){
+  const lists={mixed:{basic:["union","intersection","complement","subset","cardinality","proposition"],standard:["venn","difference","de-morgan","converse","negation","condition"],advanced:["venn-total","composite","counterexample","condition","logic","de-morgan"]},unit:{basic:["set-expression","subset","cardinality","union","complement","intersection"],standard:["venn","difference","de-morgan","converse","negation","condition"],advanced:["composite","venn-total","counterexample","condition","logic","de-morgan"]}};
+  const pool=lists[mode==="unit"?"unit":"mixed"][level],type=pool[index%pool.length],U=[1,2,3,4,5,6,7,8,9,10],A=U.filter(()=>Math.random()<.48),B=U.filter(()=>Math.random()<.48),C=U.filter(()=>Math.random()<.48);
+  const fmt=x=>"{"+[...x].sort((a,b)=>a-b).join(", ")+"}",uni=(x,y)=>[...new Set([...x,...y])].sort((a,b)=>a-b),inter=(x,y)=>x.filter(v=>y.includes(v)),diff=(x,y)=>x.filter(v=>!y.includes(v)),comp=x=>diff(U,x);
+  if(["union","intersection","complement","difference","set-expression"].includes(type)){
+    let exp,ans;if(type==="union"){exp="A ∪ B";ans=uni(A,B);}else if(type==="intersection"){exp="A ∩ B";ans=inter(A,B);}else if(type==="complement"){exp="A の補集合";ans=comp(A);}else if(type==="difference"){exp="A \\\\ B";ans=diff(A,B);}else{exp="(A ∪ B) \\\\ C";ans=diff(uni(A,B),C);}
+    return {prompt:"U = "+fmt(U)+", A = "+fmt(A)+", B = "+fmt(B)+", C = "+fmt(C)+" とする。"+exp+" を求めよ。",answers:[fmt(ans)],answerType:"set",explanation:"集合の演算の定義に従って要素を整理する。答えは "+fmt(ans)+"。",unit:"集合と命題｜集合の演算",type:type};
+  }
+  if(type==="subset"){const yes=Math.random()<.5,left=yes?[2,4]:[2,7];return {prompt:"A = "+fmt(left)+"、B = {2, 4, 6, 8} とする。A ⊆ B は真か偽か。",answers:[yes?"真":"偽"],answerType:"truth",explanation:yes?"Aのすべての要素がBに含まれる。":"7はBに含まれない。",unit:"集合と命題｜部分集合",type:type};}
+  if(type==="cardinality"){const both=inter(A,B).length,ans=A.length+B.length-both;return {prompt:"n(A) = "+A.length+"、n(B) = "+B.length+"、n(A ∩ B) = "+both+" のとき、n(A ∪ B) を求めよ。",answers:[String(ans)],explanation:"n(A ∪ B) = n(A) + n(B) − n(A ∩ B) = "+ans+"。",unit:"集合と命題｜集合の要素数",type:type};}
+  if(type==="venn"||type==="venn-total"){const a=mathRandomInt(14,30),b=mathRandomInt(12,28),both=mathRandomInt(3,Math.min(a,b)-1),none=mathRandomInt(2,9),ans=a+b-both+(type==="venn-total"?none:0);return {prompt:type==="venn"?"Aに該当する人は"+a+"人、Bに該当する人は"+b+"人、両方に該当する人は"+both+"人。少なくとも一方に該当する人は何人か。":"Aに該当する人は"+a+"人、Bに該当する人は"+b+"人、両方に該当する人は"+both+"人、どちらにも該当しない人は"+none+"人。全体は何人か。",answers:[String(ans)],explanation:"包除原理より "+a+" + "+b+" − "+both+" = "+(a+b-both)+"人。"+(type==="venn-total"?"該当しない人を加える。":""),unit:"集合と命題｜ベン図",type:type};}
+  if(type==="de-morgan"){const e=Math.random()<.5?"(A ∪ B) の補集合 = A の補集合 ∩ B の補集合":"(A ∩ B) の補集合 = A の補集合 ∪ B の補集合";return {prompt:"次の等式は常に成り立つか。真か偽か。\n"+e,answers:["真"],answerType:"truth",explanation:"ド・モルガンの法則より常に成り立つ。",unit:"集合と命題｜ド・モルガンの法則",type:type};}
+  if(type==="composite"){const ans=diff(uni(A,B),inter(B,C));return {prompt:"A = "+fmt(A)+"、B = "+fmt(B)+"、C = "+fmt(C)+" とする。(A ∪ B) \\\\ (B ∩ C) を求めよ。",answers:[fmt(ans)],answerType:"set",explanation:"先にB ∩ Cを求め、その集合をA ∪ Bから除く。答えは "+fmt(ans)+"。",unit:"集合と命題｜複合的な集合の演算",type:type};}
+  if(type==="converse"||type==="negation"||type==="counterexample"||type==="proposition"){
+    let prompt,answer,explanation;
+    if(type==="converse"){const m=mathRandomInt(2,5),k=m*mathRandomInt(2,4);prompt="命題「整数nが"+k+"の倍数ならば、nは"+m+"の倍数である」の逆は真か偽か。";answer="偽";explanation:"n = "+m+" は"+m+"の倍数だが"+k+"の倍数ではない。";}
+    else if(type==="negation"){prompt:"「すべての実数xについて x² ≥ 0」の否定は「ある実数xについて x² < 0」である。この否定の作り方は正しいか。";answer="真";explanation:"「すべて」の否定は「ある」、「以上」の否定は「未満」。";}
+    else if(type==="counterexample"){prompt:"命題「整数nが奇数ならば、n²は偶数である」は真か偽か。";answer="偽";explanation:"n = 1 は反例になる。";}
+    else{prompt="命題「整数nが12の倍数ならば、nは3の倍数である」は真か偽か。";answer="真";explanation:"12の倍数は必ず3の倍数でもある。";}
+    return {prompt:prompt,answers:[answer],answerType:"truth",explanation:explanation,unit:"集合と命題｜命題・否定・反例",type:type};
+  }
+  if(type==="condition")return {prompt:"P：x = 2、Q：x² = 4 とする。PはQの十分条件か。真か偽か。",answers:["真"],answerType:"truth",explanation:"x = 2ならx² = 4となるため十分条件である。",unit:"集合と命題｜必要条件・十分条件",type:type};
+  return {prompt:"命題「pならばq」が真ならば、その対偶「qでないならばpでない」も真か偽か。",answers:["真"],answerType:"truth",explanation:"命題と対偶の真偽は一致する。",unit:"集合と命題｜命題の対偶",type:"logic"};
+}
+
+function mathBuildQuestion(difficulty, index, unit, mode) {
   return unit === "math1-sets"
-    ? mathBuildSetQuestion(difficulty, index)
-    : mathBuildExpressionQuestion(difficulty, index);
+    ? mathBuildSetQuestionV2(difficulty, index, mode)
+    : mathBuildExpressionQuestionV2(difficulty, index, mode);
 }
 
 function mathBuildExpressionQuestion(difficulty, index) {
@@ -500,6 +573,10 @@ function startMathExercise() {
     alert("難易度を1つ以上選択してください。");
     return;
   }
+  if (mode === "unit" && selectedUnits.length !== 1) {
+    alert("単元別問題演習では、単元を1つだけ選択してください。");
+    return;
+  }
   if (selectedUnits.some(unit => !["math1-expression", "math1-sets"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
     return;
@@ -523,7 +600,7 @@ function startMathExercise() {
             Math.floor(localIndex * selectedUnits.length / Math.max(1, questionsForLevel))
           )
         : localIndex % selectedUnits.length;
-      const question = mathBuildQuestion(difficulty, localIndex, selectedUnits[unitIndex]);
+      const question = mathBuildQuestion(difficulty, localIndex, selectedUnits[unitIndex], mode);
       mathCurrentQuestions.push({
         ...question,
         difficulty,
