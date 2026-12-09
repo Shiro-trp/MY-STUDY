@@ -1857,3 +1857,17 @@ input[type="radio"] {
   padding-bottom: 8px;
   border-bottom: 1px solid #e8edf5;
 }
+
+
+/* 演習画面の戻る・中断ボタン */
+.exercise-header-actions,
+.math-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.exercise-header-actions .back-button,
+.math-header-actions .back-button {
+  margin: 0;
+}
