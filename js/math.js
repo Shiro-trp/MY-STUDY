@@ -57,9 +57,9 @@ function mathBuildSetQuestion(difficulty, index) {
   const union = (left, right) => [...new Set([...left, ...right])];
   const difference = (left, right) => left.filter(value => !right.includes(value));
   const complement = values => difference(universe, values);
-  const type = index % 14;
+  const type = index % 7;
 
-  if (difficulty !== "basic" && type < 6) {
+  if (difficulty !== "basic" && type < 5) {
     const C = universe.filter(() => Math.random() < (difficulty === "advanced" ? 0.5 : 0.45));
     let answer;
     let expression;
@@ -137,7 +137,7 @@ function mathBuildSetQuestion(difficulty, index) {
       unit: "集合と命題｜集合の演算", type: "set-complement"
     };
   }
-  if (type === 4 || type === 5) {
+  if (type === 4) {
     const answer = type === 4 ? complement(union(A, B)) : complement(intersection(A, B));
     const expression = type === 4 ? "(A ∪ B) の補集合" : "(A ∩ B) の補集合";
     return {
@@ -148,7 +148,7 @@ function mathBuildSetQuestion(difficulty, index) {
       unit: "集合と命題｜ド・モルガンの法則", type: "set-de-morgan"
     };
   }
-  if (type === 6) {
+  if (type === 5) {
     const right = B.length && B.length < universe.length ? B : universe.slice(0, -1);
     const left = index % 2 === 0
       ? right.filter(() => Math.random() < 0.7)
@@ -165,13 +165,13 @@ function mathBuildSetQuestion(difficulty, index) {
     };
   }
 
-  const propositionType = (index - 7) % 7;
+  const propositionType = mathRandomInt(0, 6);
   const multiple = difficulty === "advanced" ? 24 : difficulty === "standard" ? 10 : 6;
   const divisor = difficulty === "advanced" ? 6 : difficulty === "standard" ? 5 : 3;
   const base = "nが" + multiple + "の倍数ならば、nは" + divisor + "の倍数である";
   const variants = [
     { name: "もとの命題", statement: base, truth: true,
-      explanation: "6の倍数は必ず3の倍数なので、命題は真。" },
+      explanation: multiple + "の倍数は必ず" + divisor + "の倍数なので、命題は真。" },
     { name: "逆", statement: "nが" + divisor + "の倍数ならば、nは" + multiple + "の倍数である", truth: false,
       explanation: "n = " + divisor + " は" + divisor + "の倍数だが" + multiple + "の倍数ではないため、偽。" },
     { name: "裏", statement: "nが" + multiple + "の倍数でないならば、nは" + divisor + "の倍数でない", truth: false,
@@ -179,11 +179,11 @@ function mathBuildSetQuestion(difficulty, index) {
     { name: "対偶", statement: "nが" + divisor + "の倍数でないならば、nは" + multiple + "の倍数でない", truth: true,
       explanation: "もとの命題と対偶は真偽が一致するため、真。" },
     { name: "十分条件", statement: "「nが" + multiple + "の倍数である」は「nが" + divisor + "の倍数である」ための十分条件である", truth: true,
-      explanation: "6の倍数なら必ず3の倍数になるため、6の倍数であることは3の倍数であるための十分条件。" },
+      explanation: multiple + "の倍数なら必ず" + divisor + "の倍数になるため、十分条件である。" },
     { name: "必要条件", statement: "「nが" + multiple + "の倍数である」は「nが" + divisor + "の倍数である」ための必要条件である", truth: false,
-      explanation: "3の倍数でも6の倍数とは限らないため、6の倍数であることは3の倍数であるための必要条件ではない。" },
+      explanation: divisor + "の倍数でも" + multiple + "の倍数とは限らないため、必要条件ではない。" },
     { name: "必要十分条件", statement: "「nが" + multiple + "の倍数である」は「nが" + divisor + "の倍数である」ための必要十分条件である", truth: false,
-      explanation: "6の倍数であることは3の倍数であるための十分条件だが、必要条件ではないため、必要十分条件ではない。" }
+      explanation: "十分条件ではあるが、必要条件ではないため、必要十分条件ではない。" }
   ];
   const selected = variants[propositionType];
   return {
@@ -269,9 +269,11 @@ function mathBuildExpressionQuestion(difficulty, index) {
     const expression = mathFormatPolynomial(a, b, c);
     const roots = [firstRoot, secondRoot].sort((left, right) => left - right);
     const answer = roots.join(",");
-    const factor = "(" + (a === 1 ? "x" : a + "x") +
-      (firstRoot < 0 ? "+" + Math.abs(firstRoot) : "-" + firstRoot) + ")(x" +
-      (secondRoot < 0 ? "+" + Math.abs(secondRoot) : "-" + secondRoot) + ")";
+    const firstFactor = (a === 1 ? "x" : a + "x") +
+      (firstRoot < 0 ? "+" + Math.abs(firstRoot) : firstRoot > 0 ? "-" + firstRoot : "");
+    const secondFactor = "x" +
+      (secondRoot < 0 ? "+" + Math.abs(secondRoot) : secondRoot > 0 ? "-" + secondRoot : "");
+    const factor = "(" + firstFactor + ")(" + secondFactor + ")";
     return {
       prompt: "次の二次方程式を解け。\n" + expression + " = 0\n解は小さい順に2つ答えること。",
       answers: [answer, "x=" + answer],
