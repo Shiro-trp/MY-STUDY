@@ -551,3 +551,82 @@ body {
     max-height: 45vh;
   }
 }
+
+
+/* ===================================
+   単元別復習演習・復習リストのスクロール
+=================================== */
+
+.math-review-launcher {
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid #e8edf5;
+  border-radius: 12px;
+  background: #f8faff;
+}
+
+.math-review-launcher h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.math-review-launcher p {
+  margin: 0 0 10px;
+  color: #718096;
+  font-size: 12px;
+}
+
+.math-review-launcher-controls {
+  display: grid;
+  gap: 8px;
+}
+
+.math-review-launcher select,
+.math-review-launcher button {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #d9e0ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #263238;
+  font-size: 13px;
+}
+
+.math-review-launcher button {
+  border-color: #4263eb;
+  background: #4263eb;
+  color: #fff;
+  font-weight: 600;
+}
+
+.math-review-launcher button:disabled {
+  opacity: .45;
+}
+
+#saved-review-list {
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+#saved-review-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+#saved-review-list::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: #cbd5e1;
+}
+
+@media (min-width: 480px) {
+  .math-review-launcher-controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .math-review-launcher button {
+    width: auto;
+  }
+}
