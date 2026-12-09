@@ -1023,8 +1023,14 @@ function startSavedMathReview(item) {
     "復習リストから選んだ問題｜解き直し";
 }
 
+// 問題文から数値だけを取り除き、出題パターンが同じか判定する。
+function normalizeMathPromptTemplate(prompt) {
+  return String(prompt || "").replace(/[-−]?\\d+(?:\\.\\d+)?/g, "#");
+}
+
 function startSimilarMathReview(item) {
-  const unitName = String(item.unit || "数と式").split("｜")[0];
+  const originalUnit = String(item.unit || "");
+  const unitName = originalUnit.split("｜")[0];
   const unitMap = [
     ["集合と命題", "math1-sets"],
     ["2次関数", "math1-quadratic"],
@@ -1036,17 +1042,45 @@ function startSimilarMathReview(item) {
     ["数学と人間の活動", "mathA-human-activities"],
     ["数と式", "math1-expression"]
   ];
-  const selectedUnit = unitMap.find(entry => unitName.startsWith(entry[0]))?.[1] || "math1-expression";
-  const difficulty = ["basic", "standard", "advanced"].includes(item.difficulty) ? item.difficulty : "basic";
-  let similarQuestion = null;
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const candidate = mathBuildQuestion(difficulty, mathRandomInt(0, 1000) + attempt, selectedUnit, "unit");
-    if (candidate && candidate.prompt !== item.prompt) { similarQuestion = candidate; break; }
-  }
-  if (!similarQuestion) {
-    alert("類題を作成できませんでした。もう一度お試しください。");
+  const selectedUnit = unitMap.find(entry => unitName.startsWith(entry[0]))?.[1];
+
+  if (!selectedUnit || !originalUnit.includes("｜")) {
+    alert("この問題の単元・分野を特定できないため、類題を作成できません。");
     return;
   }
+
+  const difficulty = ["basic", "standard", "advanced"].includes(item.difficulty)
+    ? item.difficulty
+    : "basic";
+  const originalTemplate = normalizeMathPromptTemplate(item.prompt);
+  let similarQuestion = null;
+
+  // 同じ単元・同じ分野で、問題文の数値だけが異なる候補を探す。
+  // 条件に合わない場合は別分野へ切り替えず、生成を中止する。
+  for (let attempt = 0; attempt < 1000; attempt++) {
+    const candidate = mathBuildQuestion(
+      difficulty,
+      mathRandomInt(0, 10000),
+      selectedUnit,
+      "unit"
+    );
+
+    if (
+      candidate &&
+      candidate.unit === originalUnit &&
+      normalizeMathPromptTemplate(candidate.prompt) === originalTemplate &&
+      candidate.prompt !== item.prompt
+    ) {
+      similarQuestion = candidate;
+      break;
+    }
+  }
+
+  if (!similarQuestion) {
+    alert("同じ分野・同じ形式の類題を作成できませんでした。別の問題でお試しください。");
+    return;
+  }
+
   mathLastSettings = null;
   mathReviewMode = true;
   const difficultyLabel = difficulty === "basic" ? "基礎" : difficulty === "standard" ? "標準" : "発展";
