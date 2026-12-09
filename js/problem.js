@@ -1107,6 +1107,12 @@ let instantSessionStartedAt = null;
 let instantSessionSaved = false;
 let instantAccuracyExcluded = false;
 
+// 演習の開始元と現在の画面を記録し、終了後の戻り先を統一する。
+let exerciseReturnView = "instant-settings-view";
+let activeExerciseView = null;
+let exerciseInterruptStartedAt = null;
+let pausedInstantTimerMs = null;
+
 // ===================================
 // ⑫ 学習セッションの記録
 // ===================================
@@ -1221,6 +1227,8 @@ function getMaterialCategory(materialId) {
 }
 
 function generateInstantQuestions() {
+
+  exerciseReturnView = "instant-settings-view";
 
   if (instantMaterial.value === "builtin-math") {
     startMathExercise();
@@ -1374,6 +1382,8 @@ document
 
 function displayInstantQuestions() {
 
+  activeExerciseView = "instant-exercise-view";
+
   // 状態を初期化
   currentQuestionIndex = 0;
 
@@ -1417,6 +1427,84 @@ function displayInstantQuestions() {
 
   showView("instant-exercise-view");
 }
+
+// ===================================
+// 演習中断・再開・開始元への復帰
+// ===================================
+
+function openExerciseInterrupt() {
+  if (!activeExerciseView) return;
+
+  exerciseInterruptStartedAt = Date.now();
+  pausedInstantTimerMs = null;
+
+  if (activeExerciseView === "instant-exercise-view") {
+    if (feedbackTimeout) {
+      clearTimeout(feedbackTimeout);
+      feedbackTimeout = null;
+    }
+    if (questionTimerInterval !== null) {
+      pausedInstantTimerMs = Math.max(0, timerEndTime - Date.now());
+      stopQuestionTimer();
+    }
+  }
+
+  showView("exercise-interrupt-view");
+}
+
+function resumeExercise() {
+  if (!activeExerciseView) return;
+
+  const pausedDuration = exerciseInterruptStartedAt === null
+    ? 0
+    : Date.now() - exerciseInterruptStartedAt;
+  exerciseInterruptStartedAt = null;
+
+  if (activeExerciseView === "instant-exercise-view") {
+    if (currentQuestionStartedAt !== null) currentQuestionStartedAt += pausedDuration;
+    showView(activeExerciseView);
+
+    if (isAnswerLocked) {
+      feedbackTimeout = setTimeout(() => nextInstantQuestion(), 2000);
+    } else if (pausedInstantTimerMs !== null && currentTimeLimit !== null) {
+      if (pausedInstantTimerMs <= 0) {
+        handleInstantAnswer(null, true);
+      } else {
+        startQuestionTimer(pausedInstantTimerMs / 1000, () => handleInstantAnswer(null, true));
+      }
+    }
+  } else {
+    if (typeof mathStartedAt === "number") mathStartedAt += pausedDuration;
+    showView(activeExerciseView);
+  }
+
+  pausedInstantTimerMs = null;
+}
+
+function quitExercise() {
+  stopQuestionTimer();
+  if (feedbackTimeout) {
+    clearTimeout(feedbackTimeout);
+    feedbackTimeout = null;
+  }
+  exerciseInterruptStartedAt = null;
+  pausedInstantTimerMs = null;
+  currentQuestionStartedAt = null;
+  activeExerciseView = null;
+  showView(exerciseReturnView);
+}
+
+function returnFromExerciseResult() {
+  activeExerciseView = null;
+  showView(exerciseReturnView);
+}
+
+document.getElementById("resume-exercise-button").addEventListener("click", resumeExercise);
+document.getElementById("quit-exercise-button").addEventListener("click", quitExercise);
+document.querySelector("#instant-exercise-view .exercise-header .back-button")
+  .addEventListener("click", openExerciseInterrupt);
+document.getElementById("instant-result-back-button")
+  .addEventListener("click", returnFromExerciseResult);
 
 // ===================================
 // ⑯ 即興演習：1問表示
@@ -2280,6 +2368,7 @@ async function renderReviewMenu() {
             redo.className = "primary-button";
             redo.textContent = "解き直す";
             redo.addEventListener("click", async () => {
+              exerciseReturnView = "review-view";
               if (item.type === "math") startSavedMathReview(item);
               else if (item.type === "vocabulary") await startSavedVocabularyReview(item);
               else alert("この問題形式の解き直しにはまだ対応していません。");
@@ -2290,7 +2379,10 @@ async function renderReviewMenu() {
               similar.type = "button";
               similar.className = "secondary-button";
               similar.textContent = "類題を解く";
-              similar.addEventListener("click", () => startSimilarMathReview(item));
+              similar.addEventListener("click", () => {
+                exerciseReturnView = "review-view";
+                startSimilarMathReview(item);
+              });
               actions.appendChild(similar);
             }
             const remove = document.createElement("button");
@@ -2325,6 +2417,7 @@ async function renderReviewMenu() {
 // ===================================
 
 async function startSavedVocabularyReview(item) {
+  exerciseReturnView = "review-view";
   const question = studyDatabase.find(entry => entry.id === item.questionId);
 
   if (!question) {
