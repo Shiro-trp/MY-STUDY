@@ -114,12 +114,19 @@ function analyzeStudyData(sessions, materials = []) {
           attempts: 0,
           correct: 0,
           incorrect: 0,
-          timeout: 0
+          timeout: 0,
+          answerTimeTotalSeconds: 0,
+          timedAttempts: 0
         };
       }
 
       const stats = subjects[subject][category][unit];
       stats.attempts++;
+      const answerSeconds = Number(question.answerDurationSeconds);
+      if (Number.isFinite(answerSeconds) && answerSeconds > 0) {
+        stats.answerTimeTotalSeconds += answerSeconds;
+        stats.timedAttempts++;
+      }
 
       if (question.result === "correct") {
         stats.correct++;
@@ -164,9 +171,9 @@ function getPriority(stats) {
 
 function createUnitStats(unitData) {
   return Object.entries(unitData).map(([unit, stats]) => {
-    const accuracy = Math.round(
-      stats.correct / stats.attempts * 100
-    );
+    const accuracy = stats.attempts
+      ? Math.round(stats.correct / stats.attempts * 100)
+      : 0;
 
     return {
       unit,
@@ -306,8 +313,13 @@ function createCategoryElement(category, unitData) {
 
     const detailsText = document.createElement("p");
     detailsText.className = "unit-details";
-    detailsText.textContent =
-      `問題数：${stats.attempts}問`;
+    detailsText.textContent = `問題数：${stats.attempts}問`;
+
+    const averageTime = document.createElement("p");
+    averageTime.className = "unit-details";
+    averageTime.textContent = stats.timedAttempts
+      ? `平均解答時間：約${(stats.answerTimeTotalSeconds / stats.timedAttempts).toFixed(1)}秒`
+      : "平均解答時間：計測データなし";
 
     const priority = document.createElement("p");
     priority.className = "unit-priority";
@@ -318,6 +330,7 @@ function createCategoryElement(category, unitData) {
     card.appendChild(title);
     card.appendChild(accuracy);
     card.appendChild(detailsText);
+    card.appendChild(averageTime);
     card.appendChild(priority);
 
     unitList.appendChild(card);
@@ -492,7 +505,54 @@ async function displaySavedReviewItems(items) {
 }
 
 // ===================================
-// ⑩ 初期化
+// ⑩ 数学・単元別の復習演習
+// ===================================
+
+function displayMathUnitReviewLauncher(items) {
+  const select = document.getElementById("math-review-unit-select");
+  const button = document.getElementById("math-review-unit-start");
+  const count = document.getElementById("math-review-unit-count");
+  if (!select || !button || !count) return;
+
+  const unitGroups = new Map();
+  items.filter(item => item.type === "math").forEach(item => {
+    const unitName = String(item.unit || "").split("｜")[0];
+    if (!unitName) return;
+    unitGroups.set(unitName, (unitGroups.get(unitName) || 0) + 1);
+  });
+
+  select.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "復習する単元を選択";
+  select.appendChild(placeholder);
+
+  [...unitGroups.entries()].sort((a, b) => a[0].localeCompare(b[0], "ja"))
+    .forEach(([unitName, total]) => {
+      const option = document.createElement("option");
+      option.value = unitName;
+      option.textContent = `${unitName}（${total}問）`;
+      select.appendChild(option);
+    });
+
+  button.disabled = unitGroups.size === 0;
+  count.textContent = unitGroups.size
+    ? `${unitGroups.size}単元から選択できます。`
+    : "数学の復習問題が保存されると、ここから演習できます。";
+
+  button.onclick = () => {
+    if (!select.value) {
+      alert("復習する単元を選択してください。");
+      return;
+    }
+    const target = new URL("problem.html", window.location.href);
+    target.searchParams.set("reviewUnit", select.value);
+    window.location.href = target.href;
+  };
+}
+
+// ===================================
+// ⑪ 初期化
 // ===================================
 
 async function initializeAnalysis() {
@@ -515,6 +575,7 @@ async function initializeAnalysis() {
     displaySubjectAnalysis(subjectData);
     displayTopReview(subjectData);
     await displaySavedReviewItems(reviewItems);
+    displayMathUnitReviewLauncher(reviewItems);
   } catch (error) {
     console.error("分析データの読み込みに失敗しました。", error);
 
