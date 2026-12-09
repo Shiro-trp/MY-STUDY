@@ -46,7 +46,127 @@ function mathFormatPolynomial(a, b, c) {
   return terms.join("") || "0";
 }
 
-function mathBuildQuestion(difficulty, index) {
+function mathBuildSetQuestion(difficulty, index) {
+  const levelSize = difficulty === "basic" ? 5 : difficulty === "standard" ? 7 : 9;
+  const universe = Array.from({ length: levelSize }, (_, i) => i + 1);
+  const probability = difficulty === "basic" ? 0.45 : difficulty === "standard" ? 0.5 : 0.55;
+  const A = universe.filter(() => Math.random() < probability);
+  const B = universe.filter(() => Math.random() < probability);
+  const setText = values => "{" + [...values].sort((a, b) => a - b).join(", ") + "}";
+  const intersection = (left, right) => left.filter(value => right.includes(value));
+  const union = (left, right) => [...new Set([...left, ...right])];
+  const difference = (left, right) => left.filter(value => !right.includes(value));
+  const complement = values => difference(universe, values);
+  const type = index % 14;
+
+  if (type === 0) {
+    const answer = union(A, B);
+    return {
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) + "、B = " + setText(B) +
+        " のとき、A ∪ B を求めよ。",
+      answers: [setText(answer)], answerType: "set",
+      explanation: "和集合は、AまたはBの少なくとも一方に属する要素全体。\nA ∪ B = " + setText(answer) + "。",
+      unit: "集合と命題｜集合の演算", type: "set-union"
+    };
+  }
+  if (type === 1) {
+    const answer = intersection(A, B);
+    return {
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) + "、B = " + setText(B) +
+        " のとき、A ∩ B を求めよ。",
+      answers: [setText(answer)], answerType: "set",
+      explanation: "共通部分は、AとBの両方に属する要素全体。\nA ∩ B = " + setText(answer) + "。",
+      unit: "集合と命題｜集合の演算", type: "set-intersection"
+    };
+  }
+  if (type === 2) {
+    const answer = difference(A, B);
+    return {
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) + "、B = " + setText(B) +
+        " のとき、A \\ B を求めよ。",
+      answers: [setText(answer)], answerType: "set",
+      explanation: "A \\ B は、Aに属しBには属さない要素全体。\nA \\ B = " + setText(answer) + "。",
+      unit: "集合と命題｜集合の演算", type: "set-difference"
+    };
+  }
+  if (type === 3) {
+    const answer = complement(A);
+    return {
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) +
+        " のとき、A の補集合を求めよ。",
+      answers: [setText(answer)], answerType: "set",
+      explanation: "補集合は、全体集合Uに属しAには属さない要素全体。\nAの補集合 = " + setText(answer) + "。",
+      unit: "集合と命題｜集合の演算", type: "set-complement"
+    };
+  }
+  if (type === 4 || type === 5) {
+    const answer = type === 4 ? complement(union(A, B)) : complement(intersection(A, B));
+    const expression = type === 4 ? "(A ∪ B) の補集合" : "(A ∩ B) の補集合";
+    return {
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) + "、B = " + setText(B) +
+        " のとき、" + expression + "を求めよ。",
+      answers: [setText(answer)], answerType: "set",
+      explanation: "全体集合Uの要素から、指定された集合に属する要素を除く。\n答えは " + setText(answer) + "。",
+      unit: "集合と命題｜ド・モルガンの法則", type: "set-de-morgan"
+    };
+  }
+  if (type === 6) {
+    const right = B.length && B.length < universe.length ? B : universe.slice(0, -1);
+    const left = index % 2 === 0
+      ? right.filter(() => Math.random() < 0.7)
+      : union(right, [universe.find(value => !right.includes(value))]);
+    const actual = left.every(value => right.includes(value));
+    return {
+      prompt: "A = " + setText(left) + "、B = " + setText(right) +
+        " とする。命題「A ⊆ B」は真か偽か。",
+      answers: [actual ? "真" : "偽"], answerType: "truth",
+      explanation: actual
+        ? "Aのすべての要素がBにも含まれているため、A ⊆ B は真。"
+        : "AにBには含まれない要素があるため、A ⊆ B は偽。",
+      unit: "集合と命題｜部分集合", type: "subset-check"
+    };
+  }
+
+  const propositionType = (index - 7) % 7;
+  const base = "nが6の倍数ならば、nは3の倍数である";
+  const variants = [
+    { name: "もとの命題", statement: base, truth: true,
+      explanation: "6の倍数は必ず3の倍数なので、命題は真。" },
+    { name: "逆", statement: "nが3の倍数ならば、nは6の倍数である", truth: false,
+      explanation: "n = 3 は3の倍数だが6の倍数ではないため、偽。" },
+    { name: "裏", statement: "nが6の倍数でないならば、nは3の倍数でない", truth: false,
+      explanation: "n = 3 は6の倍数ではないが3の倍数なので、偽。" },
+    { name: "対偶", statement: "nが3の倍数でないならば、nは6の倍数でない", truth: true,
+      explanation: "もとの命題と対偶は真偽が一致するため、真。" },
+    { name: "十分条件", statement: "「nが6の倍数である」は「nが3の倍数である」ための十分条件である", truth: true,
+      explanation: "6の倍数なら必ず3の倍数になるため、6の倍数であることは3の倍数であるための十分条件。" },
+    { name: "必要条件", statement: "「nが6の倍数である」は「nが3の倍数である」ための必要条件である", truth: false,
+      explanation: "3の倍数でも6の倍数とは限らないため、6の倍数であることは3の倍数であるための必要条件ではない。" },
+    { name: "必要十分条件", statement: "「nが6の倍数である」は「nが3の倍数である」ための必要十分条件である", truth: false,
+      explanation: "6の倍数であることは3の倍数であるための十分条件だが、必要条件ではないため、必要十分条件ではない。" }
+  ];
+  const selected = variants[propositionType];
+  return {
+    prompt: propositionType >= 4
+      ? "P：nが6の倍数である、Q：nが3の倍数である。\n次の記述は正しいか。\n" + selected.statement
+      : "命題「" + base + "」について、次の命題は真か偽か。\n" +
+        selected.name + "：「" + selected.statement + "」",
+    answers: [selected.truth ? "真" : "偽"], answerType: "truth",
+    explanation: selected.explanation,
+    unit: propositionType >= 4
+      ? "集合と命題｜必要十分条件"
+      : "集合と命題｜命題の逆・裏・対偶",
+    type: "proposition-" + selected.name
+  };
+}
+
+function mathBuildQuestion(difficulty, index, unit) {
+  return unit === "math1-sets"
+    ? mathBuildSetQuestion(difficulty, index)
+    : mathBuildExpressionQuestion(difficulty, index);
+}
+
+function mathBuildExpressionQuestion(difficulty, index) {
   const types = ["expand", "factor", "radical", "absolute", "inequality"];
   const type = types[index % types.length];
   const level = difficulty;
@@ -201,9 +321,48 @@ function mathParsePolynomial(value) {
   return coefficients.map(number => Math.round(number * 1e8) / 1e8);
 }
 
-function mathIsCorrect(input, acceptedAnswers) {
+function mathParseSetAnswer(value) {
+  const source = String(value ?? "").trim()
+    .replace(/[０-９]/g, character =>
+      String.fromCharCode(character.charCodeAt(0) - 0xFEE0)
+    )
+    .replace(/[{}［］\[\]（）()]/g, "")
+    .replace(/[、，]/g, ",")
+    .replace(/\s/g, "");
+  if (["∅", "空集合", ""].includes(source)) return [];
+  if (!/^-?\d+(?:,-?\d+)*$/.test(source)) return null;
+  const values = source.split(",").map(Number);
+  if (values.some(value => !Number.isSafeInteger(value))) return null;
+  return [...new Set(values)].sort((a, b) => a - b);
+}
+
+function mathNormalizeTruth(value) {
+  const source = String(value ?? "").trim().toLowerCase();
+  if (["真", "true", "○", "〇", "正しい", "yes"].includes(source)) return "true";
+  if (["偽", "false", "×", "誤り", "no"].includes(source)) return "false";
+  return source;
+}
+
+function mathIsCorrect(input, acceptedAnswers, question = null) {
   const normalized = mathNormalizeAnswer(input);
   if (!normalized) return false;
+
+  if (question?.answerType === "set") {
+    const actual = mathParseSetAnswer(input);
+    if (!actual) return false;
+    return acceptedAnswers.some(answer => {
+      const expected = mathParseSetAnswer(answer);
+      return expected && actual.length === expected.length &&
+        actual.every((value, index) => value === expected[index]);
+    });
+  }
+
+  if (question?.answerType === "truth") {
+    return acceptedAnswers.some(answer =>
+      mathNormalizeTruth(input) === mathNormalizeTruth(answer)
+    );
+  }
+
   if (acceptedAnswers.some(answer => normalized === mathNormalizeAnswer(answer))) return true;
 
   const inputPolynomial = mathParsePolynomial(input);
@@ -236,8 +395,8 @@ function startMathExercise() {
     alert("難易度を1つ以上選択してください。");
     return;
   }
-  if (selectedUnits.some(unit => unit !== "math1-expression")) {
-    alert("現在は数ⅠA「数と式」のみ対応しています。");
+  if (selectedUnits.some(unit => !["math1-expression", "math1-sets"].includes(unit))) {
+    alert("選択された単元には、まだ対応していません。");
     return;
   }
 
@@ -245,7 +404,10 @@ function startMathExercise() {
   mathReviewMode = false;
   mathCurrentQuestions = Array.from({ length: count }, (_, index) => {
     const difficulty = difficulties[index % difficulties.length];
-    const question = mathBuildQuestion(difficulty, index);
+    const unitIndex = mode === "unit"
+      ? Math.min(selectedUnits.length - 1, Math.floor(index * selectedUnits.length / count))
+      : index % selectedUnits.length;
+    const question = mathBuildQuestion(difficulty, index, selectedUnits[unitIndex]);
     return {
       ...question,
       difficulty,
@@ -253,7 +415,9 @@ function startMathExercise() {
       result: null
     };
   });
-  mathCurrentQuestions = mathShuffle(mathCurrentQuestions);
+  if (mode !== "unit") {
+    mathCurrentQuestions = mathShuffle(mathCurrentQuestions);
+  }
   renderMathQuestions();
 }
 
@@ -264,9 +428,12 @@ function createMathReviewItem(question, index = 0) {
     prompt: question.prompt,
     answer: question.answers[0],
     answers: [...question.answers],
+    answerType: question.answerType || "expression",
     explanation: question.explanation,
     subject: "数学",
-    category: "数ⅠA・数と式",
+    category: question.unit?.startsWith("集合と命題")
+      ? "数ⅠA・集合と命題"
+      : "数ⅠA・数と式",
     unit: question.unit,
     difficulty: question.difficulty,
     questionNumber: index + 1
@@ -283,6 +450,7 @@ function startSavedMathReview(item) {
   mathCurrentQuestions = [{
     prompt: item.prompt,
     answers: savedAnswers,
+    answerType: item.answerType || "expression",
     explanation: item.explanation || "保存時の解説はありません。",
     unit: item.unit || "数と式｜復習問題",
     difficulty: item.difficulty || "basic",
@@ -335,7 +503,11 @@ function renderMathQuestions() {
 
   document.getElementById("math-result-area").hidden = true;
   document.getElementById("math-answer-form").hidden = false;
-  document.getElementById("math-exercise-title").textContent = "数ⅠA｜数と式";
+  const unitTitles = [...new Set(mathCurrentQuestions.map(question =>
+    question.unit.startsWith("集合と命題") ? "集合と命題" : "数と式"
+  ))];
+  document.getElementById("math-exercise-title").textContent =
+    "数ⅠA｜" + unitTitles.join("・");
   document.getElementById("math-exercise-description").textContent =
     mathReviewMode
       ? "復習リストから選んだ問題｜解き直し"
@@ -360,7 +532,7 @@ async function submitMathAnswers(event) {
     if (!question.userAnswer) {
       question.result = "unanswered";
       unansweredCount++;
-    } else if (mathIsCorrect(question.userAnswer, question.answers)) {
+    } else if (mathIsCorrect(question.userAnswer, question.answers, question)) {
       question.result = "correct";
       correctCount++;
     } else {
@@ -386,14 +558,17 @@ async function submitMathAnswers(event) {
   const incorrectCount = mathCurrentQuestions.length - correctCount - unansweredCount;
   const endedAt = new Date().toISOString();
 
+  const unitNames = [...new Set(mathCurrentQuestions.map(question =>
+    question.unit.startsWith("集合と命題") ? "集合と命題" : "数と式"
+  ))];
   const session = {
     startedAt: new Date(mathStartedAt).toISOString(),
     endedAt,
     material: "数学",
     materialId: "builtin-math",
     subject: "数学",
-    category: "数ⅠA・数と式",
-    units: ["数と式"],
+    category: "数ⅠA・" + unitNames.join("・"),
+    units: unitNames,
     answeringDurationSeconds: elapsedSeconds,
     durationSeconds: elapsedSeconds,
     status: "completed",
