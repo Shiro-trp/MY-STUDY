@@ -1795,3 +1795,35 @@ input[type="radio"] {
   padding: 9px; border: 1px solid #e1e7f0;
   border-radius: 9px; background: #fff; color: #718096; font-size: 12px;
 }
+
+
+/* ===================================
+   演習中断確認画面
+=================================== */
+
+#exercise-interrupt-view:not([hidden]) {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.exercise-interrupt-card {
+  width: 100%;
+  padding: 28px 22px;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 3px 12px rgba(30, 50, 80, 0.06);
+  text-align: center;
+}
+
+.exercise-interrupt-card h1 {
+  margin: 8px 0 12px;
+  font-size: 23px;
+}
+
+.exercise-interrupt-card > p:not(.eyebrow) {
+  color: #718096;
+  font-size: 14px;
+  line-height: 1.7;
+}
