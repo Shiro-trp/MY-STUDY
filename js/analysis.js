@@ -281,7 +281,7 @@ card.appendChild(info);
 // ⑦ 教材・演習分野の分析を表示
 // ===================================
 
-function createCategoryElement(category, unitData) {
+function createCategoryElement(category, unitData, subject) {
   const details = document.createElement("details");
   details.className = "category-card";
 
@@ -330,7 +330,7 @@ function createCategoryElement(category, unitData) {
     card.appendChild(title);
     card.appendChild(accuracy);
     card.appendChild(detailsText);
-    card.appendChild(averageTime);
+    if (subject === "数学") card.appendChild(averageTime);
     card.appendChild(priority);
 
     unitList.appendChild(card);
@@ -391,7 +391,7 @@ function displaySubjectAnalysis(subjectData) {
     Object.entries(subjectData[subject]).forEach(
       ([category, unitData]) => {
         categoryList.appendChild(
-          createCategoryElement(category, unitData)
+          createCategoryElement(category, unitData, subject)
         );
       }
     );
