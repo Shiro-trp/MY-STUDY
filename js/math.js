@@ -219,8 +219,8 @@ function mathBuildExpressionQuestionV2(level,index,mode){
   }
   if(type==="common"||type==="difference"||type==="factor"){
     const a=r(2,8),b=r(1,6);
-    if(type==="common"){const ans=a+"x(x+"+b+")";return {prompt:a+"x² + "+a*b+"x を因数分解せよ。",answers:[ans],explanation:"共通因数 "+a+"x をくくり出す。答えは "+ans+"。",unit:base+"因数分解・共通因数",type:type};}
-    if(type==="difference"){const ans="(x-"+a+")(x+"+a+")";return {prompt:"x² − "+a*a+" を因数分解せよ。",answers:[ans,"(x+"+a+")(x-"+a+")"],explanation:"平方の差を利用する。答えは "+ans+"。",unit:base+"因数分解・平方の差",type:type};}
+    if(type==="common"){const ans=a+"x(x+"+b+")";return {prompt:a+"x² + "+(a*b)+"x を因数分解せよ。",answers:[ans],explanation:"共通因数 "+a+"x をくくり出す。答えは "+ans+"。",unit:base+"因数分解・共通因数",type:type};}
+    if(type==="difference"){const ans="(x-"+a+")(x+"+a+")";return {prompt:"x² − "+(a*a)+" を因数分解せよ。",answers:[ans,"(x+"+a+")(x-"+a+")"],explanation:"平方の差を利用する。答えは "+ans+"。",unit:base+"因数分解・平方の差",type:type};}
     const ans="(x+"+a+")(x+"+b+")";return {prompt:"x² + "+(a+b)+"x + "+a*b+" を因数分解せよ。",answers:[ans,"(x+"+b+")(x+"+a+")"],explanation:"積が "+a*b+"、和が "+(a+b)+" となる2数を探す。答えは "+ans+"。",unit:base+"因数分解・二次式",type:type};
   }
   if(type==="group"||type==="substitution"){
@@ -229,7 +229,7 @@ function mathBuildExpressionQuestionV2(level,index,mode){
   }
   if(type==="radical"||type==="radical2"){
     const d=[2,3,5,6,7,10,11,13][r(0,7)],a=r(2,7),b=r(2,6),ans=type==="radical"?a+"√"+d:(a+b)+"√"+d;
-    const prompt=type==="radical"?"√"+a*a*d+" を簡単にせよ。":"√"+a*a*d+" + √"+b*b*d+" を簡単にせよ。";
+    const prompt=type==="radical"?"√"+(a*a*d)+" を簡単にせよ。":"√"+(a*a*d)+" + √"+(b*b*d)+" を簡単にせよ。";
     return {prompt:prompt,answers:[ans,ans.replace("√","sqrt(")+")",ans.replace("√","√(")+")"],explanation:"平方因子を根号の外に出し、同類項をまとめる。答えは "+ans+"。",unit:base+"実数・平方根",type:type};
   }
   if(type==="inequality"||type==="negative"||type==="parameter"){
@@ -245,7 +245,7 @@ function mathBuildExpressionQuestionV2(level,index,mode){
     return {prompt:"P(x) = "+poly(a,b,c)+" のとき、P("+x+") を求めよ。",answers:[String(ans)],explanation:"x = "+x+" を代入して計算する。答えは "+ans+"。",unit:base+"多項式の値",type:type};
   }
   const a=r(2,12),b=r(2,12),rel=a<b?"<":a>b?">":"=";
-  return {prompt:"√"+a*a+" □ "+b+" の□に入る記号（<、>、=）を答えよ。",answers:[rel],explanation:"√"+a*a+" = "+a+" なので、"+a+" と "+b+" を比較する。",unit:base+"実数の大小",type:"compare"};
+  return {prompt:"√"+(a*a)+" □ "+b+" の□に入る記号（<、>、=）を答えよ。",answers:[rel],explanation:"√"+(a*a)+" = "+a+" なので、"+a+" と "+b+" を比較する。",unit:base+"実数の大小",type:"compare"};
 }
 
 function mathBuildSetQuestionV2(level,index,mode){
