@@ -1094,6 +1094,8 @@ function renderMathQuestions() {
 
   document.getElementById("math-result-area").hidden = true;
   document.getElementById("math-answer-form").hidden = false;
+  const submitButton = document.querySelector("#math-answer-form button[type='submit']");
+  if (submitButton) submitButton.disabled = false;
   const unitTitles = [...new Set(mathCurrentQuestions.map(mathGetUnitTitle))];
   const courseTitles = [...new Set(mathCurrentQuestions.map(mathGetCourseTitle))];
   document.getElementById("math-exercise-title").textContent =
