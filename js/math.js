@@ -1025,7 +1025,7 @@ function startSavedMathReview(item) {
 
 // 問題文から数値だけを取り除き、出題パターンが同じか判定する。
 function normalizeMathPromptTemplate(prompt) {
-  return String(prompt || "").replace(/[-−]?\\d+(?:\\.\\d+)?/g, "#");
+  return String(prompt || "").replace(/[-−]?\d+(?:\.\d+)?/g, "#");
 }
 
 function startSimilarMathReview(item) {
