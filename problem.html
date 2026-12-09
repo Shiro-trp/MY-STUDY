@@ -599,9 +599,10 @@
       <section class="page-view" id="instant-exercise-view" hidden>
 
         <div class="exercise-header">
-          <button class="back-button" type="button">
-            ← 中断する
-          </button>
+          <div class="exercise-header-actions">
+            <button class="back-button" type="button" id="instant-return-button">← 戻る</button>
+            <button class="back-button" type="button" id="instant-pause-button">中断する</button>
+          </div>
           <span id="instant-exercise-counter">01 / 20</span>
         </div>
 
@@ -767,7 +768,10 @@
 <!-- 数学演習画面 -->
 <section class="page-view" id="math-exercise-view" hidden>
   <div class="math-page-header">
-    <button type="button" class="back-button" id="math-exit-button">← 中断する</button>
+    <div class="math-header-actions">
+      <button type="button" class="back-button" id="math-return-button">← 戻る</button>
+      <button type="button" class="back-button" id="math-exit-button">中断する</button>
+    </div>
     <div>
       <p class="eyebrow">MATHEMATICS</p>
       <h1 id="math-exercise-title">数学I｜数と式</h1>
