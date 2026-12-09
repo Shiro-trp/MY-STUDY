@@ -938,22 +938,32 @@ function startMathExercise() {
   mathReviewMode = false;
   mathCurrentQuestions = [];
 
+  // 難易度をまたいで単元の出題数を均等にする。
+  // 1周ごとに単元順をシャッフルし、端数も特定の単元に固定されないようにする。
+  const unitSequence = [];
+  while (unitSequence.length < count) {
+    const shuffledUnits = [...selectedUnits];
+    for (let i = shuffledUnits.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffledUnits[i], shuffledUnits[j]] = [shuffledUnits[j], shuffledUnits[i]];
+    }
+    const remaining = count - unitSequence.length;
+    unitSequence.push(...shuffledUnits.slice(0, remaining));
+  }
+
+  let questionIndex = 0;
   orderedDifficulties.forEach((difficulty, difficultyIndex) => {
     const questionsForLevel = baseCount + (difficultyIndex < remainder ? 1 : 0);
     for (let localIndex = 0; localIndex < questionsForLevel; localIndex++) {
-      const unitIndex = mode === "unit"
-        ? Math.min(
-            selectedUnits.length - 1,
-            Math.floor(localIndex * selectedUnits.length / Math.max(1, questionsForLevel))
-          )
-        : localIndex % selectedUnits.length;
-      const question = mathBuildQuestion(difficulty, localIndex, selectedUnits[unitIndex], mode);
+      const selectedUnit = unitSequence[questionIndex];
+      const question = mathBuildQuestion(difficulty, localIndex, selectedUnit, mode);
       mathCurrentQuestions.push({
         ...question,
         difficulty,
         userAnswer: "",
         result: null
       });
+      questionIndex++;
     }
   });
 
