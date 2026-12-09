@@ -315,7 +315,7 @@ function mathBuildQuadraticQuestion(level, index, mode) {
   const signed = n => n < 0 ? " − " + Math.abs(n) : " + " + n;
   const vertexForm = (a, p, q) =>
     (a === 1 ? "" : a === -1 ? "-" : a) + "(x" +
-    (p < 0 ? " + " + Math.abs(p) : " − " + p) + ")²" + signed(q);
+    (p < 0 ? " + " + Math.abs(p) : p > 0 ? " − " + p : "") + ")²" + signed(q);
   const base = "2次関数｜";
 
   if (type === "axis" || type === "vertex" || type === "extreme") {
