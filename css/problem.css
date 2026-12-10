@@ -1912,3 +1912,17 @@ input[type="radio"] {
 .menu-back-button:active {
   background: #dce5ff;
 }
+
+
+/* 問題集ページのヘッダー */
+.problem-page-heading {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+/* ヘッダー右上の戻るボタン */
+.page-header .menu-back-button {
+  flex-shrink: 0;
+  margin: 0;
+}
