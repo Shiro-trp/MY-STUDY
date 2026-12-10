@@ -76,10 +76,13 @@ function analyzeStudyData(sessions, materials = []) {
       materialsByTitle.get(session.material) ||
       null;
 
-    const subject =
-      session.subject ||
-      material?.subject ||
-      "その他";
+    const materialTitle = material?.title || session.material || "";
+    const isYumetan = materialTitle.includes("ユメタン");
+    const subject = isYumetan
+      ? "英語"
+      : (session.subject && session.subject !== "その他"
+          ? session.subject
+          : material?.subject || "その他");
 
     const defaultCategory =
       session.category ||
