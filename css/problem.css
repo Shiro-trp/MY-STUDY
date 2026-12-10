@@ -1858,6 +1858,29 @@ input[type="radio"] {
   border-bottom: 1px solid #e8edf5;
 }
 
+/* 一括選択ボタンをUNIT一覧の上段に独立配置 */
+#instant-unit-list .instant-unit-actions {
+  grid-column: 1 / -1;
+}
+
+/* 数学の単元一覧は操作ボタンの下で独立スクロール */
+#math-unit-list-scroll {
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+
+#math-unit-list-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+#math-unit-list-scroll::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: #cbd5e1;
+}
+
 
 /* 演習画面の戻る・中断ボタン */
 .exercise-header-actions,
