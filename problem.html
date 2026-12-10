@@ -71,6 +71,7 @@
 
       <!-- 問題集トップ -->
       <section class="page-view" id="home-view">
+        <button class="back-button view-back" type="button" onclick="location.href='index.html'">← MY STUDYに戻る</button>
         <div class="page-title">
           <p class="eyebrow">MY LEARNING</p>
           <h1>問題集</h1>
@@ -350,7 +351,8 @@
               <button type="button" id="math-select-all-units">すべて選択</button>
               <button type="button" id="math-clear-all-units">すべて解除</button>
             </div>
-            <div class="math-curriculum-group">
+                      <div id="math-unit-list-scroll">
+<div class="math-curriculum-group">
               <h3>数学I</h3>
               <label class="instant-unit-option">
                 <input type="checkbox" name="math-unit" value="math1-expression" checked>
@@ -395,6 +397,8 @@
               <h3>数ⅢC</h3>
               <p class="math-coming-soon">単元追加予定</p>
             </div>
+          </div>
+
           </div>
 
           <div class="setting-card">
