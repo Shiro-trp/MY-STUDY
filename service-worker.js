@@ -4,7 +4,7 @@
 // MY STUDY Service Worker
 // ===================================
 
-const CACHE_NAME = "my-study-v35";
+const CACHE_NAME = "my-study-v36";
 
 // アプリの基本ファイル
 const APP_FILES = [
@@ -13,8 +13,6 @@ const APP_FILES = [
   "./problem.html",
   "./analysis.html",
   "./manifest.json",
-  "./assets/icon-192.png",
-  "./assets/icon-512.png",
   "./css/style.css",
   "./css/problem.css",
   "./css/math.css",
