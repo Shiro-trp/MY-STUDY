@@ -1894,3 +1894,21 @@ input[type="radio"] {
 .math-header-actions .back-button {
   margin: 0;
 }
+
+
+/* 問題集トップの戻るボタン（分析メニューと共通デザイン） */
+.menu-back-button {
+  display: inline-block;
+  margin: 0 0 24px;
+  padding: 9px 15px;
+  border: none;
+  border-radius: 9px;
+  background: #e8edff;
+  color: #4263eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.menu-back-button:active {
+  background: #dce5ff;
+}
