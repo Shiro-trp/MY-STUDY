@@ -437,7 +437,10 @@ async function displaySavedReviewItems(items) {
     header.className = "saved-review-header";
 
     const subject = document.createElement("strong");
-    subject.textContent = item.subject || "その他";
+    const reviewMaterialName = item.material || item.category || "";
+    subject.textContent = reviewMaterialName.includes("ユメタン")
+      ? "英語"
+      : (item.subject || (item.type === "vocabulary" ? "英語" : "その他"));
 
     const source = document.createElement("span");
     source.textContent = item.type === "math" ? "数学" : "単語";
