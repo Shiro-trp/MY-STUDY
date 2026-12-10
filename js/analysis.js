@@ -511,48 +511,85 @@ async function displaySavedReviewItems(items) {
 }
 
 // ===================================
-// ⑩ 数学・単元別の復習演習
+// ⑩ 教科・教材・単元別の復習演習
 // ===================================
 
-function displayMathUnitReviewLauncher(items) {
-  const select = document.getElementById("math-review-unit-select");
-  const button = document.getElementById("math-review-unit-start");
-  const count = document.getElementById("math-review-unit-count");
+function getReviewGroupInfo(item) {
+  if (item.type === "math") {
+    const unitParts = String(item.unit || "").split("｜");
+    const unitName = unitParts[0] || "数学";
+    const course = ["場合の数と確率", "図形の性質", "数学と人間の活動"]
+      .some(name => unitName.startsWith(name)) ? "数学A" : "数学Ⅰ";
+    return {
+      type: "math",
+      subject: "数学",
+      group: course,
+      unit: unitName,
+      label: `数学｜${course}｜${unitName}`
+    };
+  }
+
+  const material = item.material || item.category || "教材未分類";
+  const subject = material.includes("ユメタン")
+    ? "英語"
+    : (item.subject || (item.type === "vocabulary" ? "英語" : "その他"));
+  const unit = item.unit ? "UNIT " + item.unit : "単元未分類";
+  return {
+    type: item.type,
+    subject,
+    group: item.category || item.material || "教材未分類",
+    unit: item.unit || "",
+    label: `${subject}｜${material}｜${unit}`
+  };
+}
+
+function displayReviewGroupLauncher(items) {
+  const select = document.getElementById("review-group-select");
+  const button = document.getElementById("review-group-start");
+  const count = document.getElementById("review-group-count");
   if (!select || !button || !count) return;
 
-  const unitGroups = new Map();
-  items.filter(item => item.type === "math").forEach(item => {
-    const unitName = String(item.unit || "").split("｜")[0];
-    if (!unitName) return;
-    unitGroups.set(unitName, (unitGroups.get(unitName) || 0) + 1);
+  const groups = new Map();
+  items.forEach(item => {
+    if (!["math", "vocabulary"].includes(item.type)) return;
+    const info = getReviewGroupInfo(item);
+    const key = JSON.stringify({
+      type: info.type,
+      subject: info.subject,
+      group: info.group,
+      unit: info.unit
+    });
+    if (!groups.has(key)) groups.set(key, { info, total: 0 });
+    groups.get(key).total++;
   });
 
   select.replaceChildren();
   const placeholder = document.createElement("option");
   placeholder.value = "";
-  placeholder.textContent = "復習する単元を選択";
+  placeholder.textContent = "復習する教科・単元を選択";
   select.appendChild(placeholder);
 
-  [...unitGroups.entries()].sort((a, b) => a[0].localeCompare(b[0], "ja"))
-    .forEach(([unitName, total]) => {
+  [...groups.entries()]
+    .sort((a, b) => a[1].info.label.localeCompare(b[1].info.label, "ja"))
+    .forEach(([key, entry]) => {
       const option = document.createElement("option");
-      option.value = unitName;
-      option.textContent = `${unitName}（${total}問）`;
+      option.value = key;
+      option.textContent = `${entry.info.label}（${entry.total}問）`;
       select.appendChild(option);
     });
 
-  button.disabled = unitGroups.size === 0;
-  count.textContent = unitGroups.size
-    ? `${unitGroups.size}単元から選択できます。`
-    : "数学の復習問題が保存されると、ここから演習できます。";
+  button.disabled = groups.size === 0;
+  count.textContent = groups.size
+    ? `${groups.size}種類の範囲から選択できます。`
+    : "復習問題が保存されると、ここからまとめて演習できます。";
 
   button.onclick = () => {
     if (!select.value) {
-      alert("復習する単元を選択してください。");
+      alert("復習する教科・単元を選択してください。");
       return;
     }
     const target = new URL("problem.html", window.location.href);
-    target.searchParams.set("reviewUnit", select.value);
+    target.searchParams.set("reviewGroup", select.value);
     window.location.href = target.href;
   };
 }
@@ -581,7 +618,7 @@ async function initializeAnalysis() {
     displaySubjectAnalysis(subjectData);
     displayTopReview(subjectData);
     await displaySavedReviewItems(reviewItems);
-    displayMathUnitReviewLauncher(reviewItems);
+    displayReviewGroupLauncher(reviewItems);
   } catch (error) {
     console.error("分析データの読み込みに失敗しました。", error);
 
