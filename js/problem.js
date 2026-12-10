@@ -1,138 +1,2472 @@
-// 保存した英単語の復習を開始
+"use strict";
+
+// ===================================
+// ① 画面切り替え
 // ===================================
 
-async function startSavedVocabularyReview(item) {
-  exerciseReturnView = "review-view";
-  const question = studyDatabase.find(entry => entry.id === item.questionId);
+const views = document.querySelectorAll(".page-view");
 
-  if (!question) {
-    alert("この単語データが見つかりません。教材データを再インポートしてからお試しください。");
+function showView(viewId) {
+  views.forEach(view => {
+    view.hidden = view.id !== viewId;
+  });
+
+  // 類義語辞書を開いたときに候補を表示
+  if (viewId === "synonym-view") {
+    displaySynonymCandidates();
+  }
+  if (viewId === "review-view") {
+    renderReviewMenu();
+  }
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+}
+
+document.querySelectorAll("[data-view]").forEach(button => {
+  button.addEventListener("click", () => {
+    showView(button.dataset.view);
+  });
+});
+
+document
+  .getElementById("create-routine-button")
+  .addEventListener("click", () => {
+    showView("routine-create-view");
+  });
+
+// ===================================
+// ② ルーティン設定
+// ===================================
+
+const subjectList = document.getElementById("subject-list");
+const addSubjectButton = document.getElementById("add-subject-button");
+
+// 単元入力欄を作成
+function createUnitRow() {
+  const row = document.createElement("div");
+  row.className = "unit-row";
+
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = true;
+  checkbox.className = "unit-checkbox";
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.placeholder = "例：数列";
+  input.className = "unit-name";
+
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.textContent = "×";
+  removeButton.className = "remove-button";
+
+  removeButton.addEventListener("click", () => {
+    row.remove();
+  });
+
+  row.append(checkbox, input, removeButton);
+
+  return row;
+}
+
+// 科目カードを作成
+function createSubjectCard() {
+  const card = document.createElement("div");
+  card.className = "subject-card";
+
+  const header = document.createElement("div");
+  header.className = "subject-header";
+
+  const subjectInput = document.createElement("input");
+  subjectInput.type = "text";
+  subjectInput.placeholder = "科目名（例：数学）";
+  subjectInput.className = "subject-name";
+
+  const removeSubjectButton = document.createElement("button");
+  removeSubjectButton.type = "button";
+  removeSubjectButton.textContent = "削除";
+  removeSubjectButton.className = "remove-subject-button";
+
+  removeSubjectButton.addEventListener("click", () => {
+    card.remove();
+  });
+
+  header.append(subjectInput, removeSubjectButton);
+
+  const unitList = document.createElement("div");
+  unitList.className = "unit-list";
+
+  const addUnitButton = document.createElement("button");
+  addUnitButton.type = "button";
+  addUnitButton.textContent = "＋ 単元を追加";
+  addUnitButton.className = "add-unit-button";
+
+  addUnitButton.addEventListener("click", () => {
+    unitList.appendChild(createUnitRow());
+  });
+
+  unitList.appendChild(createUnitRow());
+
+  card.append(header, unitList, addUnitButton);
+
+  return card;
+}
+
+// 科目追加
+addSubjectButton.addEventListener("click", () => {
+  subjectList.appendChild(createSubjectCard());
+});
+
+// 最初の科目カード
+subjectList.appendChild(createSubjectCard());
+
+
+// ===================================
+// ③ 出題方法の設定
+// ===================================
+
+const randomSettings = document.getElementById("random-settings");
+
+function updateRandomSettings() {
+  const selectedMode = document.querySelector(
+    'input[name="order-mode"]:checked'
+  );
+
+  randomSettings.hidden =
+    !selectedMode || selectedMode.value !== "unit-random";
+}
+
+document.querySelectorAll('input[name="order-mode"]').forEach(input => {
+  input.addEventListener("change", updateRandomSettings);
+});
+
+updateRandomSettings();
+
+
+// ===================================
+// ④ スケジュール設定
+// ===================================
+
+const scheduleEnabled = document.getElementById("schedule-enabled");
+const scheduleSettings = document.getElementById("schedule-settings");
+
+function updateScheduleSettings() {
+  scheduleSettings.hidden = !scheduleEnabled.checked;
+}
+
+scheduleEnabled.addEventListener("change", updateScheduleSettings);
+
+updateScheduleSettings();
+
+// ===================================
+// ⑤ ルーティン・即興演習の開始設定
+// ===================================
+
+document
+  .getElementById("save-routine-button")
+  .addEventListener("click", () => {
+    alert("ルーティンの保存機能は次の段階で実装します。");
+  });
+
+document
+  .getElementById("create-instant-button")
+  .addEventListener("click", () => {
+    showView("instant-settings-view");
+  });
+
+// ===================================
+// ⑥ データベース・CSV読み込み
+// ===================================
+
+let studyDatabase = [];
+let synonymCandidates = [];
+
+// CSV解析
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let value = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    const next = text[i + 1];
+
+    if (char === '"') {
+      if (inQuotes && next === '"') {
+        value += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === "," && !inQuotes) {
+      row.push(value.trim());
+      value = "";
+    } else if (
+      (char === "\n" || char === "\r") &&
+      !inQuotes
+    ) {
+      if (char === "\r" && next === "\n") i++;
+
+      row.push(value.trim());
+
+      if (row.some(cell => cell !== "")) {
+        rows.push(row);
+      }
+
+      row = [];
+      value = "";
+    } else {
+      value += char;
+    }
+  }
+
+  row.push(value.trim());
+
+  if (row.some(cell => cell !== "")) {
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+// 教材タイトルから安定した内部IDを生成
+function createMaterialId(title) {
+  let hash = 2166136261;
+  for (const character of title) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `material-${(hash >>> 0).toString(36)}`;
+}
+
+let studyMaterials = [];
+
+async function migrateMaterialMetadata(questions) {
+  const [savedMaterials, sessions] = await Promise.all([
+    getAllRecords("materials"),
+    getAllRecords("sessions")
+  ]);
+
+  const materialsByTitle = new Map(
+    savedMaterials.map(material => [material.title, material])
+  );
+  const sessionInfoByTitle = new Map();
+
+  sessions.forEach(session => {
+    if (!session.material || sessionInfoByTitle.has(session.material)) return;
+    sessionInfoByTitle.set(session.material, {
+      subject: session.subject || "その他",
+      category: session.category || session.material
+    });
+  });
+
+  for (const question of questions) {
+    const title = question.material || "未分類";
+    let material = materialsByTitle.get(title);
+
+    if (!material) {
+      const sessionInfo = sessionInfoByTitle.get(title);
+      material = {
+        id: createMaterialId(title),
+        title,
+        subject: sessionInfo?.subject || question.subject || "その他",
+        category: sessionInfo?.category || title,
+        classificationName: "UNIT"
+      };
+      await saveRecord("materials", material);
+      materialsByTitle.set(title, material);
+    }
+
+    if (question.materialId !== material.id) {
+      question.materialId = material.id;
+      await saveRecord("questions", question);
+    }
+  }
+
+  studyMaterials = [...materialsByTitle.values()];
+}
+
+async function loadCSVFile(file, materialInfo) {
+  const fileName = file.name;
+
+  // ファイルを読み込む
+  let text = await file.text();
+
+  // BOM除去
+  text = text.replace(/^\uFEFF/, "");
+
+  const rows = parseCSV(text);
+
+  if (rows.length < 2) {
+    throw new Error(`${fileName} にデータがありません。`);
+  }
+
+  const headers = rows[0];
+
+  const requiredHeaders = [
+    "ID",
+    "英単語",
+    "日本語訳",
+    "品詞",
+    "UNIT"
+  ];
+
+  if (!requiredHeaders.every(header => headers.includes(header))) {
+    throw new Error(`${fileName} のヘッダーが正しくありません。`);
+  }
+
+  const headerIndex = {};
+
+  headers.forEach((header, index) => {
+    headerIndex[header] = index;
+  });
+
+  const database = [];
+
+  rows.slice(1).forEach((row, index) => {
+    const lineNumber = index + 2;
+
+    const id = row[headerIndex["ID"]] || "";
+    const word = row[headerIndex["英単語"]] || "";
+    const meaning = row[headerIndex["日本語訳"]] || "";
+    const partOfSpeech = row[headerIndex["品詞"]] || "";
+    const unit = row[headerIndex["UNIT"]] || "";
+
+    if (!id || !word || !meaning || !unit) {
+      throw new Error(
+        `${fileName} ${lineNumber}行目：必要な項目が不足しています。`
+      );
+    }
+
+    database.push({
+      id,
+      word,
+      meaning,
+      partOfSpeech,
+      unit,
+      material: materialInfo.title,
+      materialId: materialInfo.id,
+      subject: materialInfo.subject
+    });
+  });
+
+  return database;
+}
+
+// 問題データ読み込み
+async function loadStudyDatabase() {
+  const status = document.getElementById("database-status");
+
+  try {
+    await dbReady;
+
+    // IndexedDBから問題データを読み込む
+    const savedDatabase = await getAllRecords("questions");
+
+    // 保存済みデータがない場合
+    if (savedDatabase.length === 0) {
+      console.log("問題データがありません。");
+
+      // CSVインポート画面を表示
+      showView("database-import-view");
+
+      return;
+    }
+
+    // 保存済みデータを使用
+    studyDatabase = savedDatabase;
+
+    // 旧データを教材管理ストアへ移行
+    await migrateMaterialMetadata(studyDatabase);
+
+    console.log("IndexedDBから問題データを読み込みました。");
+
+    if (status) {
+      status.textContent =
+        `${studyDatabase.length}語の読み込みが完了しました。`;
+    }
+
+    console.log("データベース読み込み完了", studyDatabase);
+
+    initializeInstantSettings();
+
+    // 類義語候補を抽出
+    synonymCandidates = generateSynonymCandidates();
+
+    console.log(
+      "類義語候補の件数:",
+      synonymCandidates.length
+    );
+
+  } catch (error) {
+    console.error(error);
+
+    if (status) {
+      status.textContent =
+        "データベースの読み込みに失敗しました。";
+    }
+  }
+}
+
+// 類義語の判定結果管理
+
+// 判定結果を読み込む
+async function loadSynonymStatus() {
+  try {
+    const savedData = await getRecord("synonyms", "status");
+
+    return savedData ? savedData.data : {};
+
+  } catch (error) {
+    console.error("類義語データの読み込みに失敗:", error);
+    return {};
+  }
+}
+
+// 判定結果を保存する
+async function saveSynonymStatus() {
+  try {
+    await saveRecord("synonyms", {
+      id: "status",
+      data: synonymStatus
+    });
+
+  } catch (error) {
+    console.error("類義語データの保存に失敗:", error);
+  }
+}
+
+// 現在の判定結果
+let synonymStatus = {};
+
+// 類義語候補の抽出
+
+function generateSynonymCandidates() {
+  const candidates = new Map();
+
+  for (const item of studyDatabase) {
+    const meaning = item.meaning?.trim();
+
+    if (!meaning) continue;
+
+    if (!candidates.has(meaning)) {
+      candidates.set(meaning, []);
+    }
+
+    candidates.get(meaning).push(item);
+  }
+
+  const result = [];
+
+  for (const [meaning, words] of candidates) {
+    if (words.length < 2) continue;
+
+    // 単語をID順に並べて、安定した候補IDを作る
+    const wordIds = words
+      .map(item => item.id)
+      .sort();
+
+    result.push({
+      id: `SYN-${wordIds.join("-")}`,
+      meaning,
+      words: words.map(item => ({
+        id: item.id,
+        word: item.word
+      }))
+    });
+  }
+
+  return result;
+}
+
+// 現在のフィルター
+let currentSynonymFilter = "all";
+
+// 選択中の候補ID
+let selectedSynonymIds = new Set();
+
+// 類義語候補を表示
+function displaySynonymCandidates() {
+  const list = document.getElementById("synonym-candidate-list");
+  const count = document.getElementById("synonym-candidate-count");
+  const searchInput = document.getElementById("synonym-search-input");
+
+  if (!list || !count) return;
+
+  const keyword = searchInput
+    ? searchInput.value.trim().toLowerCase()
+    : "";
+
+  // 検索と状態フィルター
+  const filteredCandidates = synonymCandidates.filter(candidate => {
+    const meaning = candidate.meaning.toLowerCase();
+
+    const words = candidate.words
+      .map(item => item.word.toLowerCase())
+      .join(" ");
+
+    const matchesSearch =
+      meaning.includes(keyword) ||
+      words.includes(keyword);
+
+    const status = synonymStatus[candidate.id] || "pending";
+
+    const matchesFilter =
+      currentSynonymFilter === "all" ||
+      status === currentSynonymFilter;
+
+    return matchesSearch && matchesFilter;
+  });
+
+  // 件数表示
+  count.textContent =
+    `${filteredCandidates.length}件 / 全${synonymCandidates.length}件`;
+
+  list.innerHTML = "";
+
+  if (filteredCandidates.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "該当する候補はありません。";
+    list.appendChild(message);
+  }
+
+  filteredCandidates.forEach((candidate, index) => {
+    const card = document.createElement("div");
+    card.className = "synonym-item";
+    card.dataset.candidateId = candidate.id;
+
+    // チェックボックス
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = selectedSynonymIds.has(candidate.id);
+
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) {
+        selectedSynonymIds.add(candidate.id);
+      } else {
+        selectedSynonymIds.delete(candidate.id);
+      }
+
+      updateSynonymSelection();
+    });
+
+    // 日本語訳
+    const title = document.createElement("h3");
+    title.textContent = candidate.meaning;
+
+    // 英単語
+    const words = document.createElement("p");
+    words.textContent = candidate.words
+      .map(item => item.word)
+      .join(" / ");
+
+    // 現在の状態
+    const status = document.createElement("span");
+    const currentStatus = synonymStatus[candidate.id] || "pending";
+
+    status.className = `synonym-status ${currentStatus}`;
+
+    const statusLabels = {
+      accepted: "採用",
+      rejected: "除外",
+      pending: "未確認"
+    };
+
+    status.textContent = statusLabels[currentStatus];
+
+    // 個別操作
+    const actions = document.createElement("div");
+    actions.className = "synonym-item-actions";
+
+    const acceptButton = document.createElement("button");
+    acceptButton.textContent = "採用";
+    acceptButton.disabled = currentStatus === "accepted";
+
+    acceptButton.addEventListener("click", () => {
+      synonymStatus[candidate.id] = "accepted";
+      saveSynonymStatus();
+      displaySynonymCandidates();
+      updateSynonymSelection();
+    });
+
+    const rejectButton = document.createElement("button");
+    rejectButton.textContent = "除外";
+    rejectButton.disabled = currentStatus === "rejected";
+
+    rejectButton.addEventListener("click", () => {
+      synonymStatus[candidate.id] = "rejected";
+      saveSynonymStatus();
+      displaySynonymCandidates();
+      updateSynonymSelection();
+    });
+
+    actions.append(acceptButton, rejectButton);
+
+    card.append(
+      checkbox,
+      title,
+      words,
+      status,
+      actions
+    );
+
+    list.appendChild(card);
+  });
+
+  updateSynonymSelection();
+}
+
+// 選択状態を更新
+function updateSynonymSelection() {
+  const list = document.getElementById("synonym-candidate-list");
+  const selectAll = document.getElementById("synonym-select-all");
+  const selectedCount = document.getElementById("synonym-selected-count");
+  const bulkAccept = document.getElementById("synonym-bulk-accept");
+  const bulkReject = document.getElementById("synonym-bulk-reject");
+
+  if (!list) return;
+
+  const checkboxes = list.querySelectorAll(
+    'input[type="checkbox"]'
+  );
+
+  const checkedCount = Array.from(checkboxes)
+    .filter(checkbox => checkbox.checked).length;
+
+  // 表示中の候補がすべて選択されているか
+  if (selectAll) {
+    selectAll.checked =
+      checkboxes.length > 0 &&
+      checkedCount === checkboxes.length;
+
+    selectAll.indeterminate =
+      checkedCount > 0 &&
+      checkedCount < checkboxes.length;
+  }
+
+  // 選択件数
+  if (selectedCount) {
+    selectedCount.textContent =
+      `${selectedSynonymIds.size}件選択中`;
+  }
+
+  // 一括操作ボタン
+  if (bulkAccept) {
+    bulkAccept.disabled = selectedSynonymIds.size === 0;
+  }
+
+  if (bulkReject) {
+    bulkReject.disabled = selectedSynonymIds.size === 0;
+  }
+}
+
+// フィルター切り替え
+document.querySelectorAll(".synonym-filter").forEach(button => {
+  button.addEventListener("click", () => {
+    currentSynonymFilter = button.dataset.filter;
+
+    // 選択を解除
+    selectedSynonymIds.clear();
+
+    // 選択中のフィルターを表示
+    document.querySelectorAll(".synonym-filter").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+
+    displaySynonymCandidates();
+  });
+});
+
+// 表示中の候補をすべて選択
+const synonymSelectAll = document.getElementById(
+  "synonym-select-all"
+);
+
+if (synonymSelectAll) {
+  synonymSelectAll.addEventListener("change", () => {
+    const checkboxes = document.querySelectorAll(
+      "#synonym-candidate-list input[type='checkbox']"
+    );
+
+    checkboxes.forEach(checkbox => {
+      const candidate = synonymCandidates.find(item =>
+        item.id === checkbox.closest(".synonym-item")
+          ?.dataset.candidateId
+      );
+
+      if (!candidate) return;
+
+      if (synonymSelectAll.checked) {
+        selectedSynonymIds.add(candidate.id);
+      } else {
+        selectedSynonymIds.delete(candidate.id);
+      }
+    });
+
+    displaySynonymCandidates();
+  });
+}
+
+// 一括採用
+const synonymBulkAccept = document.getElementById(
+  "synonym-bulk-accept"
+);
+
+if (synonymBulkAccept) {
+  synonymBulkAccept.addEventListener("click", () => {
+    selectedSynonymIds.forEach(id => {
+      synonymStatus[id] = "accepted";
+    });
+
+    saveSynonymStatus();
+    selectedSynonymIds.clear();
+    displaySynonymCandidates();
+  });
+}
+
+// 一括除外
+const synonymBulkReject = document.getElementById(
+  "synonym-bulk-reject"
+);
+
+if (synonymBulkReject) {
+  synonymBulkReject.addEventListener("click", () => {
+    selectedSynonymIds.forEach(id => {
+      synonymStatus[id] = "rejected";
+    });
+
+    saveSynonymStatus();
+    selectedSynonymIds.clear();
+    displaySynonymCandidates();
+  });
+}
+
+// 類義語候補の検索
+const synonymSearchInput = document.getElementById(
+  "synonym-search-input"
+);
+
+if (synonymSearchInput) {
+  synonymSearchInput.addEventListener("input", () => {
+  selectedSynonymIds.clear();
+  displaySynonymCandidates();
+});
+}
+
+// 採用済みの類義語データを取得
+function getAcceptedSynonymData() {
+  return synonymCandidates
+    .filter(candidate => {
+      return synonymStatus[candidate.id] === "accepted";
+    })
+    .map(candidate => ({
+      id: candidate.id,
+      meaning: candidate.meaning,
+      words: candidate.words.map(item => ({
+        id: item.id,
+        word: item.word
+      }))
+    }));
+}
+
+// ===================================
+// ⑦ 即興演習：教材・UNIT選択
+// ===================================
+
+const instantMaterial = document.getElementById("instant-material");
+const instantUnitList = document.getElementById("instant-unit-list");
+
+// 教材一覧を生成
+function updateInstantMaterials() {
+  if (!instantMaterial) return;
+
+  instantMaterial.innerHTML =
+    '<option value="">教材を選択</option>';
+
+  const mathOption = document.createElement("option");
+  mathOption.value = "builtin-math";
+  mathOption.textContent = "数学";
+  instantMaterial.appendChild(mathOption);
+
+  studyMaterials.forEach(material => {
+    const option = document.createElement("option");
+    option.value = material.id;
+    option.textContent = material.title;
+    instantMaterial.appendChild(option);
+  });
+}
+
+function updateInstantMaterialSettings() {
+  const isMath = instantMaterial.value === "builtin-math";
+  const mathSettings = document.getElementById("instant-math-settings");
+  const vocabularySettings = document.getElementById("instant-vocabulary-settings");
+  if (mathSettings) mathSettings.hidden = !isMath;
+  if (vocabularySettings) vocabularySettings.hidden = isMath;
+}
+
+// UNIT一覧を生成
+function updateInstantUnits() {
+  if (!instantUnitList) return;
+
+  const selectedMaterial = instantMaterial.value;
+
+  instantUnitList.innerHTML = "";
+
+  if (!selectedMaterial) {
+    instantUnitList.innerHTML =
+      "<p>教材を選択するとUNITが表示されます。</p>";
     return;
   }
 
-  const isJapaneseToEnglish = item.isJapaneseToEnglish ??
-    (item.prompt === question.meaning);
+  const units = [
+    ...new Set(
+      studyDatabase
+        .filter(item => item.materialId === selectedMaterial)
+        .map(item => Number(item.unit))
+    )
+  ].sort((a, b) => a - b);
 
-  document.querySelector(
-    `input[name="instant-direction"][value="${isJapaneseToEnglish ? "ja-en" : "en-ja"}"]`
-  ).checked = true;
-  const answerMode = item.answerMode || "choice";
-  document.querySelector(
-    `input[name="instant-answer-mode"][value="${answerMode}"]`
-  ).checked = true;
+  const actions = document.createElement("div");
+  actions.className = "instant-unit-actions";
 
-  currentSubject = item.subject || question.subject || "英語";
-  currentCategory = item.category || question.material || "単語";
-  currentQuestions = [question];
-  instantAccuracyExcluded = true;
-  currentQuestionChoices = answerMode === "choice"
-    ? [generateChoices(question)]
-    : [[]];
+  const selectAll = document.createElement("button");
+  selectAll.type = "button";
+  selectAll.textContent = "すべて選択";
+  selectAll.addEventListener("click", () => {
+    instantUnitList.querySelectorAll('input[name="instant-unit"]').forEach(input => {
+      input.checked = true;
+    });
+  });
 
-  if (answerMode === "choice" && !currentQuestionChoices[0]) {
-    alert("この問題の4択を作成できませんでした。");
+  const clearAll = document.createElement("button");
+  clearAll.type = "button";
+  clearAll.textContent = "すべて解除";
+  clearAll.addEventListener("click", () => {
+    instantUnitList.querySelectorAll('input[name="instant-unit"]').forEach(input => {
+      input.checked = false;
+    });
+  });
+
+  actions.append(selectAll, clearAll);
+  instantUnitList.appendChild(actions);
+
+  units.forEach(unit => {
+    const label = document.createElement("label");
+    label.className = "instant-unit-option";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.value = unit;
+    checkbox.name = "instant-unit";
+    checkbox.checked = true;
+
+    const text = document.createElement("span");
+    text.textContent = `UNIT ${unit}`;
+
+    label.append(checkbox, text);
+
+    instantUnitList.appendChild(label);
+  });
+}
+
+// 教材変更時
+instantMaterial.addEventListener("change", () => {
+  updateInstantUnits();
+  updateInstantMaterialSettings();
+});
+
+// CSV読み込み完了後
+function initializeInstantSettings() {
+  updateInstantMaterials();
+  updateInstantUnits();
+  updateInstantMaterialSettings();
+
+  // 解答形式による制限時間設定の表示切り替え
+  const answerModeInputs = document.querySelectorAll(
+    'input[name="instant-answer-mode"]'
+  );
+
+  const timeLimitGroup = document.getElementById(
+    "instant-time-limit-group"
+  );
+
+  function updateTimeLimitVisibility() {
+    const answerMode = document.querySelector(
+      'input[name="instant-answer-mode"]:checked'
+    )?.value;
+
+    timeLimitGroup.hidden = answerMode === "written";
+  }
+
+  // 解答形式を変更したとき
+  answerModeInputs.forEach(input => {
+    input.addEventListener("change", updateTimeLimitVisibility);
+  });
+
+  // 初期表示
+  updateTimeLimitVisibility();
+}
+
+console.log("類義語候補", generateSynonymCandidates());
+
+// ===================================
+// ⑧ 制限時間の設定
+// ===================================
+
+const instantTimeLimit = document.getElementById("instant-time-limit");
+const instantCustomTime = document.getElementById("instant-custom-time");
+const instantCustomSeconds = document.getElementById("instant-custom-seconds");
+
+let questionTimerInterval = null;
+let timerEndTime = 0;
+let totalSeconds = 0;
+
+// カスタム時間の入力欄
+instantTimeLimit.addEventListener("change", () => {
+  instantCustomTime.hidden =
+    instantTimeLimit.value !== "custom";
+});
+
+// 制限時間を取得
+function getInstantTimeLimit() {
+  if (instantTimeLimit.value === "none") {
+    return null;
+  }
+
+  if (instantTimeLimit.value === "custom") {
+    const seconds = Number(instantCustomSeconds.value);
+
+    if (!Number.isInteger(seconds) || seconds < 1 || seconds > 300) {
+      alert("制限時間は1〜300秒で設定してください。");
+      return false;
+    }
+
+    return seconds;
+  }
+
+  return Number(instantTimeLimit.value);
+}
+
+// タイマー停止
+function stopQuestionTimer() {
+  if (questionTimerInterval !== null) {
+    clearInterval(questionTimerInterval);
+    questionTimerInterval = null;
+  }
+}
+
+// タイマーバー更新
+function updateTimerBar() {
+  const timerBar = document.getElementById("instant-timer-bar");
+
+  const now = Date.now();
+  const remaining = Math.max(0, timerEndTime - now);
+
+  const percentage = totalSeconds > 0
+    ? (remaining / (totalSeconds * 1000)) * 100
+    : 0;
+
+  timerBar.style.width = `${percentage}%`;
+
+  if (percentage <= 25) {
+    timerBar.style.background = "#df7777";
+  } else {
+    timerBar.style.background = "#65a9e8";
+  }
+
+  return remaining;
+}
+
+// タイマー開始
+function startQuestionTimer(seconds, onTimeUp) {
+  stopQuestionTimer();
+
+  if (seconds === null) {
+    document.getElementById("instant-timer-area").hidden = true;
+    return;
+  }
+
+  totalSeconds = seconds;
+  timerEndTime = Date.now() + seconds * 1000;
+
+  document.getElementById("instant-timer-area").hidden = false;
+
+  updateTimerBar();
+
+  questionTimerInterval = setInterval(() => {
+    const remaining = updateTimerBar();
+
+    if (remaining <= 0) {
+      stopQuestionTimer();
+      onTimeUp();
+    }
+  }, 16);
+}
+
+// ===================================
+// ⑨ 学習履歴・学習セッションの保存
+// ===================================
+
+// 保存キー
+const STUDY_HISTORY_KEY = "myStudyHistory";
+const STUDY_SESSIONS_KEY = "myStudySessions";
+
+// 学習履歴を読み込む
+async function loadStudyHistory() {
+  try {
+    const records = await getAllRecords("history");
+
+    const history = {};
+
+    records.forEach(record => {
+      history[record.id] = {
+        attempts: record.attempts,
+        correct: record.correct,
+        lastAnsweredAt: record.lastAnsweredAt
+      };
+    });
+
+    return history;
+
+  } catch (error) {
+    console.error("学習履歴の読み込みに失敗しました。", error);
+    return {};
+  }
+}
+
+// 学習履歴を保存
+async function saveStudyHistory(history) {
+  try {
+    for (const [id, record] of Object.entries(history)) {
+      await saveRecord("history", {
+        id,
+        ...record
+      });
+    }
+
+  } catch (error) {
+    console.error("学習履歴の保存に失敗しました。", error);
+  }
+}
+
+// 学習セッションを読み込む
+async function loadStudySessions() {
+  try {
+    return await getAllRecords("sessions");
+
+  } catch (error) {
+    console.error(
+      "学習セッションの読み込みに失敗しました。",
+      error
+    );
+    return [];
+  }
+}
+
+// 学習セッションを保存
+async function saveStudySessions(session) {
+  try {
+    await addSession(session);
+
+  } catch (error) {
+    console.error(
+      "学習セッションの保存に失敗しました。",
+      error
+    );
+  }
+}
+
+// 現在の学習データ
+let studyHistory = {};
+let studySessions = [];
+
+// ===================================
+// ⑩ Fisher-Yatesシャッフル
+// ===================================
+
+function shuffleArray(array) {
+  const shuffled = [...array];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [shuffled[i], shuffled[j]] =
+      [shuffled[j], shuffled[i]];
+  }
+
+  return shuffled;
+}
+
+// ===================================
+// ⑪ 即興演習：進行状態
+// ===================================
+let currentSubject = "";
+let currentCategory = "";
+// 実際に問題を解いている時間
+let totalAnsweringSeconds = 0;
+let currentQuestionStartedAt = null;
+
+let currentQuestions = [];
+let currentQuestionChoices = [];
+let currentTimeLimit = null;
+
+let currentQuestionIndex = 0;
+
+let instantCorrectCount = 0;
+let instantAnsweredCount = 0;
+let instantUnansweredCount = 0;
+
+let isAnswerLocked = false;
+
+let feedbackTimeout = null;
+
+// セッション記録用
+let instantQuestionResults = [];
+let instantSessionStartedAt = null;
+let instantSessionSaved = false;
+let instantAccuracyExcluded = false;
+
+// 演習の開始元と現在の画面を記録し、終了後の戻り先を統一する。
+let exerciseReturnView = "instant-settings-view";
+let activeExerciseView = null;
+let exerciseInterruptStartedAt = null;
+let pausedInstantTimerMs = null;
+
+// ===================================
+// ⑫ 学習セッションの記録
+// ===================================
+
+async function saveInstantSession(status = "completed") {
+  if (instantSessionSaved) return;
+
+  if (instantQuestionResults.length === 0) return;
+
+  const startedAt = instantSessionStartedAt;
+  const endedAt = new Date().toISOString();
+
+  const correctCount = instantQuestionResults.filter(
+    item => item.result === "correct"
+  ).length;
+
+  const incorrectCount = instantQuestionResults.filter(
+    item => item.result === "incorrect"
+  ).length;
+
+  const timeoutCount = instantQuestionResults.filter(
+    item => item.result === "timeout"
+  ).length;
+
+  const session = {
+    startedAt,
+    endedAt,
+
+    material: currentQuestions[0]?.material || "",
+    materialId: currentQuestions[0]?.materialId || "",
+    subject: currentSubject,
+    category: currentCategory,
+
+    units: [
+      ...new Set(
+        instantQuestionResults.map(item => item.unit)
+      )
+    ],
+
+    answeringDurationSeconds: Math.floor(totalAnsweringSeconds),
+    durationSeconds: Math.floor(totalAnsweringSeconds),
+
+    status,
+    sessionType: instantAccuracyExcluded ? "review" : "practice",
+    excludeFromAccuracy: instantAccuracyExcluded,
+
+    questionCount: instantQuestionResults.length,
+    correctCount,
+    incorrectCount,
+    timeoutCount,
+
+    questions: [...instantQuestionResults]
+  };
+
+  await saveStudySessions(session);
+
+  instantSessionSaved = true;
+}
+
+// ===================================
+// ⑬ 4択の選択肢を生成
+// ===================================
+
+function generateChoices(question) {
+
+  const direction = document.querySelector(
+    'input[name="instant-direction"]:checked'
+  )?.value;
+
+  // 出題方向に応じて重複判定に使う項目を変更
+  const answerKey =
+    direction === "ja-en" ? "word" : "meaning";
+
+  const wrongAnswers = studyDatabase.filter(item =>
+    item.id !== question.id &&
+    item.materialId === question.materialId &&
+    item[answerKey] !== question[answerKey]
+  );
+
+  // 正解候補と同じ回答の重複を除去
+  const uniqueWrongAnswers = [
+    ...new Map(
+      wrongAnswers.map(item => [item[answerKey], item])
+    ).values()
+  ];
+
+  if (uniqueWrongAnswers.length < 3) {
+    return null;
+  }
+
+  const selectedWrongAnswers = shuffleArray(
+    uniqueWrongAnswers
+  ).slice(0, 3);
+
+  return shuffleArray([
+    question,
+    ...selectedWrongAnswers
+  ]);
+}
+
+// ===================================
+// ⑭ 即興演習：問題抽出
+// ===================================
+
+// 教材メタデータから教科・分類を取得
+function getMaterialCategory(materialId) {
+  const material = studyMaterials.find(item => item.id === materialId);
+  return {
+    subject: material?.subject || "その他",
+    category: material?.category || material?.title || "未分類"
+  };
+}
+
+function generateInstantQuestions() {
+
+  exerciseReturnView = "instant-settings-view";
+
+  if (instantMaterial.value === "builtin-math") {
+    startMathExercise();
+    return;
+  }
+
+  instantAccuracyExcluded = false;
+  const materialId = instantMaterial.value;
+
+  // 教材メタデータから教科・演習分野を取得
+  const materialInfo = getMaterialCategory(materialId);
+
+  currentSubject = materialInfo.subject;
+  currentCategory = materialInfo.category;
+
+  const selectedUnits = [
+    ...document.querySelectorAll(
+      'input[name="instant-unit"]:checked'
+    )
+  ].map(input => input.value);
+
+  const questionCount = Number(
+    document.getElementById("instant-question-count").value
+  );
+
+  const answerMode = document.querySelector(
+    'input[name="instant-answer-mode"]:checked'
+  )?.value;
+
+  const direction = document.querySelector(
+    'input[name="instant-direction"]:checked'
+  )?.value;
+
+  const partOfSpeech = document.getElementById(
+    "instant-part-of-speech"
+  ).value;
+
+  const priority = document.querySelector(
+    'input[name="instant-priority"]:checked'
+  )?.value;
+
+  // 入力確認
+  if (!materialId) {
+    alert("教材を選択してください。");
+    return;
+  }
+
+  if (selectedUnits.length === 0) {
+    alert("UNITを1つ以上選択してください。");
+    return;
+  }
+
+  if (!direction) {
+    alert("出題方向を選択してください。");
+    return;
+  }
+
+  const timeLimit = getInstantTimeLimit();
+
+  if (timeLimit === false) {
+    return;
+  }
+
+  currentTimeLimit = timeLimit;
+
+  // 条件に合う問題を抽出
+  const candidates = studyDatabase.filter(item =>
+    item.materialId === materialId &&
+    selectedUnits.includes(String(item.unit)) &&
+    (
+      partOfSpeech === "all" ||
+      item.partOfSpeech === partOfSpeech
+    )
+  );
+
+  if (candidates.length === 0) {
+    alert("選択した条件に該当する問題がありません。");
+    return;
+  }
+
+  let selectedQuestions;
+
+  if (priority === "random") {
+
+    selectedQuestions = shuffleArray(candidates);
+
+  } else {
+
+    // 未出題・正解数の少ない単語を優先
+    selectedQuestions = [...candidates].sort((a, b) => {
+
+      const historyA = studyHistory[a.id] || {};
+      const historyB = studyHistory[b.id] || {};
+
+      const attemptsA = historyA.attempts || 0;
+      const attemptsB = historyB.attempts || 0;
+
+      const correctA = historyA.correct || 0;
+      const correctB = historyB.correct || 0;
+
+      if (attemptsA !== attemptsB) {
+        return attemptsA - attemptsB;
+      }
+
+      if (correctA !== correctB) {
+        return correctA - correctB;
+      }
+
+      return Math.random() - 0.5;
+    });
+  }
+
+  // 指定数だけ抽出
+  currentQuestions = selectedQuestions.slice(
+    0,
+    questionCount
+  );
+
+// 選択肢を生成（4択形式のみ）
+if (answerMode === "choice") {
+
+  currentQuestionChoices = currentQuestions.map(question =>
+    generateChoices(question)
+  );
+
+} else {
+
+  currentQuestionChoices = currentQuestions.map(() => []);
+
+}
+
+  if (currentQuestionChoices.some(choices => choices === null)) {
+    alert(
+      "4択を作成できない問題があります。\n" +
+      "教材データを確認してください。"
+    );
     return;
   }
 
   displayInstantQuestions();
 }
 
+// 演習開始ボタン
+document
+  .getElementById("start-instant-button")
+  .addEventListener("click", generateInstantQuestions);
+
 // ===================================
-// ㉒ 初期化
+// ⑮ 即興演習：問題画面
 // ===================================
 
-async function initializeProblemPage() {
+function displayInstantQuestions() {
 
-  // IndexedDBの起動を待つ
-  await dbReady;
+  activeExerciseView = "instant-exercise-view";
 
-  // 類義語データを読み込む
-  synonymStatus = await loadSynonymStatus();
+  // 状態を初期化
+  currentQuestionIndex = 0;
 
-  // 学習履歴を読み込む
-  studyHistory = await loadStudyHistory();
+  instantCorrectCount = 0;
+  instantAnsweredCount = 0;
+  instantUnansweredCount = 0;
 
-  // 学習セッションを読み込む
-  studySessions = await loadStudySessions();
+  isAnswerLocked = false;
 
-  // 問題データ読み込み
-  await loadStudyDatabase();
+  instantQuestionResults = [];
+  instantSessionStartedAt = new Date().toISOString();
+  instantSessionSaved = false;
 
-  // 分析画面から指定された復習問題を開く
-  const searchParams = new URLSearchParams(window.location.search);
-  const reviewId = searchParams.get("review");
-  const reviewUnit = searchParams.get("reviewUnit");
-  const reviewGroup = searchParams.get("reviewGroup");
+  totalAnsweringSeconds = 0;
+  currentQuestionStartedAt = null;
 
-  if (reviewGroup) {
-    try {
-      const selectedGroup = JSON.parse(reviewGroup);
-      const reviewItems = await getAllRecords("reviewItems");
-      const matchingItems = reviewItems.filter(item => {
-        const info = getReviewGroupInfo(item);
-        return info.type === selectedGroup.type &&
-          info.subject === selectedGroup.subject &&
-          info.group === selectedGroup.group &&
-          info.unit === selectedGroup.unit;
+  // 結果画面を隠す
+  document.getElementById(
+    "instant-exercise-result"
+  ).hidden = true;
+
+  // 復習ボタンを初期状態に戻す
+  document.getElementById(
+  "retry-incorrect-button"
+  ).hidden = false;
+
+  // 問題画面を表示
+  document.querySelector(
+    "#instant-exercise-view .exercise-header"
+  ).hidden = false;
+
+  document.querySelector(
+    "#instant-exercise-view .exercise-progress"
+  ).hidden = false;
+
+  document.querySelector(
+    "#instant-exercise-view .exercise-main"
+  ).hidden = false;
+
+  showInstantQuestion();
+
+  showView("instant-exercise-view");
+}
+
+// ===================================
+// 演習中断・再開・開始元への復帰
+// ===================================
+
+function openExerciseInterrupt() {
+  if (!activeExerciseView) return;
+
+  exerciseInterruptStartedAt = Date.now();
+  pausedInstantTimerMs = null;
+
+  if (activeExerciseView === "math-exercise-view" &&
+      typeof pauseMathQuestionTimer === "function") {
+    pauseMathQuestionTimer();
+  }
+
+  if (activeExerciseView === "instant-exercise-view") {
+    if (feedbackTimeout) {
+      clearTimeout(feedbackTimeout);
+      feedbackTimeout = null;
+    }
+    if (questionTimerInterval !== null) {
+      pausedInstantTimerMs = Math.max(0, timerEndTime - Date.now());
+      stopQuestionTimer();
+    }
+  }
+
+  showView("exercise-interrupt-view");
+}
+
+function resumeExercise() {
+  if (!activeExerciseView) return;
+
+  const pausedDuration = exerciseInterruptStartedAt === null
+    ? 0
+    : Date.now() - exerciseInterruptStartedAt;
+  exerciseInterruptStartedAt = null;
+
+  if (activeExerciseView === "instant-exercise-view") {
+    if (currentQuestionStartedAt !== null) currentQuestionStartedAt += pausedDuration;
+    showView(activeExerciseView);
+
+    if (isAnswerLocked) {
+      feedbackTimeout = setTimeout(() => nextInstantQuestion(), 2000);
+    } else if (pausedInstantTimerMs !== null && currentTimeLimit !== null) {
+      if (pausedInstantTimerMs <= 0) {
+        handleInstantAnswer(null, true);
+      } else {
+        startQuestionTimer(pausedInstantTimerMs / 1000, () => handleInstantAnswer(null, true));
+      }
+    }
+  } else {
+    showView(activeExerciseView);
+    if (activeExerciseView === "math-exercise-view" &&
+        typeof resumeMathQuestionTimer === "function") {
+      resumeMathQuestionTimer();
+    }
+  }
+
+  pausedInstantTimerMs = null;
+}
+
+function quitExercise() {
+  stopQuestionTimer();
+  if (feedbackTimeout) {
+    clearTimeout(feedbackTimeout);
+    feedbackTimeout = null;
+  }
+  exerciseInterruptStartedAt = null;
+  pausedInstantTimerMs = null;
+  currentQuestionStartedAt = null;
+  activeExerciseView = null;
+  showView(exerciseReturnView);
+}
+
+function returnFromExerciseResult() {
+  activeExerciseView = null;
+  showView(exerciseReturnView);
+}
+
+function returnToExerciseSettings() {
+  stopQuestionTimer();
+  if (feedbackTimeout) {
+    clearTimeout(feedbackTimeout);
+    feedbackTimeout = null;
+  }
+  if (typeof stopMathQuestionTimer === "function") {
+    stopMathQuestionTimer();
+  }
+  exerciseInterruptStartedAt = null;
+  pausedInstantTimerMs = null;
+  currentQuestionStartedAt = null;
+  activeExerciseView = null;
+  showView(exerciseReturnView);
+}
+
+document.getElementById("resume-exercise-button").addEventListener("click", resumeExercise);
+document.getElementById("quit-exercise-button").addEventListener("click", quitExercise);
+document.getElementById("instant-pause-button")
+  .addEventListener("click", openExerciseInterrupt);
+document.getElementById("instant-return-button")
+  .addEventListener("click", returnToExerciseSettings);
+document.getElementById("instant-result-back-button")
+  .addEventListener("click", returnFromExerciseResult);
+
+// ===================================
+// ⑯ 即興演習：1問表示
+// ===================================
+
+function createVocabularyReviewItem(question, isJapaneseToEnglish = false) {
+  return {
+    id: `vocab:${question.id}`,
+    type: "vocabulary",
+    questionId: question.id,
+    prompt: isJapaneseToEnglish ? question.meaning : question.word,
+    answer: isJapaneseToEnglish ? question.word : question.meaning,
+    explanation: `${question.word}：${question.meaning}`,
+    word: question.word,
+    meaning: question.meaning,
+    subject: currentSubject || "英語",
+    category: currentCategory || question.material || "単語",
+    material: question.material || "",
+    materialId: question.materialId || "",
+    unit: question.unit || "",
+    partOfSpeech: question.partOfSpeech || "",
+    isJapaneseToEnglish,
+    answerMode: document.querySelector(
+      'input[name="instant-answer-mode"]:checked'
+    )?.value || "choice"
+  };
+}
+
+function showInstantQuestion() {
+
+  const question = currentQuestions[currentQuestionIndex];
+  const choices = currentQuestionChoices[currentQuestionIndex];
+  currentQuestionStartedAt = Date.now();
+
+  const direction = document.querySelector(
+    'input[name="instant-direction"]:checked'
+  )?.value;
+
+  const answerMode = document.querySelector(
+    'input[name="instant-answer-mode"]:checked'
+  )?.value;
+
+  const isJapaneseToEnglish = direction === "ja-en";
+  const isWritten = answerMode === "written";
+
+  // 記述式では制限時間の設定を非表示にする
+const timeLimitGroup = document.getElementById(
+  "instant-time-limit-group"
+);
+
+if (timeLimitGroup) {
+  timeLimitGroup.hidden = isWritten;
+}
+
+  // 問題番号
+  document.getElementById(
+    "instant-exercise-counter"
+  ).textContent =
+    `${String(currentQuestionIndex + 1).padStart(2, "0")} / ${currentQuestions.length}`;
+
+  // 進捗バー
+  const progress = document.getElementById(
+    "instant-progress-bar"
+  );
+
+  progress.style.width =
+    `${(currentQuestionIndex / currentQuestions.length) * 100}%`;
+
+  // 問題文
+  document.getElementById(
+    "instant-question-word"
+  ).textContent = isJapaneseToEnglish
+    ? question.meaning
+    : question.word;
+
+  // 説明文
+  document.getElementById(
+    "instant-question-instruction"
+  ).textContent = isJapaneseToEnglish
+    ? "この日本語の英単語を入力してください"
+    : "この単語の意味を入力してください";
+
+
+  // フィードバックを隠す
+  document.getElementById(
+    "instant-answer-feedback"
+  ).hidden = true;
+
+  // 4択・記述の表示切り替え
+  const choiceList = document.getElementById(
+    "instant-choice-list"
+  );
+
+  const writtenArea = document.getElementById(
+    "instant-written-area"
+  );
+
+  choiceList.hidden = isWritten;
+  writtenArea.hidden = !isWritten;
+
+  // 選択肢を初期化
+  choiceList.innerHTML = "";
+
+  if (isWritten) {
+
+  // 記述形式
+  const answerInput = document.getElementById(
+    "instant-written-answer"
+  );
+
+  const submitButton = document.getElementById(
+    "instant-submit-answer"
+  );
+
+  answerInput.value = "";
+  answerInput.disabled = false;
+  submitButton.disabled = false;
+
+  answerInput.focus();
+
+  // 回答ボタン
+  submitButton.onclick = () => {
+    if (!answerInput.value.trim()) {
+      answerInput.focus();
+      return;
+    }
+
+    handleInstantAnswer(null, false, answerInput.value);
+  };
+
+  } else {
+
+    // 4択形式
+    choices.forEach((choice, index) => {
+
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.className = "instant-choice-button";
+
+      button.textContent =
+        `${index + 1}. ${
+          isJapaneseToEnglish ? choice.word : choice.meaning
+        }`;
+
+      button.dataset.answerId = choice.id;
+
+      choiceList.appendChild(button);
+    });
+
+    // 回答イベント
+    choiceList.querySelectorAll(
+      ".instant-choice-button"
+    ).forEach(button => {
+
+      button.addEventListener("click", () => {
+        handleInstantAnswer(button.dataset.answerId);
       });
 
-      if (selectedGroup.type === "math") {
-        startSavedMathUnitReview(matchingItems, selectedGroup.unit);
-      } else if (selectedGroup.type === "vocabulary") {
-        const label = [selectedGroup.subject, selectedGroup.group,
-          selectedGroup.unit ? "UNIT " + selectedGroup.unit : "単元未分類"]
-          .join("｜");
-        await startSavedVocabularyUnitReview(matchingItems, label);
-      } else {
-        alert("この形式のまとめて復習にはまだ対応していません。");
-      }
-      return;
-    } catch (error) {
-      console.error("教科別の復習問題を読み込めませんでした。", error);
-      alert("教科別の復習問題を読み込めませんでした。");
-      return;
-    }
+    });
   }
 
-  if (reviewUnit) {
-    try {
-      const reviewItems = await getAllRecords("reviewItems");
-      const matchingItems = reviewItems.filter(item =>
-        item.type === "math" &&
-        String(item.unit || "").split("｜")[0] === reviewUnit
-      );
-      startSavedMathUnitReview(matchingItems, reviewUnit);
-      return;
-    } catch (error) {
-      console.error("単元別の復習問題を読み込めませんでした。", error);
-      alert("単元別の復習問題を読み込めませんでした。");
-      return;
-    }
-  }
+ // タイマー表示・動作の切り替え
+const timerArea = document.getElementById(
+  "instant-timer-area"
+);
 
-  if (reviewId) {
-    try {
-      const reviewItem = await getReviewItem(reviewId);
-      if (!reviewItem) {
-        alert("復習リストに問題が見つかりません。");
-        return;
-      }
+if (isWritten) {
+  stopQuestionTimer();
+  timerArea.hidden = true;
+} else {
+  timerArea.hidden = currentTimeLimit === null;
 
-      if (reviewItem.type === "math") {
-        startSavedMathReview(reviewItem);
-      } else if (reviewItem.type === "vocabulary") {
-        await startSavedVocabularyReview(reviewItem);
-      } else {
-        alert("この問題形式の解き直しにはまだ対応していません。");
-      }
-    } catch (error) {
-      console.error("復習問題を開けませんでした。", error);
-      alert("復習問題を開けませんでした。");
-    }
+  if (currentTimeLimit !== null) {
+    startQuestionTimer(currentTimeLimit, () => {
+      handleInstantAnswer(null, true);
+    });
+  } else {
+    stopQuestionTimer();
   }
 }
 
-initializeProblemPage();// 教科・教材・単元を指定した復習グループの情報を取得
+}
+
+// ===================================
+// ⑰ 即興演習：正誤判定
+// ===================================
+
+// 1文字のスペルミスを判定
+function isOneCharacterDifferent(answer, correct) {
+  const a = String(answer ?? "")
+    .normalize("NFKC")
+    .trim()
+    .toLowerCase();
+
+  const b = String(correct ?? "")
+    .normalize("NFKC")
+    .trim()
+    .toLowerCase();
+
+  if (!a || !b || a === b) return false;
+
+  // 文字数の差が2文字以上なら対象外
+  if (Math.abs(a.length - b.length) > 1) {
+    return false;
+  }
+
+  let i = 0;
+  let j = 0;
+  let differences = 0;
+
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+
+    differences++;
+
+    if (differences > 1) return false;
+
+    if (a.length > b.length) {
+      i++;
+    } else if (a.length < b.length) {
+      j++;
+    } else {
+      i++;
+      j++;
+    }
+  }
+
+  if (i < a.length || j < b.length) {
+    differences++;
+  }
+
+  return differences === 1;
+}
+
+// 採用済み類義語による別解判定
+function isAcceptedSynonymAnswer(question, writtenAnswer) {
+
+  const normalizedAnswer = String(writtenAnswer ?? "")
+    .normalize("NFKC")
+    .trim()
+    .toLocaleLowerCase();
+
+  // 採用済みの類義語データを取得
+  const acceptedGroups = getAcceptedSynonymData();
+
+  // 問題の正解単語が含まれるグループを探す
+  const matchingGroup = acceptedGroups.find(group => {
+    return group.words.some(item =>
+      item.id === question.id
+    );
+  });
+
+  if (!matchingGroup) return false;
+
+  // 同じグループ内の別の単語と一致するか
+  return matchingGroup.words.some(item => {
+    return (
+      item.id !== question.id &&
+      item.word.normalize("NFKC")
+        .trim()
+        .toLocaleLowerCase() === normalizedAnswer
+    );
+  });
+}
+
+async function handleInstantAnswer(
+  selectedAnswerId,
+  isTimeout = false,
+  writtenAnswer = ""
+) {
+
+  if (isAnswerLocked) return;
+
+    isAnswerLocked = true;
+  
+  if (currentQuestionStartedAt !== null) {
+    totalAnsweringSeconds +=
+      (Date.now() - currentQuestionStartedAt) / 1000;
+
+    currentQuestionStartedAt = null;
+  }
+
+  stopQuestionTimer();
+
+  const question = currentQuestions[currentQuestionIndex];
+
+  const direction = document.querySelector(
+    'input[name="instant-direction"]:checked'
+  )?.value;
+
+  const isJapaneseToEnglish = direction === "ja-en";
+
+  const answerMode = document.querySelector(
+  'input[name="instant-answer-mode"]:checked'
+)?.value;
+
+const isWritten = answerMode === "written";
+
+  const choiceList = document.getElementById(
+    "instant-choice-list"
+  );
+
+  const buttons = choiceList.querySelectorAll(
+    ".instant-choice-button"
+  );
+
+  const correctButton = [...buttons].find(
+    button => button.dataset.answerId === question.id
+  );
+
+  // 記述式の正解データ
+const correctAnswer = isJapaneseToEnglish
+  ? question.word
+  : question.meaning;
+
+// 表記を整えて比較
+function normalizeAnswer(value) {
+  return String(value ?? "")
+    .normalize("NFKC")
+    .trim()
+    .toLocaleLowerCase();
+}
+
+
+
+// 正誤判定
+const isCorrect = !isTimeout && (
+  isWritten
+    ? (
+        normalizeAnswer(writtenAnswer) === normalizeAnswer(correctAnswer) ||
+
+        (
+          isJapaneseToEnglish &&
+          (
+            isAcceptedSynonymAnswer(question, writtenAnswer) ||
+
+            isOneCharacterDifferent(
+              writtenAnswer,
+              correctAnswer
+            ) ||
+
+            getAcceptedSynonymData()
+              .filter(group =>
+                group.words.some(item => item.id === question.id)
+              )
+              .some(group =>
+                group.words.some(item =>
+                  item.id !== question.id &&
+                  isOneCharacterDifferent(
+                    writtenAnswer,
+                    item.word
+                  )
+                )
+              )
+          )
+        )
+      )
+    : selectedAnswerId === question.id
+);
+
+  // 回答結果を記録
+instantQuestionResults.push({
+  id: question.id,
+  word: question.word,
+  meaning: question.meaning,
+
+  subject: currentSubject,
+  category: currentCategory,
+
+  material: question.material,
+  materialId: question.materialId,
+  unit: question.unit,
+
+  result: isTimeout
+    ? "timeout"
+    : isCorrect
+      ? "correct"
+      : "incorrect",
+
+  answeredAt: new Date().toISOString()
+});
+
+  // 不正解・時間切れの問題を復習リストへ自動保存
+  if (!isCorrect) {
+    try {
+      await saveReviewItem(
+        createVocabularyReviewItem(question, isJapaneseToEnglish),
+        "auto"
+      );
+    } catch (error) {
+      console.error("復習問題を自動保存できませんでした。", error);
+    }
+  }
+
+  instantAnsweredCount++;
+
+  if (isTimeout) {
+    instantUnansweredCount++;
+  } else if (isCorrect) {
+    instantCorrectCount++;
+  }
+
+  // ボタン・入力欄を無効化
+buttons.forEach(button => {
+  button.disabled = true;
+});
+
+if (isWritten) {
+  document.getElementById(
+    "instant-written-answer"
+  ).disabled = true;
+
+  document.getElementById(
+    "instant-submit-answer"
+  ).disabled = true;
+}
+  
+  // 正解を表示
+  if (correctButton) {
+    correctButton.classList.add("is-correct");
+  }
+
+  // 不正解を表示
+  if (!isTimeout && !isCorrect) {
+
+    const selectedButton = [...buttons].find(
+      button => button.dataset.answerId === selectedAnswerId
+    );
+
+    if (selectedButton) {
+      selectedButton.classList.add("is-incorrect");
+    }
+  }
+
+  // 単語ごとの学習履歴を更新
+  if (!studyHistory[question.id]) {
+    studyHistory[question.id] = {
+      attempts: 0,
+      correct: 0
+    };
+  }
+
+  studyHistory[question.id].attempts++;
+
+  if (isCorrect) {
+    studyHistory[question.id].correct++;
+  }
+
+  studyHistory[question.id].lastAnsweredAt =
+    new Date().toISOString();
+
+  await saveStudyHistory(studyHistory);
+
+  // フィードバック表示
+  const feedback = document.getElementById(
+    "instant-answer-feedback"
+  );
+
+  const feedbackTitle = document.getElementById(
+    "instant-feedback-title"
+  );
+
+  const feedbackMeaning = document.getElementById(
+    "instant-feedback-meaning"
+  );
+
+  const nextCountdown = document.getElementById(
+    "instant-next-countdown"
+  );
+
+  if (isTimeout) {
+    feedbackTitle.textContent = "時間切れ";
+  } else if (isCorrect) {
+    feedbackTitle.textContent = "正解！";
+  } else {
+    feedbackTitle.textContent = "不正解";
+  }
+
+  feedbackMeaning.textContent =
+    isJapaneseToEnglish
+      ? `正解：${question.word}（${question.meaning}）`
+      : `正解：${question.meaning}`;
+
+  nextCountdown.textContent =
+    "2秒後に次の問題へ進みます";
+
+  feedback.hidden = false;
+
+  // 2秒後に次の問題へ
+  clearTimeout(feedbackTimeout);
+
+  feedbackTimeout = setTimeout(() => {
+    nextInstantQuestion();
+  }, 2000);
+}
+
+// ===================================
+// ⑱ 即興演習：次の問題へ
+// ===================================
+
+function nextInstantQuestion() {
+
+  currentQuestionIndex++;
+
+  if (currentQuestionIndex >= currentQuestions.length) {
+    finishInstantExercise();
+    return;
+  }
+
+  isAnswerLocked = false;
+
+  showInstantQuestion();
+}
+
+// ===================================
+// ⑲ 即興演習：結果画面
+// ===================================
+
+async function finishInstantExercise() {
+  await saveInstantSession("completed");
+
+  if (feedbackTimeout) {
+  clearTimeout(feedbackTimeout);
+  feedbackTimeout = null;
+  }
+
+  document.querySelector(".exercise-header").hidden = true;
+  document.querySelector(".exercise-progress").hidden = true;
+  document.querySelector(".exercise-main").hidden = true;
+
+  const resultElement = document.getElementById("instant-exercise-result");
+  resultElement.hidden = false;
+
+  const total = currentQuestions.length;
+  const accuracy = total > 0
+    ? Math.round((instantCorrectCount / total) * 100)
+    : 0;
+
+  // 成績表示
+  const incorrectCount = instantQuestionResults.filter(
+    item => item.result === "incorrect"
+  ).length;
+
+  document.getElementById("result-correct").textContent =
+    instantCorrectCount;
+
+  document.getElementById("result-incorrect").textContent =
+    incorrectCount;
+
+  document.getElementById("result-unanswered").textContent =
+    instantUnansweredCount;
+
+  document.getElementById("instant-result-accuracy").textContent =
+    `${accuracy}%`;
+
+  document.getElementById("instant-result-progress").style.width =
+    `${accuracy}%`;
+
+  // 間違えた問題を抽出（時間切れも含む）
+  const wrongQuestions = instantQuestionResults.filter(
+    item => item.result !== "correct"
+  );
+
+  document.getElementById("instant-wrong-count").textContent =
+    `${wrongQuestions.length}問`;
+
+  const wrongList = document.getElementById("instant-wrong-list");
+  wrongList.innerHTML = "";
+
+  if (wrongQuestions.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "間違えた問題はありません。";
+    wrongList.appendChild(message);
+  } else {
+    wrongQuestions.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "wrong-question-item";
+
+      const top = document.createElement("div");
+      top.className = "wrong-question-top";
+
+      const word = document.createElement("span");
+      word.className = "wrong-question-word";
+      word.textContent = item.word;
+
+      const status = document.createElement("span");
+      status.className = "wrong-question-status";
+      status.textContent =
+        item.result === "timeout" ? "時間切れ" : "不正解";
+
+      const meaning = document.createElement("p");
+      meaning.className = "wrong-question-meaning";
+      meaning.textContent = item.meaning;
+
+      top.appendChild(word);
+      top.appendChild(status);
+
+      card.appendChild(top);
+      card.appendChild(meaning);
+
+      const question = studyDatabase.find(
+        question => question.id === item.id
+      );
+      if (question) {
+        const direction = document.querySelector(
+          'input[name="instant-direction"]:checked'
+        )?.value;
+        const bookmark = document.createElement("button");
+        bookmark.type = "button";
+        bookmark.className = "review-bookmark-button";
+        initializeReviewButton(
+          bookmark,
+          createVocabularyReviewItem(question, direction === "ja-en")
+        );
+        card.appendChild(bookmark);
+      }
+
+      wrongList.appendChild(card);
+    });
+  }
+
+  // 間違えた問題がなければ復習ボタンを非表示
+document.getElementById("retry-incorrect-button").hidden =
+  wrongQuestions.length === 0;
+}
+
+// ===================================
+// ⑳ 演習結果画面のボタン
+// ===================================
+
+// もう一度演習
+document.getElementById("redo-instant-button")
+  .addEventListener("click", () => {
+
+    // 前回の演習条件を維持して問題を再抽出
+    generateInstantQuestions();
+
+  });
+
+// 間違えた問題だけ復習
+document.getElementById("retry-incorrect-button")
+  .addEventListener("click", () => {
+
+    // 不正解・時間切れの問題を抽出
+    const wrongResults = instantQuestionResults.filter(
+      item => item.result !== "correct"
+    );
+
+    if (wrongResults.length === 0) {
+      return;
+    }
+
+    // 元の問題データを取得
+    const wrongQuestions = wrongResults
+      .map(result =>
+        studyDatabase.find(question => question.id === result.id)
+      )
+      .filter(question => question !== undefined);
+
+    // 選択肢を再生成
+    const wrongChoices = wrongQuestions.map(generateChoices);
+
+    // 選択肢を作れない場合は中断
+    if (wrongChoices.some(choices => choices === null)) {
+      alert("復習問題の選択肢を作成できませんでした。");
+      return;
+    }
+
+    // 復習用の問題セットに切り替え
+    currentQuestions = wrongQuestions;
+    currentQuestionChoices = wrongChoices;
+    instantAccuracyExcluded = true;
+
+    // 演習開始
+    displayInstantQuestions();
+  });
+
+// ===================================
+// ㉑ CSVインポート
+// ===================================
+
+const importButton = document.getElementById("import-csv-button");
+
+importButton.addEventListener("click", async () => {
+  const status = document.getElementById("import-status");
+  const inputGroups = [
+    {
+      file: document.getElementById("material-file-1").files[0],
+      title: document.getElementById("material-title-1").value.trim(),
+      subject: document.getElementById("material-subject-1").value.trim()
+    },
+    {
+      file: document.getElementById("material-file-2").files[0],
+      title: document.getElementById("material-title-2").value.trim(),
+      subject: document.getElementById("material-subject-2").value.trim()
+    }
+  ].filter(item => item.file);
+
+  if (inputGroups.length === 0) {
+    status.textContent = "CSVファイルを少なくとも1つ選択してください。";
+    return;
+  }
+  if (inputGroups.some(item => !item.title || !item.subject)) {
+    status.textContent = "CSVを選択した教材のタイトルと教科を入力してください。";
+    return;
+  }
+
+  importButton.disabled = true;
+  status.textContent = "データを確認しています...";
+
+  try {
+    const newDatabase = [];
+    const newMaterials = [];
+
+    for (const item of inputGroups) {
+      const materialInfo = {
+        id: createMaterialId(item.title),
+        title: item.title,
+        subject: item.subject,
+        category: item.title,
+        classificationName: "UNIT"
+      };
+      newDatabase.push(...await loadCSVFile(item.file, materialInfo));
+      newMaterials.push(materialInfo);
+    }
+
+    const usedIds = new Set();
+    for (const item of newDatabase) {
+      if (usedIds.has(item.id)) {
+        throw new Error(`ID「${item.id}」が重複しています。`);
+      }
+      usedIds.add(item.id);
+    }
+    if (newDatabase.length === 0) {
+      throw new Error("有効なデータがありません。");
+    }
+
+    status.textContent = "データを保存しています...";
+    for (const material of newMaterials) {
+      await saveRecord("materials", material);
+    }
+    for (const item of newDatabase) {
+      await saveRecord("questions", item);
+    }
+
+    const updatedQuestions = new Map(studyDatabase.map(item => [item.id, item]));
+    newDatabase.forEach(item => updatedQuestions.set(item.id, item));
+    studyDatabase = [...updatedQuestions.values()];
+
+    const updatedMaterials = new Map(studyMaterials.map(item => [item.id, item]));
+    newMaterials.forEach(item => updatedMaterials.set(item.id, item));
+    studyMaterials = [...updatedMaterials.values()];
+
+    initializeInstantSettings();
+    synonymCandidates = generateSynonymCandidates();
+    showView("home-view");
+    status.textContent = "教材データを取り込みました。";
+  } catch (error) {
+    console.error(error);
+    status.textContent = `取り込みに失敗しました。\n${error.message}`;
+  } finally {
+    importButton.disabled = false;
+  }
+});
+
+// ===================================
+// 復習メニュー：教科・単元別に一覧表示
+// ===================================
+
+function getReviewMenuLocation(item) {
+  if (item.type === "math") {
+    const parts = String(item.unit || "").split("｜");
+    const unit = parts[0] || "数学";
+    const course = ["場合の数と確率", "図形の性質", "数学と人間の活動"]
+      .some(name => unit.startsWith(name)) ? "数学A" : "数学Ⅰ";
+    return { subject: "数学", group: course, unit, detail: parts.slice(1).join("｜") };
+  }
+  const material = item.material || item.category || "";
+  return {
+    subject: material.includes("ユメタン")
+      ? "英語"
+      : (item.subject || (item.type === "vocabulary" ? "英語" : "その他")),
+    group: item.category || item.material || "教材未分類",
+    unit: item.unit ? "UNIT " + item.unit : "単元未分類",
+    detail: ""
+  };
+}
+
+async function renderReviewMenu() {
+  const list = document.getElementById("review-list");
+  const count = document.getElementById("review-count");
+  if (!list || !count) return;
+  list.replaceChildren();
+  count.textContent = "復習問題を読み込み中...";
+  try {
+    await dbReady;
+    const items = await getAllRecords("reviewItems");
+    items.sort((a, b) => String(b.updatedAt || b.savedAt || "").localeCompare(String(a.updatedAt || a.savedAt || "")));
+    count.textContent = items.length + "問の復習問題";
+    if (items.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-card";
+      const heading = document.createElement("h2");
+      heading.textContent = "復習問題はまだありません";
+      const description = document.createElement("p");
+      description.textContent = "演習で間違えた問題や、結果画面で保存した問題がここに追加されます。";
+      empty.append(heading, description);
+      list.appendChild(empty);
+      return;
+    }
+    const subjects = new Map();
+    items.forEach(item => {
+      const location = getReviewMenuLocation(item);
+      if (!subjects.has(location.subject)) subjects.set(location.subject, new Map());
+      const groups = subjects.get(location.subject);
+      if (!groups.has(location.group)) groups.set(location.group, new Map());
+      const units = groups.get(location.group);
+      if (!units.has(location.unit)) units.set(location.unit, []);
+      units.get(location.unit).push({ item, location });
+    });
+    subjects.forEach((groups, subjectName) => {
+      const subjectSection = document.createElement("section");
+      subjectSection.className = "review-subject-group";
+      const subjectHeading = document.createElement("h2");
+      subjectHeading.textContent = subjectName;
+      subjectSection.appendChild(subjectHeading);
+      groups.forEach((units, groupName) => {
+        const groupSection = document.createElement("section");
+        groupSection.className = "review-unit-group";
+        const groupHeading = document.createElement("h3");
+        groupHeading.textContent = groupName;
+        groupSection.appendChild(groupHeading);
+        units.forEach((entries, unitName) => {
+          const unitSection = document.createElement("div");
+          unitSection.className = "review-topic-group";
+          const unitHeading = document.createElement("h4");
+          unitHeading.textContent = unitName;
+          unitSection.appendChild(unitHeading);
+          entries.forEach(({ item, location }) => {
+            const card = document.createElement("article");
+            card.className = "review-question-card";
+            const prompt = document.createElement("p");
+            prompt.className = "review-question-prompt";
+            prompt.textContent = item.type === "math" ? item.prompt : (item.prompt || item.word || "問題");
+            const answer = document.createElement("p");
+            answer.className = "review-question-answer";
+            answer.textContent = "解答：" + (item.answer || item.meaning || "未登録");
+            card.append(prompt, answer);
+            if (location.detail) {
+              const detail = document.createElement("p");
+              detail.className = "review-question-detail";
+              detail.textContent = location.detail;
+              card.appendChild(detail);
+            }
+            const actions = document.createElement("div");
+            actions.className = "review-question-actions";
+            const redo = document.createElement("button");
+            redo.type = "button";
+            redo.className = "primary-button";
+            redo.textContent = "解き直す";
+            redo.addEventListener("click", async () => {
+              exerciseReturnView = "review-view";
+              if (item.type === "math") startSavedMathReview(item);
+              else if (item.type === "vocabulary") await startSavedVocabularyReview(item);
+              else alert("この問題形式の解き直しにはまだ対応していません。");
+            });
+            actions.appendChild(redo);
+            if (item.type === "math") {
+              const similar = document.createElement("button");
+              similar.type = "button";
+              similar.className = "secondary-button";
+              similar.textContent = "類題を解く";
+              similar.addEventListener("click", () => {
+                exerciseReturnView = "review-view";
+                startSimilarMathReview(item);
+              });
+              actions.appendChild(similar);
+            }
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "review-remove-button";
+            remove.textContent = "リストから削除";
+            remove.addEventListener("click", async () => {
+              if (!confirm("この問題を復習リストから削除しますか？")) return;
+              await removeReviewItem(item.id);
+              renderReviewMenu();
+            });
+            actions.appendChild(remove);
+            card.appendChild(actions);
+            unitSection.appendChild(card);
+          });
+          groupSection.appendChild(unitSection);
+        });
+        subjectSection.appendChild(groupSection);
+      });
+      list.appendChild(subjectSection);
+    });
+  } catch (error) {
+    console.error("復習リストを読み込めませんでした。", error);
+    count.textContent = "復習問題を読み込めませんでした。";
+    const message = document.createElement("p");
+    message.textContent = "データベースを確認して、もう一度お試しください。";
+    list.appendChild(message);
+  }
+}
+
+// 教科・教材・単元を指定した復習グループの情報を取得
 function getReviewGroupInfo(item) {
   if (item.type === "math") {
     const unitParts = String(item.unit || "").split("｜");
@@ -264,6 +2598,37 @@ async function initializeProblemPage() {
   const searchParams = new URLSearchParams(window.location.search);
   const reviewId = searchParams.get("review");
   const reviewUnit = searchParams.get("reviewUnit");
+  const reviewGroup = searchParams.get("reviewGroup");
+
+  if (reviewGroup) {
+    try {
+      const selectedGroup = JSON.parse(reviewGroup);
+      const reviewItems = await getAllRecords("reviewItems");
+      const matchingItems = reviewItems.filter(item => {
+        const info = getReviewGroupInfo(item);
+        return info.type === selectedGroup.type &&
+          info.subject === selectedGroup.subject &&
+          info.group === selectedGroup.group &&
+          info.unit === selectedGroup.unit;
+      });
+
+      if (selectedGroup.type === "math") {
+        startSavedMathUnitReview(matchingItems, selectedGroup.unit);
+      } else if (selectedGroup.type === "vocabulary") {
+        const label = [selectedGroup.subject, selectedGroup.group,
+          selectedGroup.unit ? "UNIT " + selectedGroup.unit : "単元未分類"]
+          .join("｜");
+        await startSavedVocabularyUnitReview(matchingItems, label);
+      } else {
+        alert("この形式のまとめて復習にはまだ対応していません。");
+      }
+      return;
+    } catch (error) {
+      console.error("教科別の復習問題を読み込めませんでした。", error);
+      alert("教科別の復習問題を読み込めませんでした。");
+      return;
+    }
+  }
 
   if (reviewUnit) {
     try {
