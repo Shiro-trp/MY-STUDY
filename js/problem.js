@@ -1130,6 +1130,7 @@ let instantQuestionResults = [];
 let instantSessionStartedAt = null;
 let instantSessionSaved = false;
 let instantAccuracyExcluded = false;
+let instantSpacedReviewMode = false;
 
 // 演習の開始元と現在の画面を記録し、終了後の戻り先を統一する。
 let exerciseReturnView = "instant-settings-view";
@@ -1954,10 +1955,11 @@ instantQuestionResults.push({
       answer: isJapaneseToEnglish ? question.word : question.meaning,
       word: question.word,
       meaning: question.meaning
-    }, isTimeout ? "timeout" : isCorrect ? "correct" : "incorrect", "practice");
+    }, isTimeout ? "timeout" : isCorrect ? "correct" : "incorrect", instantSpacedReviewMode ? "spaced-review" : "practice");
   } catch (error) {
     console.error("単語の反復学習データを保存できませんでした。", error);
   }
+  instantSpacedReviewMode = false;
 
   // 不正解・時間切れの問題を復習リストへ自動保存
   if (!isCorrect) {
@@ -2443,6 +2445,7 @@ async function renderReviewMenu() {
   count.textContent = "復習問題を読み込み中...";
   try {
     await dbReady;
+    await renderDailySpacedReview();
     const items = await getAllRecords("reviewItems");
     items.sort((a, b) => String(b.updatedAt || b.savedAt || "").localeCompare(String(a.updatedAt || a.savedAt || "")));
     count.textContent = items.length + "問の復習問題";
