@@ -1282,6 +1282,31 @@ async function submitMathAnswers(event) {
     }
   });
 
+  // すべての数学問題について、最終接触日と復習状況を記録する。
+  try {
+    await Promise.all(mathCurrentQuestions.map(question => {
+      const reviewId = createStableMathReviewId(question);
+      return recordSpacedReviewAttempt({
+        id: reviewId,
+        subject: "数学",
+        material: "数学",
+        materialId: "builtin-math",
+        unit: question.unit || "",
+        prompt: question.prompt,
+        answer: question.answers?.[0] || "",
+        questionData: {
+          prompt: question.prompt,
+          answers: question.answers,
+          explanation: question.explanation,
+          unit: question.unit,
+          difficulty: question.difficulty
+        }
+      }, question.result, "practice");
+    }));
+  } catch (error) {
+    console.error("数学の反復学習データを保存できませんでした。", error);
+  }
+
   // 不正解・未回答の問題を復習リストへ自動保存
   try {
     await Promise.all(
