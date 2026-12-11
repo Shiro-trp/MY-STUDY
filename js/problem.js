@@ -291,7 +291,7 @@ async function migrateMaterialMetadata(questions) {
     }
   }
 
-  studyMaterials = [...materialsByTitle.values()];
+  studyMaterials = [...materialsByTitle.values()].filter(material => !material.deleted);
 }
 
 async function loadCSVFile(file, materialInfo) {
@@ -442,7 +442,14 @@ let synonymStatus = {};
 function generateSynonymCandidates() {
   const candidates = new Map();
 
+  const activeMaterialIds = new Set(
+    studyMaterials.map(material => material.id)
+  );
+
   for (const item of studyDatabase) {
+    // 削除済み教材は新しい類義語候補に含めない
+    if (item.materialId && !activeMaterialIds.has(item.materialId)) continue;
+
     const meaning = item.meaning?.trim();
 
     if (!meaning) continue;
@@ -2234,20 +2241,67 @@ function renderMaterialList() {
   const list = document.getElementById("material-list");
   if (!list) return;
   list.replaceChildren();
+
   if (!studyMaterials.length) {
     const empty = document.createElement("p");
     empty.textContent = "登録済みの教材はありません。";
     list.appendChild(empty);
     return;
   }
+
   studyMaterials.forEach(material => {
     const row = document.createElement("div");
     row.className = "material-list-item";
+
+    const information = document.createElement("div");
+    information.className = "material-list-information";
+
     const title = document.createElement("strong");
     title.textContent = material.title || "名称未設定";
+
     const subject = document.createElement("span");
     subject.textContent = material.subject || "";
-    row.append(title, subject);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "material-delete-button";
+    deleteButton.textContent = "削除";
+
+    deleteButton.addEventListener("click", async () => {
+      const confirmed = window.confirm(
+        "「" + (material.title || "名称未設定") + "」を教材一覧から削除しますか？\n\n" +
+        "通常の演習対象からは外れますが、問題データ・学習履歴・学習記録は保持されます。"
+      );
+      if (!confirmed) return;
+
+      deleteButton.disabled = true;
+      try {
+        // 教材情報に削除フラグを付け、問題・学習履歴は保持する
+        await saveRecord("materials", {
+          ...material,
+          deleted: true
+        });
+
+        studyMaterials = studyMaterials.filter(
+          item => item.id !== material.id
+        );
+        initializeInstantSettings();
+        synonymCandidates = generateSynonymCandidates();
+        renderMaterialList();
+
+        const status = document.getElementById("import-status");
+        if (status) {
+          status.textContent = "教材を削除しました。学習履歴は保持されています。";
+        }
+      } catch (error) {
+        console.error("教材の削除に失敗しました。", error);
+        deleteButton.disabled = false;
+        window.alert("教材を削除できませんでした。もう一度お試しください。");
+      }
+    });
+
+    information.append(title, subject);
+    row.append(information, deleteButton);
     list.appendChild(row);
   });
 }
