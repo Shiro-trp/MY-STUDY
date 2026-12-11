@@ -5,7 +5,7 @@
 // ===================================
 
 const DB_NAME = "myStudyDB";
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 let db = null;
 
@@ -58,6 +58,20 @@ function openDatabase() {
       if (!database.objectStoreNames.contains("reviewItems")) {
         database.createObjectStore("reviewItems", {
           keyPath: "id"
+        });
+      }
+
+      // 問題ごとの反復学習スケジュール
+      if (!database.objectStoreNames.contains("reviewSchedules")) {
+        database.createObjectStore("reviewSchedules", {
+          keyPath: "id"
+        });
+      }
+
+      // 日付ごとに固定する今日の復習セット
+      if (!database.objectStoreNames.contains("dailyReviewSets")) {
+        database.createObjectStore("dailyReviewSets", {
+          keyPath: "date"
         });
       }
     };
@@ -178,7 +192,9 @@ async function createDatabaseBackup() {
   "sessions",
   "synonyms",
   "materials",
-  "reviewItems"
+  "reviewItems",
+  "reviewSchedules",
+  "dailyReviewSets"
 ];
 
   const transaction = db.transaction(storeNames, "readonly");
@@ -229,14 +245,18 @@ async function createDatabaseBackup() {
   sessions,
   synonyms,
   materials,
-  reviewItems
+  reviewItems,
+  reviewSchedules,
+  dailyReviewSets
 ] = await Promise.all([
   getAll("questions"),
   getAll("history"),
   getSessionEntries(),
   getAll("synonyms"),
   getAll("materials"),
-  getAll("reviewItems")
+  getAll("reviewItems"),
+  getAll("reviewSchedules"),
+  getAll("dailyReviewSets")
 ]);
 
   return {
@@ -250,7 +270,9 @@ async function createDatabaseBackup() {
   sessions,
   synonyms,
   materials,
-  reviewItems
+  reviewItems,
+  reviewSchedules,
+  dailyReviewSets
     }
   };
 }
@@ -280,7 +302,7 @@ async function restoreDatabaseBackup(backup) {
 
   // 各データが配列か確認
   for (const storeName of storeNames) {
-  if (storeName === "materials" || storeName === "reviewItems") {
+  if (["materials", "reviewItems", "reviewSchedules", "dailyReviewSets"].includes(storeName)) {
     backup.data[storeName] ??= [];
   }
 
@@ -357,6 +379,16 @@ async function restoreDatabaseBackup(backup) {
     // 復習リスト
     for (const record of backup.data.reviewItems) {
       transaction.objectStore("reviewItems").put(record);
+    }
+
+    // 反復学習スケジュール
+    for (const record of backup.data.reviewSchedules) {
+      transaction.objectStore("reviewSchedules").put(record);
+    }
+
+    // 日付ごとの復習セット
+    for (const record of backup.data.dailyReviewSets) {
+      transaction.objectStore("dailyReviewSets").put(record);
     }
 
   } catch (error) {
