@@ -15,8 +15,7 @@
   <div class="container">
 
     <header class="page-header">
-      <h1 class="problem-page-heading">問題集</h1>
-      <button class="menu-back-button" type="button" onclick="location.href='index.html'">戻る</button>
+      <button class="menu-back-button" type="button" onclick="location.href='index.html'">ホームに戻る</button>
     </header>
 
     <main>
@@ -25,13 +24,19 @@
       <section class="page-view" id="database-import-view" hidden>
 
         <div class="page-title">
-          <p class="eyebrow">INITIAL SETUP</p>
-          <h1>データの取り込み</h1>
-          <p>演習に使用する教材データを登録しよう。</p>
+          <p class="eyebrow">MATERIALS</p>
+          <h1 class="page-title-with-icon"><img src="./assets/icons/material.png" alt="">教材管理</h1>
+          <p>教材を追加して、問題集で使えるようにしよう。</p>
+        </div>
+
+        <div id="registered-materials" class="setting-card">
+          <h2>登録済み教材</h2>
+          <p>教材の追加は下のCSV取り込みから行えます。</p>
+          <div id="material-list"></div>
         </div>
 
         <div class="setting-card">
-          <h2>教材1</h2>
+          <h2>教材を追加</h2>
           <label for="material-title-1">教材タイトル</label>
           <input type="text" id="material-title-1" placeholder="教材名を入力">
           <label for="material-subject-1">教科</label>
@@ -75,7 +80,6 @@
       <section class="page-view" id="home-view">
         <div class="page-title">
           <p class="eyebrow">MY LEARNING</p>
-          <h1>問題集</h1>
           <p>今日の学習に取り組もう。</p>
         </div>
 
@@ -101,7 +105,6 @@
 
       <!-- 復習メニュー -->
       <section class="page-view" id="review-view" hidden>
-        <button class="back-button view-back" data-view="home-view">← 問題集に戻る</button>
         <div class="page-title">
           <p class="eyebrow">REVIEW</p>
           <h1 class="page-title-with-icon"><img src="./assets/icons/review.png" alt="">復習</h1>
@@ -112,9 +115,6 @@
       </section>
       <!-- ルーティン一覧 -->
       <section class="page-view" id="routine-view" hidden>
-        <button class="back-button view-back" data-view="home-view">
-          ← 問題集に戻る
-        </button>
 
         <div class="page-title">
           <p class="eyebrow">ROUTINE</p>
@@ -782,9 +782,6 @@
 <!-- 類義語辞書管理画面 -->
 <section class="page-view" id="synonym-view" hidden>
 
-  <button class="back-button view-back" data-view="home-view">
-    ← 問題集に戻る
-  </button>
 
   <div class="page-title">
     <p class="eyebrow">SYNONYM DICTIONARY</p>
