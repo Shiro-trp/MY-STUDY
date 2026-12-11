@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>MY STUDY maskable icon</title>
+  <rect width="512" height="512" fill="#203b63"/>
+  <!-- Pencil -->
+  <path d="M176 337 188 264 304 113 350 147 240 304Z" fill="#fff"/>
+  <path d="m304 113 29-29c8-8 20-8 29-1l9 7c10 8 12 21 4 31l-18 27Z" fill="#fff"/>
+  <!-- Check mark -->
+  <path d="M147 350c12 43 34 73 66 80 34 8 76-17 119-52 32-26 62-57 84-84"
+        fill="none" stroke="#ff9858" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
