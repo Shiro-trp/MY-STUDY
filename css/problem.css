@@ -1970,3 +1970,17 @@ input[type="radio"] {
   height: 24px;
   object-fit: contain;
 }
+
+
+.page-title-with-icon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page-title-with-icon img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  object-fit: contain;
+}
