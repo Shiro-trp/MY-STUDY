@@ -74,3 +74,201 @@ async function initializeReviewButton(button, item) {
     }
   };
 }
+
+
+// ===================================
+// 間隔反復学習：日付・優先度管理
+// ===================================
+
+const SPACED_REVIEW_INTERVALS = [1, 3, 7, 14, 30];
+const DAILY_REVIEW_LIMIT = 20;
+
+function getReviewLocalDate(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getReviewDayDifference(fromDate, toDate = getReviewLocalDate()) {
+  if (!fromDate) return 0;
+  const from = new Date(`${fromDate}T00:00:00`);
+  const to = new Date(`${toDate}T00:00:00`);
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return 0;
+  return Math.max(0, Math.floor((to - from) / 86400000));
+}
+
+function createStableMathReviewId(question) {
+  const source = [
+    question.unit || "",
+    question.prompt || "",
+    ...(question.answers || [])
+  ].join("|").normalize("NFKC").trim();
+  let hash = 2166136261;
+  for (let index = 0; index < source.length; index++) {
+    hash ^= source.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `math:${(hash >>> 0).toString(16)}`;
+}
+
+async function recordSpacedReviewAttempt(item, result, mode = "practice") {
+  await dbReady;
+  if (!item?.id) return null;
+
+  const today = getReviewLocalDate();
+  const existing = await getRecord("reviewSchedules", item.id);
+  const isIncorrect = result === "incorrect" || result === "timeout" || result === "unanswered";
+  const isCorrect = result === "correct";
+
+  const record = {
+    ...existing,
+    id: item.id,
+    subject: item.subject || existing?.subject || "その他",
+    material: item.material || existing?.material || "",
+    materialId: item.materialId || existing?.materialId || "",
+    unit: item.unit || existing?.unit || "",
+    prompt: item.prompt || existing?.prompt || item.word || "",
+    answer: item.answer || existing?.answer || item.meaning || "",
+    questionData: item.questionData || existing?.questionData || null,
+    firstTouchedDate: existing?.firstTouchedDate || today,
+    lastTouchedDate: today,
+    lastResult: result,
+    totalAttempts: (existing?.totalAttempts || 0) + 1,
+    incorrectCount: (existing?.incorrectCount || 0) + (isIncorrect ? 1 : 0),
+    correctCount: (existing?.correctCount || 0) + (isCorrect ? 1 : 0),
+    updatedAt: new Date().toISOString()
+  };
+
+  // 通常演習では段階を進めない。不正解時のみ翌日復習へ戻す。
+  if (!existing) {
+    record.stage = 0;
+    record.nextReviewDate = getReviewDateStringAfter(today, 1);
+    record.mastered = false;
+    record.lastStageChangeDate = null;
+  } else if (mode !== "spaced-review" && isIncorrect) {
+    record.stage = 0;
+    record.nextReviewDate = getReviewDateStringAfter(today, 1);
+    record.mastered = false;
+    record.lastStageChangeDate = today;
+  } else if (mode === "spaced-review" && existing.lastStageChangeDate !== today) {
+    if (isCorrect) {
+      const nextStage = Math.min((existing.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length);
+      record.stage = nextStage;
+      record.mastered = nextStage >= SPACED_REVIEW_INTERVALS.length;
+      record.nextReviewDate = record.mastered
+        ? null
+        : getReviewDateStringAfter(today, SPACED_REVIEW_INTERVALS[nextStage]);
+    } else if (isIncorrect) {
+      record.stage = 0;
+      record.mastered = false;
+      record.nextReviewDate = getReviewDateStringAfter(today, 1);
+    }
+    record.lastStageChangeDate = today;
+  }
+
+  await saveRecord("reviewSchedules", record);
+  return record;
+}
+
+function getReviewDateStringAfter(dateString, days) {
+  const date = new Date(`${dateString}T00:00:00`);
+  date.setDate(date.getDate() + days);
+  return getReviewLocalDate(date);
+}
+
+function getSpacedReviewPriority(record, today = getReviewLocalDate()) {
+  const daysSinceTouch = getReviewDayDifference(record.lastTouchedDate, today);
+  const daysOverdue = record.nextReviewDate
+    ? getReviewDayDifference(record.nextReviewDate, today)
+    : 0;
+  let score = 0;
+
+  if (record.incomplete) score += 10000;
+  if (record.nextReviewDate && record.nextReviewDate <= today) {
+    score += 500 + Math.min(daysOverdue, 60) * 5;
+  }
+  if (record.lastResult === "incorrect" || record.lastResult === "timeout") score += 180;
+  score += Math.min(record.incorrectCount || 0, 10) * 18;
+
+  // 最終接触からの日数で優先度を上げる。予定日より前倒しにはしない。
+  if (daysSinceTouch >= 30) score += 150;
+  else if (daysSinceTouch >= 14) score += 90;
+  else if (daysSinceTouch >= 7) score += 40;
+
+  return score;
+}
+
+async function generateDailySpacedReviewSet() {
+  await dbReady;
+  const today = getReviewLocalDate();
+  const savedSet = await getRecord("dailyReviewSets", today);
+  if (savedSet) return savedSet;
+
+  const schedules = await getAllRecords("reviewSchedules");
+  const previousSets = (await getAllRecords("dailyReviewSets"))
+    .filter(set => set.date < today);
+
+  const pending = [];
+  previousSets.forEach(set => {
+    (set.items || []).forEach(item => {
+      if (item.status !== "answered") {
+        const schedule = schedules.find(record => record.id === item.id);
+        if (schedule) pending.push({ ...schedule, incomplete: true });
+      }
+    });
+  });
+
+  const candidates = schedules.filter(record => {
+    const due = record.nextReviewDate && record.nextReviewDate <= today;
+    const staleMastered = record.mastered &&
+      getReviewDayDifference(record.lastTouchedDate, today) >= 7;
+    return due || staleMastered;
+  });
+
+  const unique = new Map();
+  [...pending, ...candidates].forEach(record => {
+    const current = unique.get(record.id);
+    if (!current || getSpacedReviewPriority(record, today) > getSpacedReviewPriority(current, today)) {
+      unique.set(record.id, record);
+    }
+  });
+
+  const sorted = [...unique.values()].sort((a, b) =>
+    getSpacedReviewPriority(b, today) - getSpacedReviewPriority(a, today)
+  );
+
+  // 科目ごとの偏りを抑えながら、優先度の高い問題を先に採用する。
+  const bySubject = new Map();
+  sorted.forEach(record => {
+    const subject = record.subject || "その他";
+    if (!bySubject.has(subject)) bySubject.set(subject, []);
+    bySubject.get(subject).push(record);
+  });
+
+  const selected = [];
+  const subjects = [...bySubject.keys()];
+  while (selected.length < DAILY_REVIEW_LIMIT) {
+    let added = false;
+    for (const subject of subjects) {
+      const list = bySubject.get(subject);
+      if (!list.length || selected.length >= DAILY_REVIEW_LIMIT) continue;
+      selected.push(list.shift());
+      added = true;
+    }
+    if (!added) break;
+  }
+
+  const set = {
+    date: today,
+    generatedAt: new Date().toISOString(),
+    limit: DAILY_REVIEW_LIMIT,
+    items: selected.map(record => ({
+      id: record.id,
+      subject: record.subject || "その他",
+      status: "pending"
+    }))
+  };
+  await saveRecord("dailyReviewSets", set);
+  return set;
+}
