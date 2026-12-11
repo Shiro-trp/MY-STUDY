@@ -1,0 +1,261 @@
+# MY STUDY ver.0.4.0 データ構造詳細設計（案）
+
+作成日：2026-12-11  
+対象ブランチ：develop/v0.4.0  
+状態：設計案。実装前に既存レコードとの互換性テストを行う。
+
+## 1. 現行データ構造の確認
+
+IndexedDB：
+- DB名：myStudyDB
+- 現行バージョン：4
+
+Object Store：
+| Store | Key | 現在の役割 |
+|---|---|---|
+| questions | id | CSV由来の問題データ |
+| history | id | 問題単位の正解数・解答回数・最終解答日時 |
+| sessions | autoIncrement | 演習セッションと問題ごとの結果 |
+| synonyms | id | 記述式の類義語判定 |
+| materials | id | 教材メタデータ |
+| reviewItems | id | 手動・自動の復習ブックマーク |
+
+### 現在の主なレコード形式
+
+教材（materials）：
+```js
+{
+  id: "material-...",
+  title: "教材タイトル",
+  subject: "英語",
+  category: "教材分類",
+  classificationName: "UNIT"
+}
+```
+
+問題（questions）：
+```js
+{
+  id: "A01001",
+  word: "example",
+  meaning: "例",
+  partOfSpeech: "名詞",
+  unit: "1",
+  material: "教材タイトル",
+  materialId: "material-...",
+  subject: "英語"
+}
+```
+
+問題単位の履歴（history）：
+```js
+{
+  id: "A01001",
+  attempts: 5,
+  correct: 4,
+  lastAnsweredAt: "ISO日時"
+}
+```
+
+学習セッション（sessions）：
+```js
+{
+  startedAt: "ISO日時",
+  endedAt: "ISO日時",
+  material: "教材タイトル",
+  materialId: "material-...",
+  subject: "英語",
+  category: "教材分類",
+  units: ["1", "2"],
+  answeringDurationSeconds: 300,
+  durationSeconds: 300,
+  status: "completed",
+  sessionType: "practice",
+  excludeFromAccuracy: false,
+  questionCount: 2,
+  correctCount: 1,
+  incorrectCount: 1,
+  timeoutCount: 0,
+  questions: [
+    {
+      id: "A01001",
+      unit: "1",
+      result: "correct",
+      answerDurationSeconds: 4
+    }
+  ]
+}
+```
+
+※上記はコードから確認できたフィールドを示す代表例。全レコードが必ず全フィールドを持つという意味ではない。
+
+## 2. 設計上の課題
+
+### 2.1 問題IDの一意性
+
+現行のquestionsとhistoryは問題ID単独をキーとしている。異なる教材で同じIDが使われると、問題データや履歴が衝突する可能性がある。
+
+今後は論理上の問題識別子を「教材ID＋問題ID」とする。
+
+例：
+- materialId = material-red
+- questionId = A01001
+- 論理キー = material-red::A01001
+
+ただし、現行ストアのkeyPathは変更しない。IndexedDBの既存ストアのkeyPathを安全に変更するには新ストアへの段階的移行が必要なため、既存データを保持したまま新しい複合キー対応ストアを追加する方式を採用候補とする。
+
+### 2.2 教材の削除と履歴の保持
+
+教材削除時に削除してよいのは教材メタデータと、その教材に属する問題データ。学習履歴・学習セッション・復習履歴は削除しない。
+
+教材削除後も分析画面で過去の学習記録を表示できるように、セッションには当時の教材名・教科・分類をスナップショットとして保持する。
+
+### 2.3 再登録時の履歴引き継ぎ
+
+同じ教材を再登録したときに履歴を引き継ぐため、教材IDは教材タイトルだけでなく、教材の安定した識別情報に基づいて扱う必要がある。
+
+初期段階では既存の教材ID生成規則を変更せず、タイトル一致・ID一致・問題ID一致を確認する。曖昧な一致を自動統合しない。将来的にはユーザーが教材を同一教材として再登録するか選択できる照合手順を用意する。
+
+### 2.4 現行historyの限界
+
+現行historyにはmaterialIdがなく、idだけで保存される。既存レコードを教材へ確実に割り当てられないケースがある。
+
+移行時は次の優先順位で紐付ける：
+1. 現行questionsに存在する問題IDが1教材だけに属する場合、その教材IDを付与する。
+2. 同じ問題IDが複数教材に存在する場合、推測で割り当てず「要確認」として旧historyを保持する。
+3. 対応する問題が見つからない場合も旧historyを削除しない。
+
+## 3. 目標データモデル
+
+### 3.1 教材（materials）
+
+教材の基本情報を保持する。
+- id
+- title
+- subject
+- category
+- classificationName
+- createdAt / updatedAt（追加候補）
+- status（active / archived 等、必要に応じて）
+
+削除時は原則として論理削除または教材メタデータ削除とし、学習履歴は維持する。教材を削除した事実を履歴分析で扱う必要がある場合は、教材のスナップショットまたはアーカイブ状態を保持する。
+
+### 3.2 問題（questions）
+
+問題本文・選択肢・解答に関する教材データを保持する。
+- materialId
+- questionId（CSV上のID）
+- 内容・解答データ
+- unit
+- subject
+- schemaVersion（将来の形式変更用、追加候補）
+
+複合識別子を導入する場合は新ストア（例：questionBankV2）を作成し、現行questionsを移行元として保持する。移行完了・検証前に旧ストアを削除しない。
+
+### 3.3 学習履歴（questionProgress）
+
+問題ごとの累積成績・復習用状態を保持する。
+- key：materialId::questionId
+- materialId
+- questionId
+- attempts
+- correct
+- lastAnsweredAt
+- lastResult
+- nextReviewAt（反復学習導入時）
+- intervalDays / repetitionLevel（アルゴリズム採用時）
+
+現行historyは互換性確保のため移行期間中保持する。既存コードが参照する履歴形式を一度に変更しない。
+
+### 3.4 学習セッション（sessions）
+
+セッション単位の集計と各問題の結果を保持する。
+- startedAt / endedAt
+- materialId
+- materialTitleSnapshot
+- subjectSnapshot
+- categorySnapshot
+- sessionType
+- answeringDurationSeconds
+- status
+- questions（各問題の識別子・結果・解答時間）
+
+既存フィールドは削除・改名しない。新フィールドを追加して段階的に利用する。
+
+### 3.5 復習データ
+
+現行reviewItemsはブックマークとして維持する。計画的反復学習の状態はブックマークと役割が異なるため、別ストア（例：reviewSchedule）に分ける。
+
+reviewSchedule候補フィールド：
+- key：materialId::questionId または単元キー
+- materialId
+- questionId（単元復習の場合はunitKey）
+- lastReviewedAt
+- nextReviewAt
+- intervalDays
+- repetitionLevel
+- lastResult
+- updatedAt
+
+ブックマーク削除で反復学習の進捗が消えない設計にする。
+
+### 3.6 類義語データ
+
+現行synonymsのレコード形式と用途を維持する。問題ID衝突の可能性があるため、将来は教材IDまたは問題の複合キーとの関係を確認する。
+
+## 4. IndexedDB移行方針
+
+- DB_VERSIONは実際に新ストア・インデックスを導入する段階でのみ増やす。
+- onupgradeneededでは既存ストアを削除・再作成しない。
+- 新ストアは存在確認後に追加する。
+- 大量データの変換が必要な場合は、スキーマ更新と通常データ移行を分け、移行状態を記録して再実行可能にする。
+- 移行前にバックアップを推奨し、移行完了・件数照合・代表レコード照合を行う。
+- 移行に失敗しても旧ストアが残るようにする。
+- 複数タブでDBを開いている場合のversionchange / blockedを適切に扱う。
+
+## 5. バックアップ設計
+
+現行バックアップ形式：
+- format：MY-STUDY-BACKUP
+- version：1
+- data：questions、history、sessions、synonyms、materials、reviewItems
+
+改善方針：
+- 新ストアを追加したらバックアップ対象にも含める。
+- バックアップ形式のversionを更新し、旧version 1も復元できるようにする。
+- 復元前に現在のDBを自動的に別バックアップとして書き出す、または復元前確認を強化する。
+- 復元データは全件検証してから単一readwrite transactionで置換する。
+- 自動バックアップは端末内の保持数・保存先・実行タイミングを設計する。ブラウザ/PWAのバックグラウンド実行には制約があるため、アプリ起動時・データ更新後など確実に実行できるタイミングを中心に検討する。
+- 端末内自動バックアップは端末故障への対策にはならない。手動JSON書き出しを残す。
+
+## 6. 実装前に必要なテスト
+
+1. DB v4から新バージョンへアップグレードして全ストアのデータが残る。
+2. 問題IDが異なる教材間で重複しても新方式では衝突しない。
+3. 既存historyを一意に紐付けできるものだけ移行し、曖昧な履歴は保持される。
+4. 教材削除後も過去の学習時間・正答率・セッションが分析に残る。
+5. 同じ教材を再登録したときに既存履歴を引き継げる。
+6. CSV再インポートで既存の正解数・学習履歴・セッションが失われない。
+7. 空の教材一覧でもホーム・問題集・復習・分析が正常表示される。
+8. バックアップversion 1を復元できる。
+9. 新形式バックアップの作成・復元ができる。
+10. 復元失敗時に既存データが中途半端に消えない。
+
+## 7. 実装順序
+
+1. 既存データの代表レコードと全保存箇所を確認する。
+2. 空状態でも動作する画面構成と教材メニューを先に設計する。
+3. 複合キー対応ストアと移行処理を追加する。
+4. CSVインポートを新データモデルに対応させる。
+5. 学習履歴・セッション保存と分析処理を順次対応させる。
+6. 復習スケジュールをブックマークから分離して追加する。
+7. バックアップversion管理と自動バックアップを追加する。
+
+## 8. 未確定事項
+
+次の点はコード全体・実データを確認してから決める：
+- 同じ教材を再登録したときの同一教材判定方法
+- 教材削除を論理削除にするか、メタデータのみ削除するか
+- questionProgress導入後の既存history互換期間
+- 自動バックアップの保存先と保持数
+- 復習スケジュールの初期間隔と調整ルール
