@@ -9,6 +9,8 @@ let mathCurrentQuestions = [];
 let mathStartedAt = null;
 let mathLastSettings = null;
 let mathReviewMode = false;
+let mathSpacedReviewMode = false;
+let mathSpacedReviewId = null;
 let mathReviewDescription = "";
 let mathActiveQuestionIndex = null;
 let mathActiveQuestionStartedAt = null;
@@ -1012,6 +1014,8 @@ function startMathExercise() {
 
   mathLastSettings = { selectedUnits, count, difficulties: orderedDifficulties, mode };
   mathReviewMode = false;
+  mathSpacedReviewMode = false;
+  mathSpacedReviewId = null;
   mathReviewDescription = "";
   mathCurrentQuestions = [];
 
@@ -1301,11 +1305,13 @@ async function submitMathAnswers(event) {
           unit: question.unit,
           difficulty: question.difficulty
         }
-      }, question.result, "practice");
+      }, question.result, mathSpacedReviewMode ? "spaced-review" : "practice");
     }));
   } catch (error) {
     console.error("数学の反復学習データを保存できませんでした。", error);
   }
+  mathSpacedReviewMode = false;
+  mathSpacedReviewId = null;
 
   // 不正解・未回答の問題を復習リストへ自動保存
   try {
