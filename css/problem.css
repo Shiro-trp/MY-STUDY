@@ -1926,3 +1926,28 @@ input[type="radio"] {
   flex-shrink: 0;
   margin: 0;
 }
+
+
+/* Problem menu icon: platform-independent SVG */
+.main-menu .menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--ms-color-primary-soft);
+  color: var(--ms-color-primary);
+}
+
+.main-menu .menu-icon svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
