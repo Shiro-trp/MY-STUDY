@@ -638,7 +638,9 @@ body {
   gap: 9px;
 }
 .analysis-page-title img {
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #ffffff;
   object-fit: contain;
 }
