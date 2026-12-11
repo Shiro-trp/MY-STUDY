@@ -2031,3 +2031,20 @@ input[type="radio"] {
   opacity: 0.55;
   cursor: wait;
 }
+
+
+/* ホームへ戻るボタン：学習分析画面と共通の右上配置 */
+.problem-page-header {
+  justify-content: flex-end;
+}
+.problem-page-header button {
+  flex-shrink: 0;
+  padding: 9px 15px;
+  border: none;
+  border-radius: 9px;
+  background: #e8edff;
+  color: #4263eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
