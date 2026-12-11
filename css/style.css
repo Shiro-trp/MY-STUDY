@@ -556,3 +556,77 @@ button:disabled {
 .setting-info-row strong {
   color: var(--ms-color-text);
 }
+
+
+/* ========================================
+   ホームメニュー：共通アイコン・カード
+======================================== */
+
+.menu-grid {
+  gap: 12px;
+}
+
+.menu-card {
+  min-height: 142px;
+  padding: 16px;
+  border: 1px solid var(--ms-color-border);
+  border-radius: var(--ms-radius-lg);
+  box-shadow: var(--ms-shadow-card);
+  transition:
+    transform var(--ms-transition-fast),
+    box-shadow var(--ms-transition-fast),
+    background var(--ms-transition-fast);
+}
+
+.menu-card:active:not(:disabled) {
+  transform: translateY(1px);
+  background: var(--ms-color-primary-soft);
+  box-shadow: none;
+}
+
+.menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--ms-color-primary-soft);
+  color: var(--ms-color-primary);
+}
+
+.menu-icon svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.menu-card strong {
+  margin-bottom: 5px;
+  font-size: 15px;
+}
+
+.menu-card small {
+  line-height: 1.5;
+}
+
+@media (max-width: 360px) {
+  .menu-grid {
+    gap: 9px;
+  }
+
+  .menu-card {
+    min-height: 136px;
+    padding: 12px;
+  }
+
+  .menu-card small {
+    font-size: 10px;
+  }
+}
