@@ -368,17 +368,7 @@ async function loadStudyDatabase() {
     // IndexedDBから問題データを読み込む
     const savedDatabase = await getAllRecords("questions");
 
-    // 保存済みデータがない場合
-    if (savedDatabase.length === 0) {
-      console.log("問題データがありません。");
-
-      // CSVインポート画面を表示
-      showView("database-import-view");
-
-      return;
-    }
-
-    // 保存済みデータを使用
+    // 教材未登録でも問題集メニューを利用できるようにする
     studyDatabase = savedDatabase;
 
     // 旧データを教材管理ストアへ移行
@@ -2237,6 +2227,28 @@ document.getElementById("retry-incorrect-button")
     displayInstantQuestions();
   });
 
+function renderMaterialList() {
+  const list = document.getElementById("material-list");
+  if (!list) return;
+  list.replaceChildren();
+  if (!studyMaterials.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "登録済みの教材はありません。";
+    list.appendChild(empty);
+    return;
+  }
+  studyMaterials.forEach(material => {
+    const row = document.createElement("div");
+    row.className = "material-list-item";
+    const title = document.createElement("strong");
+    title.textContent = material.title || "名称未設定";
+    const subject = document.createElement("span");
+    subject.textContent = material.subject || "";
+    row.append(title, subject);
+    list.appendChild(row);
+  });
+}
+
 // ===================================
 // ㉑ CSVインポート
 // ===================================
@@ -2315,7 +2327,8 @@ importButton.addEventListener("click", async () => {
 
     initializeInstantSettings();
     synonymCandidates = generateSynonymCandidates();
-    showView("home-view");
+    renderMaterialList();
+    showView("database-import-view");
     status.textContent = "教材データを取り込みました。";
   } catch (error) {
     console.error(error);
