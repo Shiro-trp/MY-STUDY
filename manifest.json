@@ -15,11 +15,6 @@
       "type": "image/png"
     },
     {
-      "src": "./assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
       "src": "./assets/icon-432.png",
       "sizes": "432x432",
       "type": "image/png",
