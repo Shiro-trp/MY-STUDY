@@ -18,6 +18,9 @@ function showView(viewId) {
   if (viewId === "review-view") {
     renderReviewMenu();
   }
+  if (viewId === "database-import-view") {
+    renderMaterialList();
+  }
 
   window.scrollTo({
     top: 0,
