@@ -1951,3 +1951,22 @@ input[type="radio"] {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+
+/* PNG menu and material icons */
+.main-menu .menu-icon img {
+  display: block;
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+.icon-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.icon-heading img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
