@@ -168,6 +168,20 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
   }
 
   await saveRecord("reviewSchedules", record);
+
+  // 今日の復習セット内で解いた問題は完了として記録する。
+  if (mode === "spaced-review") {
+    const dailySet = await getRecord("dailyReviewSets", today);
+    if (dailySet) {
+      dailySet.items = (dailySet.items || []).map(entry =>
+        entry.id === item.id
+          ? { ...entry, status: "answered", result }
+          : entry
+      );
+      await saveRecord("dailyReviewSets", dailySet);
+    }
+  }
+
   return record;
 }
 
