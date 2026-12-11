@@ -2681,6 +2681,13 @@ async function initializeProblemPage() {
   // 問題データ読み込み
   await loadStudyDatabase();
 
+  // 今日の反復学習セットを生成（生成済みなら同じセットを維持）。
+  try {
+    await generateDailySpacedReviewSet();
+  } catch (error) {
+    console.error("今日の復習セットを準備できませんでした。", error);
+  }
+
   // 分析画面から指定された復習問題を開く
   const searchParams = new URLSearchParams(window.location.search);
   const requestedView = searchParams.get("view");
