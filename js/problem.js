@@ -2669,7 +2669,13 @@ async function initializeProblemPage() {
   const requestedView = searchParams.get("view");
 
   // ホーム画面の各メニューから直接開く画面
-  const directViews = ["routine-view", "review-view", "synonym-view"];
+  const directViews = [
+    "database-import-view",
+    "instant-settings-view",
+    "routine-view",
+    "review-view",
+    "synonym-view"
+  ];
   if (directViews.includes(requestedView)) {
     showView(requestedView);
     return;
