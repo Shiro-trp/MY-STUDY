@@ -252,7 +252,7 @@ async function generateDailySpacedReviewSet() {
     getSpacedReviewPriority(b, today) - getSpacedReviewPriority(a, today)
   );
 
-  // 科目ごとの偏りを抑えながら、優先度の高い問題を先に採用する。
+  // 科目ごとの対象数に比例して配分し、特定科目への集中を抑える。
   const bySubject = new Map();
   sorted.forEach(record => {
     const subject = record.subject || "その他";
@@ -260,17 +260,30 @@ async function generateDailySpacedReviewSet() {
     bySubject.get(subject).push(record);
   });
 
+  const subjectTotals = new Map(
+    [...bySubject.entries()].map(([subject, list]) => [subject, list.length])
+  );
+  const subjectSelected = new Map([...bySubject.keys()].map(subject => [subject, 0]));
   const selected = [];
-  const subjects = [...bySubject.keys()];
+
   while (selected.length < DAILY_REVIEW_LIMIT) {
-    let added = false;
-    for (const subject of subjects) {
-      const list = bySubject.get(subject);
-      if (!list.length || selected.length >= DAILY_REVIEW_LIMIT) continue;
-      selected.push(list.shift());
-      added = true;
-    }
-    if (!added) break;
+    const availableSubjects = [...bySubject.keys()].filter(
+      subject => bySubject.get(subject).length > 0
+    );
+    if (!availableSubjects.length) break;
+
+    // 選択済み比率が最も低い科目を選び、対象数に応じた比率を保つ。
+    availableSubjects.sort((a, b) => {
+      const ratioA = subjectSelected.get(a) / subjectTotals.get(a);
+      const ratioB = subjectSelected.get(b) / subjectTotals.get(b);
+      if (ratioA !== ratioB) return ratioA - ratioB;
+      return getSpacedReviewPriority(bySubject.get(b)[0], today) -
+        getSpacedReviewPriority(bySubject.get(a)[0], today);
+    });
+
+    const subject = availableSubjects[0];
+    selected.push(bySubject.get(subject).shift());
+    subjectSelected.set(subject, subjectSelected.get(subject) + 1);
   }
 
   const set = {
