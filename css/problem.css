@@ -1989,3 +1989,45 @@ input[type="radio"] {
   background: #ffffff;
   object-fit: contain;
 }
+
+
+/* 教材管理リスト */
+.material-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e8edf5;
+}
+.material-list-item:last-child {
+  border-bottom: none;
+}
+.material-list-information {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.material-list-information strong {
+  overflow-wrap: anywhere;
+}
+.material-list-information span {
+  color: #718096;
+  font-size: 13px;
+}
+.material-delete-button {
+  flex: 0 0 auto;
+  padding: 8px 13px;
+  border: 1px solid #f0d4d4;
+  border-radius: 8px;
+  background: #fff7f7;
+  color: #c45d5d;
+  font-size: 13px;
+  cursor: pointer;
+}
+.material-delete-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
