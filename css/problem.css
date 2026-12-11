@@ -1926,3 +1926,61 @@ input[type="radio"] {
   flex-shrink: 0;
   margin: 0;
 }
+
+
+/* Problem menu icon: platform-independent SVG */
+.main-menu .menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--ms-color-primary-soft);
+  color: var(--ms-color-primary);
+}
+
+.main-menu .menu-icon svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+
+/* PNG menu and material icons */
+.main-menu .menu-icon img {
+  display: block;
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+.icon-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.icon-heading img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+
+.page-title-with-icon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page-title-with-icon img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  object-fit: contain;
+}

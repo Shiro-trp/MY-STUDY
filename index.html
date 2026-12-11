@@ -10,6 +10,7 @@
   <meta name="theme-color" content="#ffffff">
   <title>MY STUDY</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/design-system.css">
 </head>
 <body>
 
@@ -24,7 +25,7 @@
 
       <button class="settings-button" id="settings-button"
         aria-label="設定">
-        ⚙
+        <img src="./assets/icons/setting.png" alt="">
       </button>
     </header>
 
@@ -93,22 +94,30 @@
       <h2>メニュー</h2>
       <div class="menu-grid">
         <a href="./problem.html" class="menu-card" id="problem-button">
-          <span class="menu-icon">📚</span>
+          <span class="menu-icon"><img src="./assets/icons/problem.png" alt=""></span>
           <strong>問題集</strong>
-          <small>問題演習・復習</small>
+          <small>問題演習・テスト</small>
         </a>
-
+        <a href="./problem.html?view=routine-view" class="menu-card" id="routine-button">
+          <span class="menu-icon"><img src="./assets/icons/routine.png" alt=""></span>
+          <strong>ルーティン</strong>
+          <small>いつもの演習メニュー</small>
+        </a>
+        <a href="./problem.html?view=review-view" class="menu-card" id="review-button">
+          <span class="menu-icon"><img src="./assets/icons/review.png" alt=""></span>
+          <strong>復習</strong>
+          <small>間違えた問題・保存した問題</small>
+        </a>
+        <a href="./problem.html?view=synonym-view" class="menu-card" id="dictionary-button">
+          <span class="menu-icon"><img src="./assets/icons/dictionary.png" alt=""></span>
+          <strong>辞書</strong>
+          <small>類義語・別解の管理</small>
+        </a>
         <a href="./analysis.html" class="menu-card" id="analysis-button">
-          <span class="menu-icon">📊</span>
+          <span class="menu-icon"><img src="./assets/icons/analysis.png" alt=""></span>
           <strong>学習分析</strong>
           <small>弱点・学習履歴</small>
         </a>
-
-        <button class="menu-card future-card" disabled>
-          <span class="menu-icon">＋</span>
-          <strong>機能追加予定</strong>
-          <small>Coming soon</small>
-        </button>
       </div>
     </section>
     

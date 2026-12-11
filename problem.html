@@ -8,6 +8,7 @@
   <title>問題集 | MY STUDY</title>
   <link rel="stylesheet" href="css/problem.css">
   <link rel="stylesheet" href="css/math.css">
+  <link rel="stylesheet" href="css/design-system.css">
 </head>
 <body>
 
@@ -79,34 +80,12 @@
         </div>
 
         <div class="main-menu">
-          <button class="menu-card routine-card" data-view="routine-view">
-            <span class="menu-icon">📅</span>
-            <span class="menu-title">ルーティン</span>
-            <span class="menu-description">
-              いつもの演習メニューを作成・管理する
-            </span>
-            <span class="menu-arrow">→</span>
-          </button>
-
           <button class="menu-card instant-card" data-view="instant-view">
-            <span class="menu-icon">⚡</span>
-            <span class="menu-title">即興演習・テスト</span>
+            <span class="menu-icon"><img src="./assets/icons/problem.png" alt=""></span>
+            <span class="menu-title">問題集</span>
             <span class="menu-description">
-              教科や問題数を自由に設定して演習する
+              教科や問題数を設定して演習・テストに取り組む
             </span>
-            <span class="menu-arrow">→</span>
-          </button>
-          <button class="menu-card" data-view="review-view">
-            <span class="menu-icon">🔁</span>
-            <span class="menu-title">復習</span>
-            <span class="menu-description">間違えた問題の解き直し・数学の類題演習</span>
-            <span class="menu-arrow">→</span>
-          </button>
-
-          <button class="menu-card" data-view="synonym-view">
-            <span class="menu-icon">📖</span>
-            <span class="menu-title">類義語辞書</span>
-            <span class="menu-description">記述式問題で認める別解を管理する</span>
             <span class="menu-arrow">→</span>
           </button>
         </div>
@@ -125,7 +104,7 @@
         <button class="back-button view-back" data-view="home-view">← 問題集に戻る</button>
         <div class="page-title">
           <p class="eyebrow">REVIEW</p>
-          <h1>復習</h1>
+          <h1 class="page-title-with-icon"><img src="./assets/icons/review.png" alt="">復習</h1>
           <p>間違えた問題を解き直そう。数学は同じ単元・難易度の類題にも挑戦できます。</p>
           <p id="review-count" class="review-count">復習問題を読み込み中...</p>
         </div>
@@ -139,7 +118,7 @@
 
         <div class="page-title">
           <p class="eyebrow">ROUTINE</p>
-          <h1>ルーティン</h1>
+          <h1 class="page-title-with-icon"><img src="./assets/icons/routine.png" alt="">ルーティン</h1>
           <p>繰り返し取り組む演習メニューを管理しよう。</p>
         </div>
 
@@ -162,7 +141,7 @@
 
         <div class="page-title">
           <p class="eyebrow">CREATE ROUTINE</p>
-          <h1>ルーティン作成</h1>
+          <h1 class="page-title-with-icon"><img src="./assets/icons/routine.png" alt="">ルーティン作成</h1>
           <p>自分に合った演習メニューを設定しよう。</p>
         </div>
 
@@ -320,7 +299,7 @@
 
         <!-- 教材選択 -->
         <div class="setting-card">
-          <h2>教材</h2>
+          <h2 class="icon-heading"><img src="./assets/icons/material.png" alt="">教材</h2>
           <p class="setting-description">
             使用する教材を選択しよう。
           </p>
@@ -809,7 +788,7 @@
 
   <div class="page-title">
     <p class="eyebrow">SYNONYM DICTIONARY</p>
-    <h1>類義語辞書</h1>
+    <h1 class="page-title-with-icon"><img src="./assets/icons/dictionary.png" alt="">類義語辞書</h1>
     <p>記述式問題で認める別解を管理しよう。</p>
   </div>
 

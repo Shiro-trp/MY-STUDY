@@ -1,0 +1,116 @@
+/* ========================================
+   MY STUDY Design System
+   ver.0.4.0 / Modern & Simple
+======================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --ms-color-primary: #243b64;
+  --ms-color-primary-hover: #1b2f52;
+  --ms-color-primary-soft: #eaf0f8;
+
+  /* Text */
+  --ms-color-text: #243044;
+  --ms-color-text-muted: #718096;
+  --ms-color-text-subtle: #94a3b8;
+
+  /* Surfaces */
+  --ms-color-background: #f5f7fb;
+  --ms-color-surface: #ffffff;
+  --ms-color-surface-muted: #f8fafc;
+
+  /* Borders and states */
+  --ms-color-border: #e2e8f0;
+  --ms-color-border-strong: #cbd5e1;
+  --ms-color-success: #25845b;
+  --ms-color-warning: #b7791f;
+  --ms-color-danger: #c2413b;
+
+  /* Shape */
+  --ms-radius-sm: 8px;
+  --ms-radius-md: 12px;
+  --ms-radius-lg: 16px;
+  --ms-radius-xl: 20px;
+  --ms-radius-pill: 999px;
+
+  /* Spacing */
+  --ms-space-1: 4px;
+  --ms-space-2: 8px;
+  --ms-space-3: 12px;
+  --ms-space-4: 16px;
+  --ms-space-5: 20px;
+  --ms-space-6: 24px;
+  --ms-space-8: 32px;
+
+  /* Elevation */
+  --ms-shadow-card: 0 2px 10px rgba(28, 45, 72, 0.045);
+  --ms-shadow-raised: 0 5px 18px rgba(28, 45, 72, 0.08);
+
+  /* Layout */
+  --ms-content-width: 640px;
+  --ms-page-gutter: 20px;
+  --ms-control-height: 46px;
+
+  /* Motion */
+  --ms-transition-fast: 140ms ease;
+  --ms-transition-normal: 220ms ease;
+}
+
+/* Shared accessibility baseline */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid rgba(36, 59, 100, 0.35);
+  outline-offset: 3px;
+}
+
+/* Shared utility classes for gradual screen migration */
+.ms-card {
+  border: 1px solid var(--ms-color-border);
+  border-radius: var(--ms-radius-lg);
+  background: var(--ms-color-surface);
+  box-shadow: var(--ms-shadow-card);
+}
+
+.ms-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ms-control-height);
+  padding: 0 var(--ms-space-4);
+  border: 0;
+  border-radius: var(--ms-radius-md);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--ms-transition-fast),
+    color var(--ms-transition-fast),
+    transform var(--ms-transition-fast);
+}
+
+.ms-button-primary {
+  background: var(--ms-color-primary);
+  color: #ffffff;
+}
+
+.ms-button-primary:active {
+  background: var(--ms-color-primary-hover);
+  transform: translateY(1px);
+}
+
+.ms-button-secondary {
+  border: 1px solid var(--ms-color-border);
+  background: var(--ms-color-surface);
+  color: var(--ms-color-primary);
+}
+
+.ms-muted {
+  color: var(--ms-color-text-muted);
+}
+
+@media (max-width: 420px) {
+  :root {
+    --ms-page-gutter: 16px;
+  }
+}

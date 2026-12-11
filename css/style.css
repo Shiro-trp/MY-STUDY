@@ -9,8 +9,8 @@
 
 body {
   margin: 0;
-  background: #f5f7fb;
-  color: #263247;
+  background: var(--ms-color-background);
+  color: var(--ms-color-text);
   font-family: sans-serif;
 }
 
@@ -42,12 +42,12 @@ button {
   margin: 0 0 6px;
   font-size: 28px;
   letter-spacing: 1px;
-  color: #4263eb;
+  color: var(--ms-color-primary);
 }
 
 .header p {
   margin: 0;
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 13px;
 }
 
@@ -57,7 +57,7 @@ button {
   border: none;
   border-radius: 12px;
   background: white;
-  color: #4263eb;
+  color: var(--ms-color-primary);
   font-size: 23px;
 }
 
@@ -100,7 +100,7 @@ section h2 {
   height: 16px;
   line-height: 16px;
   margin: 0 0 6px;
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 13px;
 }
 
@@ -149,7 +149,7 @@ section h2 {
   padding: 6px 12px;
   border: none;
   background: transparent;
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 11px;
   white-space: nowrap;
   transition: color 0.2s;
@@ -160,7 +160,7 @@ section h2 {
 }
 
 .switch-group button.active {
-  color: #4263eb;
+  color: var(--ms-color-primary);
 }
 
 .switch-slider {
@@ -223,7 +223,7 @@ section h2 {
   width: 100%;
   max-width: 30px;
   min-height: 3px;
-  background: #4263eb;
+  background: var(--ms-color-primary);
   border-radius: 5px 5px 0 0;
 }
 
@@ -268,7 +268,7 @@ section h2 {
 }
 
 .line-labels span {
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 11px;
   text-align: center;
 }
@@ -289,7 +289,7 @@ section h2 {
   overflow: hidden;
   background: #f0f3fa;
   border-radius: 9px;
-  color: #4263eb;
+  color: var(--ms-color-primary);
   font-size: 13px;
   font-weight: bold;
   text-align: center;
@@ -317,7 +317,7 @@ section h2 {
 
 .stat-card p {
   margin: 0 0 10px;
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 12px;
 }
 
@@ -346,7 +346,7 @@ section h2 {
   border: none;
   border-radius: 14px;
   background: white;
-  color: #263247;
+  color: var(--ms-color-text);
   text-align: left;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -369,14 +369,14 @@ section h2 {
 }
 
 .menu-card small {
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 11px;
 }
 
 .future-card {
   border: 1px dashed #cbd5e0;
   background: transparent;
-  color: #718096;
+  color: var(--ms-color-text-muted);
   cursor: default;
 }
 
@@ -406,7 +406,7 @@ button:disabled {
 
 .settings-heading p {
   margin: 5px 0 0;
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 12px;
 }
 
@@ -426,7 +426,7 @@ button:disabled {
 
 .setting-card p {
   margin: 0 0 16px;
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -445,14 +445,14 @@ button:disabled {
 }
 
 .primary-button {
-  background: #4263eb;
+  background: var(--ms-color-primary);
   color: white;
 }
 
 .secondary-button {
   margin-top: 12px;
   background: white;
-  color: #4263eb;
+  color: var(--ms-color-primary);
 }
 
 .primary-button:active,
@@ -464,7 +464,7 @@ button:disabled {
 
 #backup-status {
   margin: 12px 0 0;
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 12px;
   text-align: center;
 }
@@ -485,7 +485,7 @@ button:disabled {
 
 .settings-page-header p {
   margin: 0;
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 13px;
 }
 
@@ -496,7 +496,7 @@ button:disabled {
 .settings-group-title {
   margin: 0 0 12px;
   font-size: 15px;
-  color: #718096;
+  color: var(--ms-color-text-muted);
 }
 
 .setting-card {
@@ -520,7 +520,7 @@ button:disabled {
   width: 42px;
   height: 42px;
   flex-shrink: 0;
-  background: #eef1ff;
+  background: var(--ms-color-primary-soft);
   border-radius: 12px;
   font-size: 20px;
 }
@@ -532,7 +532,7 @@ button:disabled {
 
 .setting-item-header p {
   margin: 0;
-  color: #718096;
+  color: var(--ms-color-text-muted);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -550,9 +550,98 @@ button:disabled {
 }
 
 .setting-info-row span {
-  color: #718096;
+  color: var(--ms-color-text-muted);
 }
 
 .setting-info-row strong {
-  color: #263247;
+  color: var(--ms-color-text);
+}
+
+
+/* ========================================
+   ホームメニュー：共通アイコン・カード
+======================================== */
+
+.menu-grid {
+  gap: 12px;
+}
+
+.menu-card {
+  min-height: 142px;
+  padding: 16px;
+  border: 1px solid var(--ms-color-border);
+  border-radius: var(--ms-radius-lg);
+  box-shadow: var(--ms-shadow-card);
+  transition:
+    transform var(--ms-transition-fast),
+    box-shadow var(--ms-transition-fast),
+    background var(--ms-transition-fast);
+}
+
+.menu-card:active:not(:disabled) {
+  transform: translateY(1px);
+  background: var(--ms-color-primary-soft);
+  box-shadow: none;
+}
+
+.menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--ms-color-primary-soft);
+  color: var(--ms-color-primary);
+}
+
+.menu-icon img {
+  display: block;
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+
+.settings-button img {
+  display: block;
+  width: 25px;
+  height: 25px;
+  margin: auto;
+  object-fit: contain;
+}
+
+.menu-icon svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.menu-card strong {
+  margin-bottom: 5px;
+  font-size: 15px;
+}
+
+.menu-card small {
+  line-height: 1.5;
+}
+
+@media (max-width: 360px) {
+  .menu-grid {
+    gap: 9px;
+  }
+
+  .menu-card {
+    min-height: 136px;
+    padding: 12px;
+  }
+
+  .menu-card small {
+    font-size: 10px;
+  }
 }

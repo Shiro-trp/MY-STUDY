@@ -2596,6 +2596,15 @@ async function initializeProblemPage() {
 
   // 分析画面から指定された復習問題を開く
   const searchParams = new URLSearchParams(window.location.search);
+  const requestedView = searchParams.get("view");
+
+  // ホーム画面の各メニューから直接開く画面
+  const directViews = ["routine-view", "review-view", "synonym-view"];
+  if (directViews.includes(requestedView)) {
+    showView(requestedView);
+    return;
+  }
+
   const reviewId = searchParams.get("review");
   const reviewUnit = searchParams.get("reviewUnit");
   const reviewGroup = searchParams.get("reviewGroup");
