@@ -596,6 +596,21 @@ button:disabled {
   color: var(--ms-color-primary);
 }
 
+.menu-icon img {
+  display: block;
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+
+.settings-button img {
+  display: block;
+  width: 25px;
+  height: 25px;
+  margin: auto;
+  object-fit: contain;
+}
+
 .menu-icon svg {
   display: block;
   width: 23px;
