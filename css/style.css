@@ -223,7 +223,7 @@ section h2 {
   width: 100%;
   max-width: 30px;
   min-height: 3px;
-  background: var(--ms-color-primary);
+  background: #4263eb;
   border-radius: 5px 5px 0 0;
 }
 
