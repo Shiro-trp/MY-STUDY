@@ -1933,11 +1933,12 @@ input[type="radio"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 52px;
+  height: 52px;
   margin-bottom: 10px;
-  border-radius: 12px;
-  background: var(--ms-color-primary-soft);
+  border: 1px solid #edf0f5;
+  border-radius: 14px;
+  background: #ffffff;
   color: var(--ms-color-primary);
 }
 
@@ -1956,8 +1957,8 @@ input[type="radio"] {
 /* PNG menu and material icons */
 .main-menu .menu-icon img {
   display: block;
-  width: 25px;
-  height: 25px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
 }
 .icon-heading {
@@ -1966,8 +1967,10 @@ input[type="radio"] {
   gap: 9px;
 }
 .icon-heading img {
-  width: 24px;
-  height: 24px;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #ffffff;
   object-fit: contain;
 }
 
@@ -1979,8 +1982,10 @@ input[type="radio"] {
 }
 .page-title-with-icon img {
   display: block;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 10px;
+  background: #ffffff;
   object-fit: contain;
 }
