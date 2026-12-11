@@ -20,9 +20,9 @@
       "type": "image/png"
     },
     {
-      "src": "./assets/icon-maskable.svg",
+      "src": "./assets/icon-432.png",
       "sizes": "432x432",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "maskable"
     }
   ]
