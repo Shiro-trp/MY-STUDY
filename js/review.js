@@ -354,11 +354,18 @@ async function renderDailySpacedReview() {
     const title = document.createElement("strong");
     title.textContent = `${index + 1}. ${record.prompt || "問題"}`;
     const meta = document.createElement("p");
-    meta.textContent = [
+    const stageLabel = record.mastered
+      ? "定着済み"
+      : `第${Math.min((record.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length)}段階`;
+    const scheduleMeta = [
       record.subject || "その他",
       record.material || "",
-      record.unit || ""
-    ].filter(Boolean).join(" ・ ");
+      record.unit || "",
+      stageLabel,
+      record.nextReviewDate ? `次回 ${record.nextReviewDate}` : "",
+      record.lastTouchedDate ? `最終接触 ${record.lastTouchedDate}` : ""
+    ].filter(Boolean);
+    meta.textContent = scheduleMeta.join(" ・ ");
     const status = document.createElement("span");
     status.className = "daily-spaced-review-status";
     status.textContent = entry.status === "answered" ? "完了" : "未回答";
