@@ -21,7 +21,7 @@
     },
     {
       "src": "./assets/icon-maskable.svg",
-      "sizes": "any",
+      "sizes": "432x432",
       "type": "image/svg+xml",
       "purpose": "maskable"
     }
