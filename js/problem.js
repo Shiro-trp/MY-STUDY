@@ -1942,6 +1942,23 @@ instantQuestionResults.push({
   answeredAt: new Date().toISOString()
 });
 
+  // 最終接触日・正誤・不正解回数を問題単位で記録する。
+  try {
+    await recordSpacedReviewAttempt({
+      id: `vocab:${question.id}`,
+      subject: currentSubject || "英語",
+      material: question.material || "",
+      materialId: question.materialId || "",
+      unit: question.unit || "",
+      prompt: isJapaneseToEnglish ? question.meaning : question.word,
+      answer: isJapaneseToEnglish ? question.word : question.meaning,
+      word: question.word,
+      meaning: question.meaning
+    }, isTimeout ? "timeout" : isCorrect ? "correct" : "incorrect", "practice");
+  } catch (error) {
+    console.error("単語の反復学習データを保存できませんでした。", error);
+  }
+
   // 不正解・時間切れの問題を復習リストへ自動保存
   if (!isCorrect) {
     try {
