@@ -299,3 +299,128 @@ async function generateDailySpacedReviewSet() {
   await saveRecord("dailyReviewSets", set);
   return set;
 }
+
+
+// ===================================
+// 今日の反復学習：一覧表示・開始
+// ===================================
+
+async function renderDailySpacedReview() {
+  const list = document.getElementById("daily-spaced-review-list");
+  const summary = document.getElementById("daily-spaced-review-summary");
+  const total = document.getElementById("daily-spaced-review-total");
+  const date = document.getElementById("daily-spaced-review-date");
+  const empty = document.getElementById("daily-spaced-review-empty");
+  if (!list || !summary || !total || !date || !empty) return;
+
+  list.replaceChildren();
+  summary.replaceChildren();
+
+  const today = getReviewLocalDate();
+  date.textContent = today.replaceAll("-", "/");
+  const set = await generateDailySpacedReviewSet();
+  const schedules = await getAllRecords("reviewSchedules");
+  const scheduleMap = new Map(schedules.map(record => [record.id, record]));
+  const items = (set.items || []).map(entry => ({
+    ...entry,
+    schedule: scheduleMap.get(entry.id)
+  })).filter(entry => entry.schedule);
+
+  total.textContent = `${items.filter(item => item.status === "answered").length} / ${items.length}問完了`;
+  empty.hidden = items.length > 0;
+
+  const subjectCounts = new Map();
+  items.forEach(item => {
+    const subject = item.subject || "その他";
+    subjectCounts.set(subject, (subjectCounts.get(subject) || 0) + 1);
+  });
+  if (subjectCounts.size) {
+    subjectCounts.forEach((count, subject) => {
+      const chip = document.createElement("span");
+      chip.className = "daily-spaced-review-chip";
+      chip.textContent = `${subject} ${count}問`;
+      summary.appendChild(chip);
+    });
+  }
+
+  items.forEach((entry, index) => {
+    const record = entry.schedule;
+    const card = document.createElement("article");
+    card.className = "daily-spaced-review-item";
+    if (entry.status === "answered") card.classList.add("is-completed");
+
+    const main = document.createElement("div");
+    main.className = "daily-spaced-review-item-main";
+    const title = document.createElement("strong");
+    title.textContent = `${index + 1}. ${record.prompt || "問題"}`;
+    const meta = document.createElement("p");
+    meta.textContent = [
+      record.subject || "その他",
+      record.material || "",
+      record.unit || ""
+    ].filter(Boolean).join(" ・ ");
+    const status = document.createElement("span");
+    status.className = "daily-spaced-review-status";
+    status.textContent = entry.status === "answered" ? "完了" : "未回答";
+    main.append(title, meta, status);
+
+    const action = document.createElement("button");
+    action.type = "button";
+    action.className = entry.status === "answered" ? "secondary-button" : "primary-button";
+    action.textContent = entry.status === "answered" ? "もう一度解く" : "解く";
+    action.addEventListener("click", () => startDailySpacedReviewItem(record));
+
+    card.append(main, action);
+    list.appendChild(card);
+  });
+}
+
+async function startDailySpacedReviewItem(record) {
+  if (!record) return;
+
+  if (record.id.startsWith("math:")) {
+    if (!record.questionData) {
+      alert("この数学問題のデータがありません。今後の演習から復習対象に登録されます。");
+      return;
+    }
+    const data = record.questionData;
+    const item = {
+      id: record.id,
+      type: "math",
+      prompt: data.prompt || record.prompt,
+      answer: (data.answers || [record.answer])[0],
+      answers: data.answers || [record.answer],
+      explanation: data.explanation || "",
+      unit: data.unit || record.unit || "",
+      difficulty: data.difficulty || "basic",
+      subject: record.subject || "数学"
+    };
+    startSavedMathReview(item);
+    mathSpacedReviewMode = true;
+    mathSpacedReviewId = record.id;
+    return;
+  }
+
+  if (record.id.startsWith("vocab:")) {
+    const questionId = record.id.slice("vocab:".length);
+    const question = studyDatabase.find(item => item.id === questionId);
+    if (!question) {
+      alert("この単語データが見つかりません。教材を再インポートしてください。");
+      return;
+    }
+    const item = {
+      questionId,
+      subject: record.subject || "英語",
+      category: record.material || question.material || "単語",
+      prompt: record.prompt,
+      answer: record.answer,
+      isJapaneseToEnglish: record.prompt === question.meaning,
+      answerMode: "choice"
+    };
+    instantSpacedReviewMode = true;
+    await startSavedVocabularyReview(item);
+    return;
+  }
+
+  alert("この問題形式はまだ反復学習に対応していません。");
+}
