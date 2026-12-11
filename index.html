@@ -94,22 +94,30 @@
       <h2>メニュー</h2>
       <div class="menu-grid">
         <a href="./problem.html" class="menu-card" id="problem-button">
-          <span class="menu-icon">📚</span>
+          <span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/></svg></span>
           <strong>問題集</strong>
-          <small>問題演習・復習</small>
+          <small>問題演習・テスト</small>
         </a>
-
+        <a href="./problem.html?view=routine-view" class="menu-card" id="routine-button">
+          <span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 15l2.5 2.5L16 12"/></svg></span>
+          <strong>ルーティン</strong>
+          <small>いつもの演習メニュー</small>
+        </a>
+        <a href="./problem.html?view=review-view" class="menu-card" id="review-button">
+          <span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>
+          <strong>復習</strong>
+          <small>間違えた問題・保存した問題</small>
+        </a>
+        <a href="./problem.html?view=synonym-view" class="menu-card" id="dictionary-button">
+          <span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 4.5v15A2.5 2.5 0 0 1 6.5 17H20M8 6h8M8 9h6"/></svg></span>
+          <strong>辞書</strong>
+          <small>類義語・別解の管理</small>
+        </a>
         <a href="./analysis.html" class="menu-card" id="analysis-button">
-          <span class="menu-icon">📊</span>
+          <span class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/><path d="M17 6h3v3"/></svg></span>
           <strong>学習分析</strong>
           <small>弱点・学習履歴</small>
         </a>
-
-        <button class="menu-card future-card" disabled>
-          <span class="menu-icon">＋</span>
-          <strong>機能追加予定</strong>
-          <small>Coming soon</small>
-        </button>
       </div>
     </section>
     
