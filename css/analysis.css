@@ -630,3 +630,15 @@ body {
     width: auto;
   }
 }
+
+
+.analysis-page-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.analysis-page-title img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
