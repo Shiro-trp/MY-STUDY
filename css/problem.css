@@ -2048,3 +2048,102 @@ input[type="radio"] {
   font-weight: 600;
   cursor: pointer;
 }
+
+
+/* 今日の反復学習 */
+.daily-spaced-review-card {
+  margin: 18px 0 28px;
+  padding: 18px;
+  border: 1px solid #e5eaf3;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(25, 45, 90, 0.04);
+}
+.daily-spaced-review-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.daily-spaced-review-heading h2 {
+  margin: 3px 0 4px;
+  font-size: 19px;
+}
+.daily-spaced-review-heading strong {
+  flex: 0 0 auto;
+  color: #4263eb;
+  font-size: 14px;
+}
+.daily-spaced-review-date {
+  margin: 0;
+  color: #718096;
+  font-size: 12px;
+}
+.daily-spaced-review-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 14px 0;
+}
+.daily-spaced-review-chip {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3856c7;
+  font-size: 12px;
+  font-weight: 600;
+}
+.daily-spaced-review-empty {
+  margin: 12px 0 2px;
+  color: #718096;
+  font-size: 14px;
+}
+.daily-spaced-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.daily-spaced-review-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e8edf5;
+  border-radius: 11px;
+  background: #fbfcff;
+}
+.daily-spaced-review-item.is-completed {
+  background: #f7f9fc;
+}
+.daily-spaced-review-item-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.daily-spaced-review-item-main strong {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.daily-spaced-review-item-main p {
+  margin: 0;
+  color: #718096;
+  font-size: 12px;
+}
+.daily-spaced-review-status {
+  color: #4263eb;
+  font-size: 11px;
+  font-weight: 600;
+}
+.daily-spaced-review-item .primary-button,
+.daily-spaced-review-item .secondary-button {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+@media (max-width: 420px) {
+  .daily-spaced-review-card { padding: 14px; }
+  .daily-spaced-review-item { align-items: flex-start; }
+}
