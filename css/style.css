@@ -588,25 +588,26 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 52px;
+  height: 52px;
   margin-bottom: 12px;
-  border-radius: 12px;
-  background: var(--ms-color-primary-soft);
+  border: 1px solid #edf0f5;
+  border-radius: 14px;
+  background: #ffffff;
   color: var(--ms-color-primary);
 }
 
 .menu-icon img {
   display: block;
-  width: 25px;
-  height: 25px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
 }
 
 .settings-button img {
   display: block;
-  width: 25px;
-  height: 25px;
+  width: 40px;
+  height: 40px;
   margin: auto;
   object-fit: contain;
 }
