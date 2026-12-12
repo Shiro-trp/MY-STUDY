@@ -2418,6 +2418,78 @@ importButton.addEventListener("click", async () => {
 // 復習メニュー：教科・単元別に一覧表示
 // ===================================
 
+function renderUnitReviewMenu(items) {
+  const list = document.getElementById("review-unit-list");
+  const count = document.getElementById("review-unit-count");
+  if (!list || !count) return;
+
+  list.replaceChildren();
+  const groups = new Map();
+
+  items.forEach(item => {
+    const info = getReviewGroupInfo(item);
+    if (!["math", "vocabulary"].includes(info.type)) return;
+    const key = JSON.stringify({
+      type: info.type,
+      subject: info.subject,
+      group: info.group,
+      unit: info.unit
+    });
+    if (!groups.has(key)) groups.set(key, { info, items: [] });
+    groups.get(key).items.push(item);
+  });
+
+  const entries = [...groups.values()].sort((a, b) =>
+    [a.info.subject, a.info.group, a.info.unit].join("|")
+      .localeCompare([b.info.subject, b.info.group, b.info.unit].join("|"), "ja")
+  );
+
+  count.textContent = `${entries.length}単元`;
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "review-unit-empty";
+    empty.textContent = "単元別にまとめて復習できる問題はまだありません。問題を保存するか、演習で間違えた問題を登録するとここに表示されます。";
+    list.appendChild(empty);
+    return;
+  }
+
+  entries.forEach(({ info, items: groupItems }) => {
+    const card = document.createElement("article");
+    card.className = "review-unit-card";
+
+    const details = document.createElement("div");
+    details.className = "review-unit-card-main";
+
+    const title = document.createElement("strong");
+    title.textContent = info.unit
+      ? (info.type === "vocabulary" ? `UNIT ${info.unit}` : info.unit)
+      : "単元未分類";
+
+    const meta = document.createElement("p");
+    meta.textContent = `${info.subject} ・ ${info.group} ・ ${groupItems.length}問`;
+
+    details.append(title, meta);
+
+    const start = document.createElement("button");
+    start.type = "button";
+    start.className = "primary-button";
+    start.textContent = "まとめて解く";
+    start.addEventListener("click", async () => {
+      if (info.type === "math") {
+        startSavedMathUnitReview(groupItems, info.unit);
+      } else {
+        const label = [info.subject, info.group,
+          info.unit ? "UNIT " + info.unit : "単元未分類"].join("｜");
+        await startSavedVocabularyUnitReview(groupItems, label);
+      }
+    });
+
+    card.append(details, start);
+    list.appendChild(card);
+  });
+}
+
+
 function getReviewMenuLocation(item) {
   if (item.type === "math") {
     const parts = String(item.unit || "").split("｜");
@@ -2448,6 +2520,7 @@ async function renderReviewMenu() {
     await renderDailySpacedReview();
     await renderReviewScheduleManagement();
     const items = await getAllRecords("reviewItems");
+    renderUnitReviewMenu(items);
     items.sort((a, b) => String(b.updatedAt || b.savedAt || "").localeCompare(String(a.updatedAt || a.savedAt || "")));
     count.textContent = items.length + "問の復習問題";
     if (items.length === 0) {
