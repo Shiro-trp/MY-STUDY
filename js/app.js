@@ -826,8 +826,8 @@ diagnosticsButton.addEventListener("click", async () => {
       questions.filter(item => item.id === undefined || item.id === null || item.id === "").length +
       v2Questions.filter(item => !(item.sourceId || item.id)).length;
     const missingMaterialReferences =
-      questions.filter(item => item.materialId && !materialIds.has(String(item.materialId))).length +
-      v2Questions.filter(item => item.materialId && !materialIds.has(String(item.materialId))).length;
+      questions.filter(item => !item.materialId || !materialIds.has(String(item.materialId))).length +
+      v2Questions.filter(item => !item.materialId || !materialIds.has(String(item.materialId))).length;
     const orphanedProgress = v2Progress.filter(item =>
       !v2QuestionKeys.has(item.questionKey || item.id)
     ).length;
