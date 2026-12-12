@@ -1333,6 +1333,16 @@ let instantSpacedReviewMode = false;
 // 演習の開始元と現在の画面を記録し、終了後の戻り先を統一する。
 let exerciseReturnView = "instant-settings-view";
 let activeExerciseView = null;
+
+function getExerciseReturnView() {
+  if (
+    instantSpacedReviewMode ||
+    (typeof mathSpacedReviewMode !== "undefined" && mathSpacedReviewMode)
+  ) {
+    return "review-view";
+  }
+  return exerciseReturnView;
+}
 let exerciseInterruptStartedAt = null;
 let pausedInstantTimerMs = null;
 
@@ -1453,6 +1463,7 @@ function getMaterialCategory(materialId) {
 function generateInstantQuestions() {
 
   exerciseReturnView = "instant-settings-view";
+  instantSpacedReviewMode = false;
 
   if (instantMaterial.value === "builtin-math") {
     startMathExercise();
@@ -1723,12 +1734,12 @@ function quitExercise() {
   pausedInstantTimerMs = null;
   currentQuestionStartedAt = null;
   activeExerciseView = null;
-  showView(exerciseReturnView);
+  showView(getExerciseReturnView());
 }
 
 function returnFromExerciseResult() {
   activeExerciseView = null;
-  showView(exerciseReturnView);
+  showView(getExerciseReturnView());
 }
 
 function returnToExerciseSettings() {
@@ -1744,7 +1755,7 @@ function returnToExerciseSettings() {
   pausedInstantTimerMs = null;
   currentQuestionStartedAt = null;
   activeExerciseView = null;
-  showView(exerciseReturnView);
+  showView(getExerciseReturnView());
 }
 
 document.getElementById("resume-exercise-button").addEventListener("click", resumeExercise);
@@ -2434,10 +2445,15 @@ document.getElementById("retry-incorrect-button").hidden =
 // もう一度演習
 document.getElementById("redo-instant-button")
   .addEventListener("click", () => {
+    if (instantSpacedReviewMode) {
+      // 復習から開始した場合は教材条件を再取得せず、同じ問題・同じ出題形式で再開する。
+      instantAccuracyExcluded = true;
+      displayInstantQuestions();
+      return;
+    }
 
-    // 前回の演習条件を維持して問題を再抽出
+    // 通常演習は従来どおり、前回の条件で問題を再抽出する。
     generateInstantQuestions();
-
   });
 
 // 間違えた問題だけ復習
