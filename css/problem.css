@@ -2362,3 +2362,93 @@ input[type="radio"] {
   .review-unit-heading { align-items: flex-start; flex-direction: column; }
   .review-unit-card { align-items: flex-start; }
 }
+
+
+/* 復習メニュー：折りたたみで情報量を整理 */
+.review-accordion {
+  margin: 12px 0;
+  overflow: hidden;
+  border: 1px solid #e5eaf3;
+  border-radius: 13px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(25, 45, 90, 0.035);
+}
+.review-accordion-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 13px 15px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.review-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+.review-accordion-summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  margin-left: 2px;
+  border-right: 2px solid #8290a5;
+  border-bottom: 2px solid #8290a5;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 160ms ease;
+}
+.review-accordion[open] > .review-accordion-summary::after {
+  transform: rotate(225deg) translate(-2px, -1px);
+}
+.review-accordion-title {
+  flex: 1;
+  min-width: 0;
+  color: #26344d;
+  font-size: 14px;
+  font-weight: 700;
+}
+.review-accordion-summary .review-count {
+  flex: 0 0 auto;
+  color: #4263eb;
+  font-size: 12px;
+  font-weight: 700;
+}
+.review-accordion-summary:focus-visible {
+  outline: 2px solid #4263eb;
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+.review-accordion-content {
+  padding: 0 15px 15px;
+  border-top: 1px solid #edf0f5;
+}
+.review-accordion-content .review-schedule-heading,
+.review-accordion-content .review-unit-heading,
+.review-accordion-content .review-library-heading {
+  margin: 12px 0;
+}
+.review-accordion-content .review-schedule-heading p,
+.review-accordion-content .review-unit-heading p,
+.review-accordion-content .review-library-heading p {
+  margin: 0;
+  color: #718096;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.review-accordion-content .review-schedule-list {
+  max-height: 420px;
+}
+.review-accordion-content .review-schedule-list,
+.review-accordion-content .review-unit-list {
+  padding-bottom: 2px;
+}
+@media (max-width: 420px) {
+  .review-accordion-summary {
+    min-height: 50px;
+    padding: 12px;
+  }
+  .review-accordion-content {
+    padding: 0 12px 12px;
+  }
+}
