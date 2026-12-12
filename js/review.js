@@ -281,9 +281,10 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
   const record = {
     ...existing,
     id: item.id,
+    questionId: item.questionId || existing?.questionId || parseVocabularyReviewId(item.id)?.questionId || "",
     subject: item.subject || existing?.subject || "その他",
     material: item.material || existing?.material || "",
-    materialId: item.materialId || existing?.materialId || "",
+    materialId: item.materialId || existing?.materialId || parseVocabularyReviewId(item.id)?.materialId || "",
     unit: item.unit || existing?.unit || "",
     prompt: item.prompt || existing?.prompt || item.word || "",
     answer: item.answer || existing?.answer || item.meaning || "",
@@ -699,14 +700,19 @@ async function startDailySpacedReviewItem(record) {
   }
 
   if (record.id.startsWith("vocab:")) {
-    const questionId = record.id.slice("vocab:".length);
-    const question = studyDatabase.find(item => item.id === questionId);
+    const parsedId = parseVocabularyReviewId(record.id);
+    const questionId = record.questionId || parsedId?.questionId;
+    const materialId = record.materialId || parsedId?.materialId || "";
+    const question = studyDatabase.find(item =>
+      item.id === questionId && (!materialId || item.materialId === materialId)
+    );
     if (!question) {
       alert("この単語データが見つかりません。教材を再インポートしてください。");
       return;
     }
     const item = {
       questionId,
+      materialId: record.materialId || question.materialId || "",
       subject: record.subject || "英語",
       category: record.material || question.material || "単語",
       prompt: record.prompt,
