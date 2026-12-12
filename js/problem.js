@@ -902,7 +902,7 @@ if (synonymSearchInput) {
 function getAcceptedSynonymData() {
   return synonymCandidates
     .filter(candidate => {
-      return synonymStatus[candidate.id] === "accepted";
+      return getSynonymCandidateStatus(candidate) === "accepted";
     })
     .map(candidate => ({
       id: candidate.id,
