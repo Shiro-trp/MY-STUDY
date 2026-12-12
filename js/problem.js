@@ -2446,6 +2446,7 @@ async function renderReviewMenu() {
   try {
     await dbReady;
     await renderDailySpacedReview();
+    await renderReviewScheduleManagement();
     const items = await getAllRecords("reviewItems");
     items.sort((a, b) => String(b.updatedAt || b.savedAt || "").localeCompare(String(a.updatedAt || a.savedAt || "")));
     count.textContent = items.length + "問の復習問題";
