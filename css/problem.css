@@ -2107,45 +2107,83 @@ input[type="radio"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px;
+  gap: 14px;
+  padding: 14px;
   border: 1px solid #e8edf5;
-  border-radius: 11px;
+  border-radius: 12px;
   background: #fbfcff;
 }
 .daily-spaced-review-item.is-completed {
   background: #f7f9fc;
+  border-color: #dce4f0;
 }
 .daily-spaced-review-item-main {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
-.daily-spaced-review-item-main strong {
+.daily-spaced-review-item-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.daily-spaced-review-item-heading strong {
+  min-width: 0;
   overflow-wrap: anywhere;
+  color: var(--text-color);
   font-size: 14px;
+  line-height: 1.55;
 }
 .daily-spaced-review-item-main p {
   margin: 0;
   color: #718096;
   font-size: 12px;
+  line-height: 1.55;
+}
+.daily-spaced-review-context {
+  overflow-wrap: anywhere;
+}
+.daily-spaced-review-details {
+  color: #52627a !important;
 }
 .daily-spaced-review-status {
-  color: #4263eb;
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #eaf0ff;
+  color: #3856c7;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
+}
+.daily-spaced-review-item.is-completed .daily-spaced-review-status {
+  background: #e9eef5;
+  color: #66758b;
 }
 .daily-spaced-review-item .primary-button,
 .daily-spaced-review-item .secondary-button {
   flex: 0 0 auto;
-  padding: 8px 12px;
+  min-width: 92px;
+  margin: 0;
+  padding: 9px 12px;
   font-size: 12px;
 }
 @media (max-width: 420px) {
   .daily-spaced-review-card { padding: 14px; }
-  .daily-spaced-review-item { align-items: flex-start; }
+  .daily-spaced-review-item {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .daily-spaced-review-item-heading {
+    align-items: flex-start;
+  }
+  .daily-spaced-review-item .primary-button,
+  .daily-spaced-review-item .secondary-button {
+    width: 100%;
+  }
 }
 
 
