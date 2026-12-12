@@ -136,6 +136,33 @@
         <p>MY STUDYの各種設定</p>
       </div>
 
+      <!-- 復習通知 -->
+      <div class="settings-group">
+        <h3 class="settings-group-title">復習リマインダー</h3>
+        <div class="setting-card">
+          <div class="setting-item-header">
+            <span class="setting-icon">🔔</span>
+            <div>
+              <h3>毎日の復習通知</h3>
+              <p>設定した時刻に今日の復習をお知らせします。</p>
+            </div>
+          </div>
+          <label class="setting-info-row" for="review-notification-enabled">
+            <span>通知を有効にする</span>
+            <input id="review-notification-enabled" type="checkbox">
+          </label>
+          <label class="setting-info-row" for="review-notification-time">
+            <span>通知時刻</span>
+            <input id="review-notification-time" type="time" value="19:00">
+          </label>
+          <button class="primary-button" id="review-notification-save" type="button">
+            通知設定を保存
+          </button>
+          <p id="review-notification-status" role="status" aria-live="polite"></p>
+          <p class="setting-note">通知の配信には、アプリ側のプッシュ通知サーバー設定と通知の許可が必要です。</p>
+        </div>
+      </div>
+
       <!-- データ管理 -->
       <div class="settings-group">
 
