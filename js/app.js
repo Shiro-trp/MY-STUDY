@@ -568,6 +568,9 @@ settingsButton.addEventListener("click", () => {
 // ===================================
 
 const REVIEW_NOTIFICATION_SETTINGS_KEY = "myStudyReviewNotificationSettings";
+const REVIEW_NOTIFICATION_API = "https://my-study-notifications.yosito-omuraisu.workers.dev";
+const DEVICE_ID_KEY = "myStudyPushDeviceId";
+const DEVICE_TOKEN_KEY = "myStudyPushDeviceToken";
 const notificationEnabled = document.getElementById("review-notification-enabled");
 const notificationTime = document.getElementById("review-notification-time");
 const notificationSave = document.getElementById("review-notification-save");
@@ -582,13 +585,104 @@ function loadReviewNotificationSettings() {
     console.warn("通知設定を読み込めませんでした。", error);
   }
   notificationEnabled.checked = Boolean(settings.enabled);
-  notificationTime.value = /^([01]\\d|2[0-3]):[0-5]\\d$/.test(settings.time)
+  notificationTime.value = /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.time)
     ? settings.time : "19:00";
+}
+
+function getPushDeviceCredentials() {
+  let deviceId = localStorage.getItem(DEVICE_ID_KEY);
+  let deviceToken = localStorage.getItem(DEVICE_TOKEN_KEY);
+
+  if (!deviceId) {
+    deviceId = crypto.randomUUID();
+    localStorage.setItem(DEVICE_ID_KEY, deviceId);
+  }
+
+  if (!deviceToken) {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    deviceToken = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem(DEVICE_TOKEN_KEY, deviceToken);
+  }
+
+  return { deviceId, deviceToken };
+}
+
+function decodeVapidPublicKey(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const raw = atob(padded);
+  return Uint8Array.from(raw, character => character.charCodeAt(0));
+}
+
+async function callReviewNotificationApi(path, body) {
+  const response = await fetch(REVIEW_NOTIFICATION_API + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.error || "通知サーバーとの通信に失敗しました。");
+  }
+  return result;
+}
+
+async function enableReviewPush(settings) {
+  if (!window.isSecureContext) {
+    throw new Error("安全な接続（HTTPS）でアプリを開いてください。");
+  }
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    throw new Error("このブラウザはプッシュ通知に対応していません。");
+  }
+
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    throw new Error("通知が許可されていません。ブラウザの設定を確認してください。");
+  }
+
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+
+  if (!subscription) {
+    const keyResponse = await fetch(REVIEW_NOTIFICATION_API + "/vapid-public-key");
+    if (!keyResponse.ok) throw new Error("通知サーバーの公開鍵を取得できませんでした。");
+    const keyData = await keyResponse.json();
+
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: decodeVapidPublicKey(keyData.publicKey)
+    });
+  }
+
+  const credentials = getPushDeviceCredentials();
+  await callReviewNotificationApi("/subscribe", {
+    ...credentials,
+    subscription: subscription.toJSON(),
+    notificationTime: settings.time,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Tokyo"
+  });
+}
+
+async function disableOrUpdateReviewPush(settings) {
+  if (!("serviceWorker" in navigator)) return;
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.getSubscription();
+  if (!subscription) return;
+
+  const credentials = getPushDeviceCredentials();
+  await callReviewNotificationApi("/settings", {
+    ...credentials,
+    enabled: settings.enabled,
+    notificationTime: settings.time,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Tokyo"
+  });
 }
 
 notificationSave.addEventListener("click", async () => {
   notificationSave.disabled = true;
-  notificationStatus.textContent = "設定を保存しています...";
+  notificationStatus.textContent = "通知設定を保存しています...";
+
   const settings = {
     enabled: notificationEnabled.checked,
     time: notificationTime.value || "19:00"
@@ -596,20 +690,18 @@ notificationSave.addEventListener("click", async () => {
 
   try {
     if (settings.enabled) {
-      if (!("Notification" in window)) {
-        throw new Error("このブラウザは通知に対応していません。");
-      }
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        throw new Error("通知が許可されていません。ブラウザの設定を確認してください。");
-      }
+      await enableReviewPush(settings);
+    } else {
+      await disableOrUpdateReviewPush(settings);
     }
+
     localStorage.setItem(REVIEW_NOTIFICATION_SETTINGS_KEY, JSON.stringify(settings));
     notificationStatus.textContent = settings.enabled
-      ? "設定を保存しました。通知の配信サーバー接続は次の工程で行います。"
-      : "通知をOFFにして設定を保存しました。";
+      ? `毎日${settings.time}に復習通知を送る設定にしました。`
+      : "復習通知をOFFにしました。";
   } catch (error) {
-    notificationStatus.textContent = error.message || "設定を保存できませんでした。";
+    console.error("復習通知の設定に失敗しました。", error);
+    notificationStatus.textContent = error.message || "通知設定を保存できませんでした。";
   } finally {
     notificationSave.disabled = false;
   }
