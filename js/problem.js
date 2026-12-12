@@ -617,7 +617,7 @@ function generateSynonymCandidates() {
     const legacyWordIds = words.map(item => item.id).sort();
 
     result.push({
-      id: `SYN2-${wordKeys.map(encodeURIComponent).join("-")}`,
+      id: `SYN2-${encodeURIComponent(JSON.stringify(wordKeys))}`,
       legacyId: `SYN-${legacyWordIds.join("-")}`,
       meaning,
       words: words.map(item => ({
