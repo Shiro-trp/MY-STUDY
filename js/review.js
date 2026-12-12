@@ -400,9 +400,25 @@ async function generateDailySpacedReviewSet() {
   await dbReady;
   const today = getReviewLocalDate();
   const savedSet = await getRecord("dailyReviewSets", today);
-  if (savedSet) return savedSet;
-
   const schedules = await getAllRecords("reviewSchedules");
+  if (savedSet) {
+    const scheduleMap = new Map(schedules.map(record => [record.id, record]));
+    const items = (savedSet.items || []).filter(entry => {
+      if (entry.status === "answered") return true;
+      const schedule = scheduleMap.get(entry.id);
+      if (!schedule) return false;
+      const due = schedule.nextReviewDate && schedule.nextReviewDate <= today;
+      const staleMastered = schedule.mastered &&
+        getReviewDayDifference(schedule.lastTouchedDate, today) >= 7;
+      return due || staleMastered;
+    });
+    if (items.length !== (savedSet.items || []).length) {
+      const updatedSet = { ...savedSet, items };
+      await saveRecord("dailyReviewSets", updatedSet);
+      return updatedSet;
+    }
+    return savedSet;
+  }
   const candidates = schedules.filter(record => {
     const due = record.nextReviewDate && record.nextReviewDate <= today;
     const staleMastered = record.mastered &&
@@ -547,7 +563,7 @@ async function renderDailySpacedReview() {
     ].filter(Boolean).join(" ・ ");
 
     const stageLabel = record.mastered
-      ? "定着済み"
+      ? "定着確認"
       : `第${Math.min((record.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length)}段階`;
     const details = document.createElement("p");
     details.className = "daily-spaced-review-details";
@@ -599,7 +615,7 @@ async function renderReviewScheduleManagement() {
   if (!schedules.length) {
     const empty = document.createElement("p");
     empty.className = "review-schedule-empty";
-    empty.textContent = "現在、復習待ちの問題はありません。演習を進めると、ここに復習予定が登録されます。";
+    empty.textContent = "現在、復習期限を迎えた問題はありません。次回の予定日は保持されています。";
     list.appendChild(empty);
     return;
   }
