@@ -4,7 +4,9 @@
 // MY STUDY Service Worker
 // ===================================
 
-const CACHE_NAME = "my-study-v69";
+// キャッシュ名を変更すると、新しいキャッシュを作成してアプリを更新する
+const CACHE_NAME = "my-study-v70";
+const CACHE_PREFIX = "my-study-";
 
 // アプリの基本ファイル
 const APP_FILES = [
@@ -40,7 +42,7 @@ const APP_FILES = [
   "./js/review.js"
 ];
 
-// インストール時にキャッシュし、完了したら新しいWorkerを待機させず有効化
+// 新しいキャッシュを準備する
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -49,30 +51,59 @@ self.addEventListener("install", event => {
   );
 });
 
-// 古いキャッシュを削除し、新しいWorkerをページに適用
+// MY STUDY自身の古いキャッシュだけを削除する
+// 同じドメイン上にある別アプリのキャッシュは削除しない
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(cacheNames => {
-        return Promise.all(
-          cacheNames
-            .filter(name => name !== CACHE_NAME)
-            .map(name => caches.delete(name))
-        );
-      })
+      .then(cacheNames => Promise.all(
+        cacheNames
+          .filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+          .map(name => caches.delete(name))
+      ))
       .then(() => self.clients.claim())
   );
 });
 
-// キャッシュを優先して読み込む
+// オンライン時は最新ファイルを優先し、取得できないときだけキャッシュを使う
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+  const request = event.request;
 
-  event.respondWith(
-    caches.match(event.request).then(cachedResponse => {
-      return cachedResponse || fetch(event.request);
-    })
-  );
+  if (request.method !== "GET") return;
+
+  const requestUrl = new URL(request.url);
+
+  // 外部サイトへの通信には介入しない
+  if (requestUrl.origin !== self.location.origin) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+
+    try {
+      const networkResponse = await fetch(request);
+
+      if (networkResponse && networkResponse.ok && networkResponse.type === "basic") {
+        try {
+          await cache.put(request, networkResponse.clone());
+        } catch (cacheError) {
+          console.warn("MY STUDY: キャッシュ保存をスキップしました。", cacheError);
+        }
+      }
+
+      return networkResponse;
+    } catch (networkError) {
+      const cachedResponse = await cache.match(request);
+      if (cachedResponse) return cachedResponse;
+
+      // オフラインでトップページを開いた場合の最終フォールバック
+      if (request.mode === "navigate") {
+        const fallback = await cache.match("./index.html");
+        if (fallback) return fallback;
+      }
+
+      throw networkError;
+    }
+  })());
 });
 
 
