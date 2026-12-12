@@ -280,3 +280,121 @@ reviewSchedule候補フィールド：
 3. 現在のJSONバックアップを別途保存してから、コピーした検証用データで移行テストを行う。
 4. 教材間で問題IDが重複するケースと、履歴の割当先が一意でないケースを検証する。
 5. 旧version 1バックアップ（反復学習ストアなし）と現行version 1バックアップ（反復学習ストアあり）の両方を復元テストする。
+
+
+## 11. 2026-12-12 問題本体・学習履歴の衝突箇所調査
+
+### 11.1 コード上で確認した衝突箇所
+
+```text
+js/problem.js
+- loadCSVFile() がCSV上のIDをそのまま問題レコードのidに設定する。
+- questionsストアはkeyPath=idのため、別教材で同じIDを使うと同じレコードを上書きする。
+- CSV再取り込み後のstudyDatabase統合も new Map(... [item.id, item]) を使うため、同じIDの別教材を同時に保持できない。
+- loadStudyHistory() はhistoryのidをキーに履歴オブジェクトを構築する。
+- saveStudyHistory() はそのidをhistoryストアへ保存する。
+- 出題優先度の計算と回答後の更新もstudyHistory[question.id]を参照・更新する。
+- したがって、問題本体と学習履歴の双方で教材横断のID衝突が起こる。
+
+js/db.js
+- questionsとhistoryのkeyPathはどちらもid。
+- 既存ストアのkeyPathは変更できないため、既存ストアの削除・再作成は行わない。
+
+js/problem.js / js/review.js
+- 復習IDは教材IDと問題IDの複合形式に変更を開始した。
+- 新方式ではCSV上の元ID（sourceId）と内部識別子を混同しないようにする必要がある。
+```
+
+### 11.2 新しい内部識別子
+
+新方式では次の2つを明確に分ける。
+
+- sourceId：CSVに記載された元の問題ID。教材内での識別・表示・外部データとの照合に使う。
+- questionKey：教材IDとsourceIdから生成するアプリ内部の一意キー。
+
+生成形式：
+`q:${encodeURIComponent(materialId)}:${encodeURIComponent(sourceId)}`
+
+新しい問題レコード例：
+```js
+{
+  id: "q:material-red:A01001",
+  sourceId: "A01001",
+  materialId: "material-red",
+  word: "example",
+  meaning: "例",
+  unit: "1"
+}
+```
+
+内部キーは必ず共通ヘルパーで生成する。文字列を個別に連結する実装を各所へ散らさない。
+復習IDもsourceIdを使い、内部キーを二重に埋め込まない。
+
+### 11.3 IndexedDBの段階的移行案
+
+既存のquestions/historyストアは残す。次のストアをDB_VERSION更新時に追加する。
+
+| Store | Key | 役割 |
+|---|---|---|
+| questionBankV2 | id（questionKey） | 教材IDを含む一意な問題本体 |
+| questionProgressV2 | id（questionKey） | 教材別の正解数・解答回数・最終解答日時 |
+
+- 旧questionsは移行元として保持し、移行成功・件数照合まで削除しない。
+- 旧historyも移行元として保持し、移行成功・件数照合まで削除しない。
+- 新規CSV取り込みはquestionBankV2へ保存する。
+- 問題一覧は旧questionsとquestionBankV2を単純にIDだけでMap化せず、questionKeyで統合する。
+- 新しい学習履歴はquestionProgressV2へ保存する。
+- バックアップ・復元にも2ストアを追加し、旧バックアップの欠落ストアは空配列として扱う。
+
+### 11.4 旧データの移行ルール
+
+問題本体：
+1. 旧questionsの各レコードからmaterialIdとsourceId（旧id）を取得する。
+2. 両方が確認できるレコードだけquestionBankV2へ複製する。
+3. materialIdが欠落する場合は教材メタデータ・既存の教材タイトルとの一意な照合を試す。
+4. 複数候補・候補なしの場合は旧questionsに残し、自動割当しない。
+5. 移行先に同じquestionKeyが既に存在する場合は上書きせず、内容一致を検証する。
+
+学習履歴：
+1. 旧historyのidを旧questionsのsourceIdと照合する。
+2. 対応する問題が1件だけの場合に限り、そのmaterialIdのquestionKeyへ移行する。
+3. 同じsourceIdが複数教材に存在する場合、既存historyは教材を特定できないため旧historyに保持し、いずれの教材にも複製しない。
+4. 問題が見つからない履歴も旧historyに保持する。
+5. 旧履歴と新履歴のattempts/correct/lastAnsweredAtを照合する。曖昧な履歴を複数教材へ複製して成績を水増ししない。
+
+過去に旧questionsストアで上書きされた問題本体や、旧historyで混ざった履歴は、現在残っているデータだけでは完全復元できない場合がある。
+
+### 11.5 参照先の一括対応が必要な領域
+
+questionKey導入時は以下を同じ変更単位で対応する。
+
+- CSV取り込み、教材別問題一覧、問題検索、出題候補抽出
+- 4択の選択肢IDと正誤判定
+- studyHistory相当の読み書きと出題優先度
+- reviewItems / reviewSchedules / dailyReviewSets の問題参照
+- sessions.questions内の問題参照（sourceIdとmaterialIdを併記）
+- synonyms内の問題参照と類義語候補のグルーピング
+- 分析画面でのセッション集計・問題別参照
+- バックアップ・復元・データ診断
+
+セッションの過去データは削除・再計算せず、既存のsourceId・materialId・教材名スナップショットを維持する。新規セッションにはquestionKeyとsourceIdの両方を保存する。
+
+### 11.6 実装順序と受け入れ条件
+
+1. 共通のquestionKey生成・解析ヘルパーを追加。
+2. DB_VERSIONを更新し、questionBankV2 / questionProgressV2を追加（既存ストアは保持）。
+3. 読み込み処理を旧・新ストアの併用にする。
+4. 旧データを一意に判定できるものだけ移行。
+5. CSV取り込み・問題一覧・出題・履歴保存を新キーへ切り替える。
+6. 復習・類義語・セッション・分析を新キー対応にする。
+7. バックアップと診断を更新。
+8. 件数・内容・成績を照合し、移行を再実行してもデータが増殖・上書きされないことを確認。
+
+受け入れ条件：
+- 異なる教材で同じsourceIdを持つ問題を両方保存・表示・出題できる。
+- 各教材の正解数・解答回数が独立して更新される。
+- 旧データは照合完了まで残る。
+- 判定不能な旧履歴は旧ストアに保持され、推測で割り当てられない。
+- 既存の復習予定・ブックマーク・分析用セッションが参照切れにならない。
+- 旧バックアップと新バックアップの双方を復元できる。
+- 既存データを削除・リセットせずに移行できる。
