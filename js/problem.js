@@ -1335,13 +1335,9 @@ let exerciseReturnView = "instant-settings-view";
 let activeExerciseView = null;
 
 function getExerciseReturnView() {
-  if (
-    instantSpacedReviewMode ||
-    (typeof mathSpacedReviewMode !== "undefined" && mathSpacedReviewMode)
-  ) {
-    return "review-view";
-  }
-  return exerciseReturnView;
+  // 復帰先は演習開始時に記録した画面を優先する。
+  // 正誤記録後に復習モードの判定フラグが解除されても戻り先を変えない。
+  return exerciseReturnView || "instant-settings-view";
 }
 let exerciseInterruptStartedAt = null;
 let pausedInstantTimerMs = null;
@@ -2445,8 +2441,9 @@ document.getElementById("retry-incorrect-button").hidden =
 // もう一度演習
 document.getElementById("redo-instant-button")
   .addEventListener("click", () => {
-    if (instantSpacedReviewMode) {
-      // 復習から開始した場合は教材条件を再取得せず、同じ問題・同じ出題形式で再開する。
+    if (exerciseReturnView === "review-view") {
+      // 復習から開始した場合は、途中で復習モードの判定フラグが解除されても
+      // 同じ問題・同じ出題形式で再開し、復習メニューへの戻り先を維持する。
       instantAccuracyExcluded = true;
       displayInstantQuestions();
       return;
