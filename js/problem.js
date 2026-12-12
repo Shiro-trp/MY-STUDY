@@ -175,12 +175,6 @@ document
     alert("ルーティンの保存機能は次の段階で実装します。");
   });
 
-document
-  .getElementById("create-instant-button")
-  .addEventListener("click", () => {
-    showView("instant-settings-view");
-  });
-
 // ===================================
 // ⑥ データベース・CSV読み込み
 // ===================================
@@ -2783,6 +2777,9 @@ async function initializeProblemPage() {
     showView(requestedView);
     return;
   }
+
+  // 問題集ページを直接開いた場合は、中継画面を挟まず演習設定を表示する。
+  if (!requestedView) showView("instant-settings-view");
 
   const reviewId = searchParams.get("review");
   const reviewUnit = searchParams.get("reviewUnit");
