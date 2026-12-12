@@ -1739,6 +1739,8 @@ function createVocabularyReviewItem(question, isJapaneseToEnglish = false) {
     id: createVocabularyReviewId(question.materialId, question.id),
     type: "vocabulary",
     questionId: question.id,
+    sourceId: question.sourceId || question.id,
+    questionKey: question.questionKey || createQuestionKey(question.materialId, question.sourceId || question.id),
     prompt: isJapaneseToEnglish ? question.meaning : question.word,
     answer: isJapaneseToEnglish ? question.word : question.meaning,
     explanation: `${question.word}：${question.meaning}`,
@@ -2124,6 +2126,8 @@ instantQuestionResults.push({
     await recordSpacedReviewAttempt({
       id: createVocabularyReviewId(question.materialId, question.id),
       questionId: question.id,
+      sourceId: question.sourceId || question.id,
+      questionKey: question.questionKey || createQuestionKey(question.materialId, question.sourceId || question.id),
       subject: currentSubject || "英語",
       material: question.material || "",
       materialId: question.materialId || "",
