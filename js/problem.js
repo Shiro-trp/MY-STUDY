@@ -1336,6 +1336,7 @@ async function saveInstantSession(status = "completed") {
   ).length;
 
   const session = {
+    sessionSchemaVersion: 2,
     startedAt,
     endedAt,
 
@@ -2011,10 +2012,13 @@ async function handleInstantAnswer(
 
     isAnswerLocked = true;
   
+  let questionAnswerDurationSeconds = null;
   if (currentQuestionStartedAt !== null) {
-    totalAnsweringSeconds +=
-      (Date.now() - currentQuestionStartedAt) / 1000;
-
+    questionAnswerDurationSeconds = Math.max(
+      0,
+      (Date.now() - currentQuestionStartedAt) / 1000
+    );
+    totalAnsweringSeconds += questionAnswerDurationSeconds;
     currentQuestionStartedAt = null;
   }
 
@@ -2118,6 +2122,7 @@ instantQuestionResults.push({
       ? "correct"
       : "incorrect",
 
+  answerDurationSeconds: questionAnswerDurationSeconds,
   answeredAt: new Date().toISOString()
 });
 
