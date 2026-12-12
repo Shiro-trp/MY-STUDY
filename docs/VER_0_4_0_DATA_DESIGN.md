@@ -21,6 +21,8 @@ Object Store：
 | reviewItems | id | 手動・自動の復習ブックマーク |
 | reviewSchedules | id | 問題ごとの反復学習スケジュール |
 | dailyReviewSets | date | 日付ごとに固定する今日の復習セット |
+| questionBankV2 | id（questionKey） | 教材別に一意な問題本体 |
+| questionProgressV2 | id（questionKey） | 教材・問題ごとの学習進捗 |
 
 ### 現在の主なレコード形式
 
