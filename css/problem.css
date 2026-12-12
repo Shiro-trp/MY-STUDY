@@ -2496,3 +2496,102 @@ input[type="radio"] {
     padding: 12px 14px 14px;
   }
 }
+
+
+/* 復習スケジュール：スマートフォンでの文字折り返しと優先度表示 */
+.review-accordion-content .review-schedule-list {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.review-schedule-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.review-schedule-main {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.review-schedule-question {
+  display: block;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-break: auto;
+  line-height: 1.55;
+}
+
+.review-schedule-main p {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.65;
+}
+
+.review-schedule-priority {
+  display: inline-flex;
+  align-self: flex-start;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.review-schedule-item.priority-high {
+  border-color: #f0caca;
+  border-left: 4px solid #d9534f;
+  background: #fff7f6;
+}
+
+.review-schedule-item.priority-high .review-schedule-priority {
+  border-color: #f1c5c2;
+  background: #fde8e6;
+  color: #b8322d;
+}
+
+.review-schedule-item.priority-medium {
+  border-color: #f0dfb6;
+  border-left: 4px solid #d69a25;
+  background: #fffdf7;
+}
+
+.review-schedule-item.priority-medium .review-schedule-priority {
+  border-color: #f0dfb6;
+  background: #fff3d6;
+  color: #946200;
+}
+
+.review-schedule-item.priority-low {
+  border-left: 4px solid #6b91d8;
+  background: #f8faff;
+}
+
+.review-schedule-item.priority-low .review-schedule-priority {
+  border-color: #d7e2f5;
+  background: #eaf1ff;
+  color: #4263a8;
+}
+
+@media (max-width: 420px) {
+  .review-schedule-item {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 9px;
+  }
+
+  .review-schedule-item > button {
+    justify-self: start;
+    width: auto;
+  }
+}

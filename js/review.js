@@ -583,7 +583,11 @@ async function renderReviewScheduleManagement() {
   const today = getReviewLocalDate();
   const schedules = (await getAllRecords("reviewSchedules"))
     .filter(record => !record.mastered)
-    .sort((a, b) => getSpacedReviewPriority(b, today) - getSpacedReviewPriority(a, today));
+    .map(record => ({
+      ...record,
+      priorityScore: getSpacedReviewPriority(record, today)
+    }))
+    .sort((a, b) => b.priorityScore - a.priorityScore);
 
   count.textContent = `${schedules.length}問`;
 
@@ -598,6 +602,14 @@ async function renderReviewScheduleManagement() {
   schedules.forEach((record, index) => {
     const card = document.createElement("article");
     card.className = "review-schedule-item";
+
+    // 優先度は既存のスコアを基準に3段階で表示する。
+    const priorityLevel = record.priorityScore >= 500
+      ? "high"
+      : record.priorityScore >= 180
+        ? "medium"
+        : "low";
+    card.classList.add(`priority-${priorityLevel}`);
 
     const main = document.createElement("div");
     main.className = "review-schedule-main";
@@ -616,7 +628,7 @@ async function renderReviewScheduleManagement() {
     const meta = document.createElement("p");
     const stage = `第${Math.min((record.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length)}段階`;
     const dueLabel = record.nextReviewDate
-      ? (record.nextReviewDate <= today ? `復習予定：今日・期限超過` : `復習予定：${record.nextReviewDate}`)
+      ? (record.nextReviewDate <= today ? "復習予定：今日・期限超過" : `復習予定：${record.nextReviewDate}`)
       : "復習予定：未設定";
     meta.textContent = [
       record.subject || "その他",
@@ -631,9 +643,11 @@ async function renderReviewScheduleManagement() {
 
     const priority = document.createElement("span");
     priority.className = "review-schedule-priority";
-    priority.textContent = record.nextReviewDate && record.nextReviewDate <= today
-      ? "復習時期"
-      : "次回予定";
+    priority.textContent = priorityLevel === "high"
+      ? "高優先"
+      : priorityLevel === "medium"
+        ? "中優先"
+        : "通常";
 
     main.append(title, meta, priority);
 
