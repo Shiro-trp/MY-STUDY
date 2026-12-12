@@ -8,7 +8,7 @@
 
 IndexedDB：
 - DB名：myStudyDB
-- 現行バージョン：4
+- 現行バージョン：5（2026-12-12時点）
 
 Object Store：
 | Store | Key | 現在の役割 |
@@ -19,6 +19,8 @@ Object Store：
 | synonyms | id | 記述式の類義語判定 |
 | materials | id | 教材メタデータ |
 | reviewItems | id | 手動・自動の復習ブックマーク |
+| reviewSchedules | id | 問題ごとの反復学習スケジュール |
+| dailyReviewSets | date | 日付ごとに固定する今日の復習セット |
 
 ### 現在の主なレコード形式
 
@@ -217,8 +219,8 @@ reviewSchedule候補フィールド：
 
 現行バックアップ形式：
 - format：MY-STUDY-BACKUP
-- version：1
-- data：questions、history、sessions、synonyms、materials、reviewItems
+- version：1（現行実装。後方互換性を保ったまま改訂が必要）
+- data：questions、history、sessions、synonyms、materials、reviewItems、reviewSchedules、dailyReviewSets
 
 改善方針：
 - 新ストアを追加したらバックアップ対象にも含める。
@@ -259,3 +261,22 @@ reviewSchedule候補フィールド：
 - questionProgress導入後の既存history互換期間
 - 自動バックアップの保存先と保持数
 - 復習スケジュールの初期間隔と調整ルール
+
+
+## 9. 2026-12-12 現行実装との照合
+
+- 現在の `js/db.js` は DB_VERSION 5。既存6ストアに `reviewSchedules` と `dailyReviewSets` を追加済み。
+- 現行の手動バックアップは上記8ストアをすべて出力・復元する。
+- バックアップ形式のversionは依然として1。version 1の旧バックアップでは反復学習用2ストアが存在しないため、復元時に空配列として扱う互換処理が実装されている。
+- 復元は8ストアを単一readwrite transactionでclear後にputする置換方式。トランザクションの原子性はあるが、ユーザーが誤ったバックアップを選んだ場合に備え、復元前退避・確認UI・復元後照合を追加する。
+- 現行DBの `questions` と `history` のkeyPathは引き続き `id`。複合キー対応はまだ実装していない。
+- 既存の反復学習スケジュールは `reviewSchedules`、日次固定セットは `dailyReviewSets` を使用。旧案の `reviewSchedule` 単数形ではないため、今後は実装名に合わせる。
+- ユーザー端末の実レコードは未確認。GitHub上のコードと設計書だけで実データ移行の安全性を断定しない。
+
+## 10. 次の検証項目
+
+1. DB_VERSION 5の8ストアについて、ユーザー端末で件数だけを表示する読み取り専用診断を行う。
+2. 個人情報・問題本文を含めず、ストアごとの件数と代表的なキー形式のみ確認する。
+3. 現在のJSONバックアップを別途保存してから、コピーした検証用データで移行テストを行う。
+4. 教材間で問題IDが重複するケースと、履歴の割当先が一意でないケースを検証する。
+5. 旧version 1バックアップ（反復学習ストアなし）と現行version 1バックアップ（反復学習ストアあり）の両方を復元テストする。
