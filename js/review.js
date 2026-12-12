@@ -144,12 +144,12 @@ async function migrateVocabularyReviewIds(questions) {
   const loaded = {};
   let remaining = stores.length;
 
-  const resolveMaterialId = record => {
+  const resolveMaterialId = (record, questionId = record.questionId) => {
     if (record.materialId) return record.materialId;
     const title = record.material || record.category || "";
     const ids = idsByTitle.get(title);
     if (ids?.size === 1) return [...ids][0];
-    const candidates = idsByQuestion.get(String(record.questionId || "")) || [];
+    const candidates = idsByQuestion.get(String(questionId || "")) || [];
     if (candidates.length === 1) return candidates[0].materialId;
     return "";
   };
@@ -158,7 +158,7 @@ async function migrateVocabularyReviewIds(questions) {
     const parsed = parseVocabularyReviewId(record.id);
     if (!parsed) return record;
     const questionId = record.questionId || parsed.questionId;
-    const materialId = record.materialId || parsed.materialId || resolveMaterialId(record);
+    const materialId = record.materialId || parsed.materialId || resolveMaterialId(record, questionId);
     if (!materialId || !questionId) return record;
 
     const matchingQuestion = (questions || []).find(question =>
@@ -212,7 +212,7 @@ async function migrateVocabularyReviewIds(questions) {
           const parsed = parseVocabularyReviewId(entry.id);
           if (!parsed) return entry;
           const questionId = entry.questionId || parsed.questionId;
-          const materialId = entry.materialId || parsed.materialId || resolveMaterialId(entry);
+          const materialId = entry.materialId || parsed.materialId || resolveMaterialId(entry, questionId);
           if (!materialId || !questionId) return entry;
           const matchingQuestion = (questions || []).find(question =>
             String(question.id) === String(questionId) &&
