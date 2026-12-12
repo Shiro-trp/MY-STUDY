@@ -808,7 +808,8 @@ diagnosticsButton.addEventListener("click", async () => {
     await dbReady;
     const storeNames = [
       "questions", "history", "sessions", "synonyms",
-      "materials", "reviewItems", "reviewSchedules", "dailyReviewSets"
+      "materials", "reviewItems", "reviewSchedules", "dailyReviewSets",
+      "questionBankV2", "questionProgressV2"
     ];
     const recordsByStore = {};
     for (const storeName of storeNames) {
@@ -831,7 +832,9 @@ diagnosticsButton.addEventListener("click", async () => {
       materials: "教材情報",
       reviewItems: "保存した問題",
       reviewSchedules: "復習スケジュール",
-      dailyReviewSets: "日別復習セット"
+      dailyReviewSets: "日別復習セット",
+      questionBankV2: "新形式の問題データ",
+      questionProgressV2: "新形式の学習履歴"
     };
 
     const list = document.createElement("ul");
