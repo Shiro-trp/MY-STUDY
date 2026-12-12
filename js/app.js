@@ -688,7 +688,7 @@ notificationSave.addEventListener("click", async () => {
 
   const settings = {
     enabled: notificationEnabled.checked,
-    time: /^([01]\\d|2[0-3]):[0-5]\\d$/.test(notificationTime.value)
+    time: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(notificationTime.value)
       ? notificationTime.value : "19:00"
   };
 
@@ -818,7 +818,6 @@ diagnosticsButton.addEventListener("click", async () => {
     const questions = recordsByStore.questions;
     const materials = recordsByStore.materials;
     const materialIds = new Set(materials.map(item => item.id));
-    const questionIds = new Set(questions.map(item => String(item.id)));
     const missingQuestionIds = questions.filter(item => item.id === undefined || item.id === null || item.id === "").length;
     const missingMaterialReferences = questions.filter(item =>
       item.materialId && !materialIds.has(item.materialId)
