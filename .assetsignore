@@ -1,0 +1,10 @@
+.git
+**/.git
+.wrangler
+**/.wrangler
+.github/
+**/.github/
+docs/
+wrangler.jsonc
+*.md
+**/*.md

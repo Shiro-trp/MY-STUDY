@@ -69,6 +69,7 @@ function analyzeStudyData(sessions, materials = []) {
   });
 
   sessions.forEach(session => {
+    // 復習セッションも解答時間の分析には含め、正答率の集計だけ除外する。
     if (!Array.isArray(session.questions)) return;
 
     const material =
@@ -124,17 +125,24 @@ function analyzeStudyData(sessions, materials = []) {
       }
 
       const stats = subjects[subject][category][unit];
-      stats.attempts++;
       const answerSeconds = Number(question.answerDurationSeconds);
       if (Number.isFinite(answerSeconds) && answerSeconds > 0) {
         stats.answerTimeTotalSeconds += answerSeconds;
         stats.timedAttempts++;
       }
 
+      // 正答率はホーム画面と同じく、正解・不正解が確定した回答のみを分母にする。
+      // 時間切れは活動数として別に数え、正答率を下げる扱いにはしない。
       if (question.result === "correct") {
-        stats.correct++;
+        if (!session.excludeFromAccuracy) {
+          stats.attempts++;
+          stats.correct++;
+        }
       } else if (question.result === "incorrect") {
-        stats.incorrect++;
+        if (!session.excludeFromAccuracy) {
+          stats.attempts++;
+          stats.incorrect++;
+        }
       } else if (question.result === "timeout") {
         stats.timeout++;
       }
@@ -316,7 +324,7 @@ function createCategoryElement(category, unitData, subject) {
 
     const detailsText = document.createElement("p");
     detailsText.className = "unit-details";
-    detailsText.textContent = `問題数：${stats.attempts}問`;
+    detailsText.textContent = `回答数：${stats.attempts}問${stats.timeout ? `（時間切れ ${stats.timeout}問）` : ""}`;
 
     const averageTime = document.createElement("p");
     averageTime.className = "unit-details";

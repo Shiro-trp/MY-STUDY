@@ -175,12 +175,6 @@ document
     alert("ルーティンの保存機能は次の段階で実装します。");
   });
 
-document
-  .getElementById("create-instant-button")
-  .addEventListener("click", () => {
-    showView("instant-settings-view");
-  });
-
 // ===================================
 // ⑥ データベース・CSV読み込み
 // ===================================
@@ -294,6 +288,139 @@ async function migrateMaterialMetadata(questions) {
   studyMaterials = [...materialsByTitle.values()].filter(material => !material.deleted);
 }
 
+// 旧historyを教材別のquestionProgressV2へ移行する。
+// sourceIdが旧questions上で1教材にだけ存在する場合に限り移行し、
+// 曖昧な履歴・対応問題のない履歴は旧historyに残す。
+// 既存V2進捗は上書きせず、何度実行しても増殖しない。
+async function migrateQuestionProgressV2(legacyQuestions) {
+  await dbReady;
+
+  const histories = await getAllRecords("history");
+  const materialsBySourceId = new Map();
+
+  for (const question of legacyQuestions || []) {
+    const sourceId = String(question.sourceId || question.id || "");
+    const materialId = question.materialId ? String(question.materialId) : "";
+    if (!sourceId || !materialId) continue;
+
+    if (!materialsBySourceId.has(sourceId)) {
+      materialsBySourceId.set(sourceId, new Set());
+    }
+    materialsBySourceId.get(sourceId).add(materialId);
+  }
+
+  let migratedCount = 0;
+  let ambiguousCount = 0;
+  let unmatchedCount = 0;
+  let existingCount = 0;
+
+  for (const history of histories) {
+    const sourceId = String(history.id || "");
+    if (!sourceId) {
+      unmatchedCount++;
+      continue;
+    }
+
+    const materialIds = materialsBySourceId.get(sourceId);
+    if (!materialIds || materialIds.size === 0) {
+      unmatchedCount++;
+      continue;
+    }
+    if (materialIds.size !== 1) {
+      ambiguousCount++;
+      continue;
+    }
+
+    const materialId = [...materialIds][0];
+    const questionKey = createQuestionKey(materialId, sourceId);
+    const existing = await getRecord("questionProgressV2", questionKey);
+    if (existing) {
+      existingCount++;
+      continue;
+    }
+
+    await saveRecord("questionProgressV2", {
+      id: questionKey,
+      questionKey,
+      materialId,
+      sourceId,
+      attempts: Number.isFinite(Number(history.attempts))
+        ? Number(history.attempts)
+        : 0,
+      correct: Number.isFinite(Number(history.correct))
+        ? Number(history.correct)
+        : 0,
+      lastAnsweredAt: history.lastAnsweredAt || null
+    });
+    migratedCount++;
+  }
+
+  const result = {
+    migratedCount,
+    ambiguousCount,
+    unmatchedCount,
+    existingCount,
+    legacyHistoryCount: histories.length
+  };
+  console.info("questionProgressV2移行:", result);
+  return result;
+}
+
+// 旧questionsを教材別のquestionBankV2へ移行する。
+// 旧ストアは照合完了まで保持し、移行先に既存レコードがあれば上書きしない。
+async function migrateQuestionBankV2(legacyQuestions) {
+  await dbReady;
+  let migratedCount = 0;
+  let skippedCount = 0;
+
+  for (const question of legacyQuestions || []) {
+    const materialId = question.materialId;
+    const sourceId = String(question.sourceId || question.id || "");
+
+    if (!materialId || !sourceId) {
+      skippedCount++;
+      continue;
+    }
+
+    const questionKey = createQuestionKey(materialId, sourceId);
+    const existing = await getRecord("questionBankV2", questionKey);
+    if (existing) continue;
+
+    await saveRecord("questionBankV2", {
+      ...question,
+      id: questionKey,
+      questionKey,
+      sourceId,
+      materialId
+    });
+    migratedCount++;
+  }
+
+  const migratedRecords = await getAllRecords("questionBankV2");
+  const normalizedRecords = migratedRecords.map(record => ({
+    ...record,
+    id: String(record.sourceId || ""),
+    sourceId: String(record.sourceId || ""),
+    questionKey: record.questionKey || record.id
+  })).filter(record => record.id);
+
+  // 移行できなかった旧レコードは旧形式のまま画面で利用できるように残す。
+  const migratedKeys = new Set(migratedRecords.map(record => record.id));
+  const remainingLegacy = (legacyQuestions || []).filter(question => {
+    if (!question.materialId || !question.id) return true;
+    return !migratedKeys.has(createQuestionKey(question.materialId, question.sourceId || question.id));
+  });
+
+  console.info("questionBankV2移行:", {
+    migratedCount,
+    skippedCount,
+    totalV2: migratedRecords.length,
+    remainingLegacy: remainingLegacy.length
+  });
+
+  return [...normalizedRecords, ...remainingLegacy];
+}
+
 async function loadCSVFile(file, materialInfo) {
   const fileName = file.name;
 
@@ -368,14 +495,14 @@ async function loadStudyDatabase() {
   try {
     await dbReady;
 
-    // IndexedDBから問題データを読み込む
-    const savedDatabase = await getAllRecords("questions");
+    // 旧問題データを読み込み、教材情報を補完する。
+    const legacyDatabase = await getAllRecords("questions");
+    await migrateMaterialMetadata(legacyDatabase);
 
-    // 教材未登録でも問題集メニューを利用できるようにする
-    studyDatabase = savedDatabase;
-
-    // 旧データを教材管理ストアへ移行
-    await migrateMaterialMetadata(studyDatabase);
+    // 教材別キーの新ストアへ移行し、新旧データを互換形式で読み込む。
+    studyDatabase = await migrateQuestionBankV2(legacyDatabase);
+    await migrateQuestionProgressV2(legacyDatabase);
+    await migrateVocabularyReviewIds(studyDatabase);
 
     console.log("IndexedDBから問題データを読み込みました。");
 
@@ -437,6 +564,21 @@ async function saveSynonymStatus() {
 // 現在の判定結果
 let synonymStatus = {};
 
+function getSynonymCandidateStatus(candidate) {
+  if (synonymStatus[candidate.id]) return synonymStatus[candidate.id];
+
+  // 旧IDが複数の新候補に対応する場合、誤った教材へ判定を引き継がない。
+  if (candidate.legacyId) {
+    const legacyMatches = synonymCandidates.filter(
+      item => item.legacyId === candidate.legacyId
+    );
+    if (legacyMatches.length === 1 && synonymStatus[candidate.legacyId]) {
+      return synonymStatus[candidate.legacyId];
+    }
+  }
+  return "pending";
+}
+
 // 類義語候補の抽出
 
 function generateSynonymCandidates() {
@@ -466,16 +608,23 @@ function generateSynonymCandidates() {
   for (const [meaning, words] of candidates) {
     if (words.length < 2) continue;
 
-    // 単語をID順に並べて、安定した候補IDを作る
-    const wordIds = words
-      .map(item => item.id)
+    // 教材別の問題キーで候補を識別し、別教材の同一sourceId衝突を防ぐ。
+    const wordKeys = words
+      .map(item => item.questionKey ||
+        (item.materialId ? createQuestionKey(item.materialId, item.sourceId || item.id) : String(item.id)))
       .sort();
+    // 旧形式の判定状態を引き継ぐため、従来IDも併記する。
+    const legacyWordIds = words.map(item => item.id).sort();
 
     result.push({
-      id: `SYN-${wordIds.join("-")}`,
+      id: `SYN2-${encodeURIComponent(JSON.stringify(wordKeys))}`,
+      legacyId: `SYN-${legacyWordIds.join("-")}`,
       meaning,
       words: words.map(item => ({
         id: item.id,
+        sourceId: item.sourceId || item.id,
+        materialId: item.materialId || "",
+        questionKey: item.questionKey || "",
         word: item.word
       }))
     });
@@ -514,7 +663,7 @@ function displaySynonymCandidates() {
       meaning.includes(keyword) ||
       words.includes(keyword);
 
-    const status = synonymStatus[candidate.id] || "pending";
+    const status = getSynonymCandidateStatus(candidate);
 
     const matchesFilter =
       currentSynonymFilter === "all" ||
@@ -567,7 +716,7 @@ function displaySynonymCandidates() {
 
     // 現在の状態
     const status = document.createElement("span");
-    const currentStatus = synonymStatus[candidate.id] || "pending";
+    const currentStatus = getSynonymCandidateStatus(candidate);
 
     status.className = `synonym-status ${currentStatus}`;
 
@@ -762,13 +911,16 @@ if (synonymSearchInput) {
 function getAcceptedSynonymData() {
   return synonymCandidates
     .filter(candidate => {
-      return synonymStatus[candidate.id] === "accepted";
+      return getSynonymCandidateStatus(candidate) === "accepted";
     })
     .map(candidate => ({
       id: candidate.id,
       meaning: candidate.meaning,
       words: candidate.words.map(item => ({
         id: item.id,
+        sourceId: item.sourceId || item.id,
+        materialId: item.materialId || "",
+        questionKey: item.questionKey || "",
         word: item.word
       }))
     }));
@@ -1017,17 +1169,35 @@ const STUDY_HISTORY_KEY = "myStudyHistory";
 const STUDY_SESSIONS_KEY = "myStudySessions";
 
 // 学習履歴を読み込む
+function getStudyHistoryKey(question) {
+  return question?.questionKey || question?.id || "";
+}
+
+// 学習履歴を読み込む。V2問題は教材別キーを優先し、旧問題は旧IDを使う。
 async function loadStudyHistory() {
   try {
-    const records = await getAllRecords("history");
+    const [legacyRecords, progressRecords] = await Promise.all([
+      getAllRecords("history"),
+      getAllRecords("questionProgressV2")
+    ]);
 
     const history = {};
 
-    records.forEach(record => {
+    legacyRecords.forEach(record => {
       history[record.id] = {
-        attempts: record.attempts,
-        correct: record.correct,
-        lastAnsweredAt: record.lastAnsweredAt
+        attempts: Number(record.attempts) || 0,
+        correct: Number(record.correct) || 0,
+        lastAnsweredAt: record.lastAnsweredAt || null
+      };
+    });
+
+    progressRecords.forEach(record => {
+      const key = record.questionKey || record.id;
+      if (!key) return;
+      history[key] = {
+        attempts: Number(record.attempts) || 0,
+        correct: Number(record.correct) || 0,
+        lastAnsweredAt: record.lastAnsweredAt || null
       };
     });
 
@@ -1049,6 +1219,34 @@ async function saveStudyHistory(history) {
       });
     }
 
+  } catch (error) {
+    console.error("学習履歴の保存に失敗しました。", error);
+  }
+}
+
+// 回答した問題の履歴を保存。V2問題はquestionProgressV2、旧形式はhistoryを使う。
+async function saveQuestionProgress(question, record) {
+  try {
+    if (question?.questionKey && question?.materialId) {
+      const questionKey = question.questionKey;
+      await saveRecord("questionProgressV2", {
+        id: questionKey,
+        questionKey,
+        materialId: String(question.materialId),
+        sourceId: String(question.sourceId || question.id),
+        attempts: Number(record.attempts) || 0,
+        correct: Number(record.correct) || 0,
+        lastAnsweredAt: record.lastAnsweredAt || null
+      });
+      return;
+    }
+
+    await saveRecord("history", {
+      id: String(question?.id || ""),
+      attempts: Number(record.attempts) || 0,
+      correct: Number(record.correct) || 0,
+      lastAnsweredAt: record.lastAnsweredAt || null
+    });
   } catch (error) {
     console.error("学習履歴の保存に失敗しました。", error);
   }
@@ -1163,6 +1361,7 @@ async function saveInstantSession(status = "completed") {
   ).length;
 
   const session = {
+    sessionSchemaVersion: 2,
     startedAt,
     endedAt,
 
@@ -1345,8 +1544,8 @@ function generateInstantQuestions() {
     // 未出題・正解数の少ない単語を優先
     selectedQuestions = [...candidates].sort((a, b) => {
 
-      const historyA = studyHistory[a.id] || {};
-      const historyB = studyHistory[b.id] || {};
+      const historyA = studyHistory[getStudyHistoryKey(a)] || {};
+      const historyB = studyHistory[getStudyHistoryKey(b)] || {};
 
       const attemptsA = historyA.attempts || 0;
       const attemptsB = historyB.attempts || 0;
@@ -1563,9 +1762,11 @@ document.getElementById("instant-result-back-button")
 
 function createVocabularyReviewItem(question, isJapaneseToEnglish = false) {
   return {
-    id: `vocab:${question.id}`,
+    id: createVocabularyReviewId(question.materialId, question.id),
     type: "vocabulary",
     questionId: question.id,
+    sourceId: question.sourceId || question.id,
+    questionKey: question.questionKey || createQuestionKey(question.materialId, question.sourceId || question.id),
     prompt: isJapaneseToEnglish ? question.meaning : question.word,
     answer: isJapaneseToEnglish ? question.word : question.meaning,
     explanation: `${question.word}：${question.meaning}`,
@@ -1795,6 +1996,15 @@ function isOneCharacterDifferent(answer, correct) {
   return differences === 1;
 }
 
+// 教材別の問題参照を優先して同一問題を判定する。
+function isSameQuestionReference(item, question) {
+  if (item.questionKey && question.questionKey) {
+    return item.questionKey === question.questionKey;
+  }
+  return String(item.sourceId || item.id) === String(question.sourceId || question.id) &&
+    (!item.materialId || !question.materialId || item.materialId === question.materialId);
+}
+
 // 採用済み類義語による別解判定
 function isAcceptedSynonymAnswer(question, writtenAnswer) {
 
@@ -1809,7 +2019,7 @@ function isAcceptedSynonymAnswer(question, writtenAnswer) {
   // 問題の正解単語が含まれるグループを探す
   const matchingGroup = acceptedGroups.find(group => {
     return group.words.some(item =>
-      item.id === question.id
+      isSameQuestionReference(item, question)
     );
   });
 
@@ -1818,7 +2028,7 @@ function isAcceptedSynonymAnswer(question, writtenAnswer) {
   // 同じグループ内の別の単語と一致するか
   return matchingGroup.words.some(item => {
     return (
-      item.id !== question.id &&
+      !isSameQuestionReference(item, question) &&
       item.word.normalize("NFKC")
         .trim()
         .toLocaleLowerCase() === normalizedAnswer
@@ -1836,10 +2046,13 @@ async function handleInstantAnswer(
 
     isAnswerLocked = true;
   
+  let questionAnswerDurationSeconds = null;
   if (currentQuestionStartedAt !== null) {
-    totalAnsweringSeconds +=
-      (Date.now() - currentQuestionStartedAt) / 1000;
-
+    questionAnswerDurationSeconds = Math.max(
+      0,
+      (Date.now() - currentQuestionStartedAt) / 1000
+    );
+    totalAnsweringSeconds += questionAnswerDurationSeconds;
     currentQuestionStartedAt = null;
   }
 
@@ -1904,11 +2117,11 @@ const isCorrect = !isTimeout && (
 
             getAcceptedSynonymData()
               .filter(group =>
-                group.words.some(item => item.id === question.id)
+                group.words.some(item => isSameQuestionReference(item, question))
               )
               .some(group =>
                 group.words.some(item =>
-                  item.id !== question.id &&
+                  !isSameQuestionReference(item, question) &&
                   isOneCharacterDifferent(
                     writtenAnswer,
                     item.word
@@ -1924,6 +2137,9 @@ const isCorrect = !isTimeout && (
   // 回答結果を記録
 instantQuestionResults.push({
   id: question.id,
+  questionKey: question.questionKey || "",
+  sourceId: question.sourceId || question.id,
+  materialId: question.materialId || "",
   word: question.word,
   meaning: question.meaning,
 
@@ -1940,13 +2156,17 @@ instantQuestionResults.push({
       ? "correct"
       : "incorrect",
 
+  answerDurationSeconds: questionAnswerDurationSeconds,
   answeredAt: new Date().toISOString()
 });
 
   // 最終接触日・正誤・不正解回数を問題単位で記録する。
   try {
     await recordSpacedReviewAttempt({
-      id: `vocab:${question.id}`,
+      id: createVocabularyReviewId(question.materialId, question.id),
+      questionId: question.id,
+      sourceId: question.sourceId || question.id,
+      questionKey: question.questionKey || createQuestionKey(question.materialId, question.sourceId || question.id),
       subject: currentSubject || "英語",
       material: question.material || "",
       materialId: question.materialId || "",
@@ -2013,24 +2233,25 @@ if (isWritten) {
     }
   }
 
-  // 単語ごとの学習履歴を更新
-  if (!studyHistory[question.id]) {
-    studyHistory[question.id] = {
+  // 問題ごとの学習履歴を教材別キーで更新
+  const historyKey = getStudyHistoryKey(question);
+  if (!studyHistory[historyKey]) {
+    studyHistory[historyKey] = {
       attempts: 0,
       correct: 0
     };
   }
 
-  studyHistory[question.id].attempts++;
+  studyHistory[historyKey].attempts++;
 
   if (isCorrect) {
-    studyHistory[question.id].correct++;
+    studyHistory[historyKey].correct++;
   }
 
-  studyHistory[question.id].lastAnsweredAt =
+  studyHistory[historyKey].lastAnsweredAt =
     new Date().toISOString();
 
-  await saveStudyHistory(studyHistory);
+  await saveQuestionProgress(question, studyHistory[historyKey]);
 
   // フィードバック表示
   const feedback = document.getElementById(
@@ -2179,8 +2400,9 @@ async function finishInstantExercise() {
       card.appendChild(top);
       card.appendChild(meaning);
 
-      const question = studyDatabase.find(
-        question => question.id === item.id
+      const question = studyDatabase.find(question =>
+        question.id === item.id &&
+        (!item.materialId || question.materialId === item.materialId)
       );
       if (question) {
         const direction = document.querySelector(
@@ -2234,7 +2456,10 @@ document.getElementById("retry-incorrect-button")
     // 元の問題データを取得
     const wrongQuestions = wrongResults
       .map(result =>
-        studyDatabase.find(question => question.id === result.id)
+        studyDatabase.find(question =>
+          question.id === result.id &&
+          (!result.materialId || question.materialId === result.materialId)
+        )
       )
       .filter(question => question !== undefined);
 
@@ -2329,6 +2554,68 @@ function renderMaterialList() {
 // ㉑ CSVインポート
 // ===================================
 
+// 教材情報とV2問題データを1トランザクションで保存する。
+// 途中で保存に失敗した場合、教材だけ／問題だけが残る状態を防ぐ。
+async function saveImportedMaterialData(materials, questions) {
+  await dbReady;
+
+  const existingRecords = await getAllRecords("questionBankV2");
+  const existingByKey = new Map(
+    existingRecords.map(record => [record.questionKey || record.id, record])
+  );
+
+  const transaction = db.transaction(
+    ["materials", "questionBankV2"],
+    "readwrite"
+  );
+  const completion = new Promise((resolve, reject) => {
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error("教材データの保存に失敗しました。"));
+    transaction.onabort = () => reject(transaction.error || new Error("教材データの保存を中止しました。"));
+  });
+
+  try {
+    const materialStore = transaction.objectStore("materials");
+    const questionStore = transaction.objectStore("questionBankV2");
+
+    for (const material of materials) {
+      materialStore.put(material);
+    }
+
+    for (const item of questions) {
+      const sourceId = String(item.id);
+      const questionKey = createQuestionKey(item.materialId, sourceId);
+      const existing = existingByKey.get(questionKey);
+
+      questionStore.put({
+        ...(existing || {}),
+        ...item,
+        id: questionKey,
+        questionKey,
+        sourceId,
+        materialId: String(item.materialId)
+      });
+
+      item.sourceId = sourceId;
+      item.questionKey = questionKey;
+    }
+  } catch (error) {
+    try {
+      transaction.abort();
+    } catch {
+      // 既にabort済みの場合は、その状態を維持する。
+    }
+    try {
+      await completion;
+    } catch {
+      // 元の保存エラーを呼び出し元へ返す。
+    }
+    throw error;
+  }
+
+  await completion;
+}
+
 const importButton = document.getElementById("import-csv-button");
 
 importButton.addEventListener("click", async () => {
@@ -2374,27 +2661,33 @@ importButton.addEventListener("click", async () => {
       newMaterials.push(materialInfo);
     }
 
-    const usedIds = new Set();
+    // IDの重複は教材内だけで判定する。教材が異なれば同じsourceIdを使用できる。
+    const usedQuestionKeys = new Set();
     for (const item of newDatabase) {
-      if (usedIds.has(item.id)) {
-        throw new Error(`ID「${item.id}」が重複しています。`);
+      const questionKey = createQuestionKey(item.materialId, item.id);
+      if (usedQuestionKeys.has(questionKey)) {
+        throw new Error(`教材「${item.material}」内でID「${item.id}」が重複しています。`);
       }
-      usedIds.add(item.id);
+      usedQuestionKeys.add(questionKey);
     }
     if (newDatabase.length === 0) {
       throw new Error("有効なデータがありません。");
     }
 
     status.textContent = "データを保存しています...";
-    for (const material of newMaterials) {
-      await saveRecord("materials", material);
-    }
-    for (const item of newDatabase) {
-      await saveRecord("questions", item);
-    }
+    // 新規・再取り込みともに教材別V2ストアへ一括保存する。
+    // 学習進捗はquestionProgressV2に独立しているため、正解数等は変更しない。
+    await saveImportedMaterialData(newMaterials, newDatabase);
 
-    const updatedQuestions = new Map(studyDatabase.map(item => [item.id, item]));
-    newDatabase.forEach(item => updatedQuestions.set(item.id, item));
+    // メモリ上も複合キーで統合し、別教材の同一sourceIdを保持する。
+    const updatedQuestions = new Map(
+      studyDatabase.map(item => {
+        const key = item.questionKey ||
+          (item.materialId ? createQuestionKey(item.materialId, item.sourceId || item.id) : `legacy:${item.id}`);
+        return [key, { ...item, questionKey: item.questionKey || (item.materialId ? key : undefined) }];
+      })
+    );
+    newDatabase.forEach(item => updatedQuestions.set(item.questionKey, item));
     studyDatabase = [...updatedQuestions.values()];
 
     const updatedMaterials = new Map(studyMaterials.map(item => [item.id, item]));
@@ -2659,7 +2952,7 @@ async function startSavedVocabularyUnitReview(items, groupLabel) {
   const validItems = items
     .map(item => ({
       item,
-      question: studyDatabase.find(entry => entry.id === item.questionId)
+      question: studyDatabase.find(entry => entry.id === item.questionId && (!item.materialId || entry.materialId === item.materialId))
     }))
     .filter(entry => entry.question);
 
@@ -2705,7 +2998,7 @@ async function startSavedVocabularyUnitReview(items, groupLabel) {
 
 async function startSavedVocabularyReview(item) {
   exerciseReturnView = "review-view";
-  const question = studyDatabase.find(entry => entry.id === item.questionId);
+  const question = studyDatabase.find(entry => entry.id === item.questionId && (!item.materialId || entry.materialId === item.materialId));
 
   if (!question) {
     alert("この単語データが見つかりません。教材データを再インポートしてからお試しください。");
@@ -2751,14 +3044,12 @@ async function initializeProblemPage() {
   // 類義語データを読み込む
   synonymStatus = await loadSynonymStatus();
 
-  // 学習履歴を読み込む
-  studyHistory = await loadStudyHistory();
-
   // 学習セッションを読み込む
   studySessions = await loadStudySessions();
 
-  // 問題データ読み込み
+  // 問題データとV2移行を先に完了させてから履歴を読み込む
   await loadStudyDatabase();
+  studyHistory = await loadStudyHistory();
 
   // 今日の反復学習セットを生成（生成済みなら同じセットを維持）。
   try {
@@ -2783,6 +3074,9 @@ async function initializeProblemPage() {
     showView(requestedView);
     return;
   }
+
+  // 問題集ページを直接開いた場合は、中継画面を挟まず演習設定を表示する。
+  if (!requestedView) showView("instant-settings-view");
 
   const reviewId = searchParams.get("review");
   const reviewUnit = searchParams.get("reviewUnit");
