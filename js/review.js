@@ -403,19 +403,6 @@ async function generateDailySpacedReviewSet() {
   if (savedSet) return savedSet;
 
   const schedules = await getAllRecords("reviewSchedules");
-  const previousSets = (await getAllRecords("dailyReviewSets"))
-    .filter(set => set.date < today);
-
-  const pending = [];
-  previousSets.forEach(set => {
-    (set.items || []).forEach(item => {
-      if (item.status !== "answered") {
-        const schedule = schedules.find(record => record.id === item.id);
-        if (schedule) pending.push({ ...schedule, incomplete: true });
-      }
-    });
-  });
-
   const candidates = schedules.filter(record => {
     const due = record.nextReviewDate && record.nextReviewDate <= today;
     const staleMastered = record.mastered &&
@@ -423,8 +410,10 @@ async function generateDailySpacedReviewSet() {
     return due || staleMastered;
   });
 
+  // 未完了の古い日別セットを無期限に引き継がず、現在の復習予定から毎日再抽出する。
+  // 未回答でも復習期限が残っていれば candidates に含まれるため、問題自体は失われない。
   const unique = new Map();
-  [...pending, ...candidates].forEach(record => {
+  candidates.forEach(record => {
     const current = unique.get(record.id);
     if (!current || getSpacedReviewPriority(record, today) > getSpacedReviewPriority(current, today)) {
       unique.set(record.id, record);
@@ -532,36 +521,48 @@ async function renderDailySpacedReview() {
 
   items.forEach((entry, index) => {
     const record = entry.schedule;
+    const completed = entry.status === "answered";
     const card = document.createElement("article");
     card.className = "daily-spaced-review-item";
-    if (entry.status === "answered") card.classList.add("is-completed");
+    if (completed) card.classList.add("is-completed");
 
     const main = document.createElement("div");
     main.className = "daily-spaced-review-item-main";
+
+    const heading = document.createElement("div");
+    heading.className = "daily-spaced-review-item-heading";
     const title = document.createElement("strong");
     title.textContent = `${index + 1}. ${record.prompt || "問題"}`;
-    const meta = document.createElement("p");
+    const status = document.createElement("span");
+    status.className = "daily-spaced-review-status";
+    status.textContent = completed ? "完了" : "未完了";
+    heading.append(title, status);
+
+    const context = document.createElement("p");
+    context.className = "daily-spaced-review-context";
+    context.textContent = [
+      record.subject || "その他",
+      record.material || "",
+      record.unit || ""
+    ].filter(Boolean).join(" ・ ");
+
     const stageLabel = record.mastered
       ? "定着済み"
       : `第${Math.min((record.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length)}段階`;
-    const scheduleMeta = [
-      record.subject || "その他",
-      record.material || "",
-      record.unit || "",
+    const details = document.createElement("p");
+    details.className = "daily-spaced-review-details";
+    details.textContent = [
       stageLabel,
-      record.nextReviewDate ? `次回 ${record.nextReviewDate}` : "",
-      record.lastTouchedDate ? `最終接触 ${record.lastTouchedDate}` : ""
-    ].filter(Boolean);
-    meta.textContent = scheduleMeta.join(" ・ ");
-    const status = document.createElement("span");
-    status.className = "daily-spaced-review-status";
-    status.textContent = entry.status === "answered" ? "完了" : "未回答";
-    main.append(title, meta, status);
+      record.nextReviewDate ? `復習予定：${record.nextReviewDate}` : "次回予定なし",
+      record.lastTouchedDate ? `最終接触：${record.lastTouchedDate}` : ""
+    ].filter(Boolean).join(" ・ ");
+
+    main.append(heading, context, details);
 
     const action = document.createElement("button");
     action.type = "button";
-    action.className = entry.status === "answered" ? "secondary-button" : "primary-button";
-    action.textContent = entry.status === "answered" ? "もう一度解く" : "解く";
+    action.className = completed ? "secondary-button" : "primary-button";
+    action.textContent = completed ? "もう一度解く" : "演習する";
     action.addEventListener("click", () => startDailySpacedReviewItem(record));
 
     card.append(main, action);
@@ -582,7 +583,11 @@ async function renderReviewScheduleManagement() {
   list.replaceChildren();
   const today = getReviewLocalDate();
   const schedules = (await getAllRecords("reviewSchedules"))
-    .filter(record => !record.mastered)
+    .filter(record =>
+      !record.mastered &&
+      record.nextReviewDate &&
+      record.nextReviewDate <= today
+    )
     .map(record => ({
       ...record,
       priorityScore: getSpacedReviewPriority(record, today)
@@ -696,7 +701,10 @@ async function renderIncorrectReviewLibrary() {
 
   list.replaceChildren();
   const schedules = (await getAllRecords("reviewSchedules"))
-    .filter(record => (record.incorrectCount || 0) > 0)
+    .filter(record =>
+      (record.incorrectCount || 0) > 0 &&
+      record.lastResult !== "correct"
+    )
     .sort((a, b) =>
       (b.incorrectCount || 0) - (a.incorrectCount || 0) ||
       String(a.lastTouchedDate || "").localeCompare(String(b.lastTouchedDate || ""))
