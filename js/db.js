@@ -452,7 +452,17 @@ async function restoreDatabaseBackup(backup) {
     }
 
   } catch (error) {
-    transaction.abort();
+    try {
+      transaction.abort();
+    } catch {
+      // 既にabort済みの場合は、その状態を維持する。
+    }
+    // abort完了を回収し、completion Promiseの未処理rejectionを残さない。
+    try {
+      await completion;
+    } catch {
+      // 元のput/clearエラーを呼び出し元へ返す。
+    }
     throw error;
   }
 
