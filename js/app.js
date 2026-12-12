@@ -564,7 +564,61 @@ settingsButton.addEventListener("click", () => {
 });
 
 // ===================================
-// ⑪ データバックアップ
+// ⑪ 毎日の復習通知設定
+// ===================================
+
+const REVIEW_NOTIFICATION_SETTINGS_KEY = "myStudyReviewNotificationSettings";
+const notificationEnabled = document.getElementById("review-notification-enabled");
+const notificationTime = document.getElementById("review-notification-time");
+const notificationSave = document.getElementById("review-notification-save");
+const notificationStatus = document.getElementById("review-notification-status");
+
+function loadReviewNotificationSettings() {
+  let settings = { enabled: false, time: "19:00" };
+  try {
+    const saved = JSON.parse(localStorage.getItem(REVIEW_NOTIFICATION_SETTINGS_KEY) || "null");
+    if (saved && typeof saved === "object") settings = { ...settings, ...saved };
+  } catch (error) {
+    console.warn("通知設定を読み込めませんでした。", error);
+  }
+  notificationEnabled.checked = Boolean(settings.enabled);
+  notificationTime.value = /^([01]\\d|2[0-3]):[0-5]\\d$/.test(settings.time)
+    ? settings.time : "19:00";
+}
+
+notificationSave.addEventListener("click", async () => {
+  notificationSave.disabled = true;
+  notificationStatus.textContent = "設定を保存しています...";
+  const settings = {
+    enabled: notificationEnabled.checked,
+    time: notificationTime.value || "19:00"
+  };
+
+  try {
+    if (settings.enabled) {
+      if (!("Notification" in window)) {
+        throw new Error("このブラウザは通知に対応していません。");
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        throw new Error("通知が許可されていません。ブラウザの設定を確認してください。");
+      }
+    }
+    localStorage.setItem(REVIEW_NOTIFICATION_SETTINGS_KEY, JSON.stringify(settings));
+    notificationStatus.textContent = settings.enabled
+      ? "設定を保存しました。通知の配信サーバー接続は次の工程で行います。"
+      : "通知をOFFにして設定を保存しました。";
+  } catch (error) {
+    notificationStatus.textContent = error.message || "設定を保存できませんでした。";
+  } finally {
+    notificationSave.disabled = false;
+  }
+});
+
+loadReviewNotificationSettings();
+
+// ===================================
+// ⑫ データバックアップ
 // ===================================
 
 const backupButton = document.getElementById("backup-button");
