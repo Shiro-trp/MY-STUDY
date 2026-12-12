@@ -169,7 +169,8 @@ async function migrateVocabularyReviewIds(questions) {
 
     const nextId = createVocabularyReviewId(materialId, questionId);
     if (nextId === record.id) {
-      if (record.questionId && record.materialId) return record;
+      const questionKey = createQuestionKey(materialId, questionId);
+      if (record.questionId && record.materialId && record.questionKey === questionKey) return record;
       const updated = {
         ...record,
         questionId,
@@ -193,7 +194,13 @@ async function migrateVocabularyReviewIds(questions) {
       });
       store.delete(record.id);
     };
-    return { ...record, id: nextId, questionId, materialId };
+    return {
+      ...record,
+      id: nextId,
+      questionId,
+      materialId,
+      questionKey: createQuestionKey(materialId, questionId)
+    };
   };
 
   for (const storeName of stores) {
@@ -226,9 +233,10 @@ async function migrateVocabularyReviewIds(questions) {
           );
           if (!matchingQuestion) return entry;
           const nextId = createVocabularyReviewId(materialId, questionId);
-          if (nextId === entry.id && entry.questionId && entry.materialId) return entry;
+          const questionKey = createQuestionKey(materialId, questionId);
+          if (nextId === entry.id && entry.questionId && entry.materialId && entry.questionKey === questionKey) return entry;
           changed = true;
-          return { ...entry, id: nextId, questionId, materialId };
+          return { ...entry, id: nextId, questionId, materialId, questionKey };
         });
         if (changed) dailyStore.put({ ...set, items });
       });
@@ -347,7 +355,9 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
     const dailySet = await getRecord("dailyReviewSets", today);
     if (dailySet) {
       dailySet.items = (dailySet.items || []).map(entry =>
-        entry.id === item.id
+        (entry.questionKey && item.questionKey
+          ? entry.questionKey === item.questionKey
+          : entry.id === item.id)
           ? { ...entry, status: "answered", result }
           : entry
       );
@@ -722,8 +732,11 @@ async function startDailySpacedReviewItem(record) {
     const parsedId = parseVocabularyReviewId(record.id);
     const questionId = record.questionId || parsedId?.questionId;
     const materialId = record.materialId || parsedId?.materialId || "";
+    const questionKey = record.questionKey ||
+      (materialId && questionId ? createQuestionKey(materialId, questionId) : "");
     const question = studyDatabase.find(item =>
-      item.id === questionId && (!materialId || item.materialId === materialId)
+      (questionKey && item.questionKey === questionKey) ||
+      (item.id === questionId && (!materialId || item.materialId === materialId))
     );
     if (!question) {
       alert("この単語データが見つかりません。教材を再インポートしてください。");
@@ -731,6 +744,8 @@ async function startDailySpacedReviewItem(record) {
     }
     const item = {
       questionId,
+      sourceId: record.sourceId || question.sourceId || question.id,
+      questionKey: question.questionKey || createQuestionKey(question.materialId, question.sourceId || question.id),
       materialId: record.materialId || question.materialId || "",
       subject: record.subject || "英語",
       category: record.material || question.material || "単語",
