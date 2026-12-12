@@ -288,6 +288,84 @@ async function migrateMaterialMetadata(questions) {
   studyMaterials = [...materialsByTitle.values()].filter(material => !material.deleted);
 }
 
+// 旧historyを教材別のquestionProgressV2へ移行する。
+// sourceIdが旧questions上で1教材にだけ存在する場合に限り移行し、
+// 曖昧な履歴・対応問題のない履歴は旧historyに残す。
+// 既存V2進捗は上書きせず、何度実行しても増殖しない。
+async function migrateQuestionProgressV2(legacyQuestions) {
+  await dbReady;
+
+  const histories = await getAllRecords("history");
+  const materialsBySourceId = new Map();
+
+  for (const question of legacyQuestions || []) {
+    const sourceId = String(question.sourceId || question.id || "");
+    const materialId = question.materialId ? String(question.materialId) : "";
+    if (!sourceId || !materialId) continue;
+
+    if (!materialsBySourceId.has(sourceId)) {
+      materialsBySourceId.set(sourceId, new Set());
+    }
+    materialsBySourceId.get(sourceId).add(materialId);
+  }
+
+  let migratedCount = 0;
+  let ambiguousCount = 0;
+  let unmatchedCount = 0;
+  let existingCount = 0;
+
+  for (const history of histories) {
+    const sourceId = String(history.id || "");
+    if (!sourceId) {
+      unmatchedCount++;
+      continue;
+    }
+
+    const materialIds = materialsBySourceId.get(sourceId);
+    if (!materialIds || materialIds.size === 0) {
+      unmatchedCount++;
+      continue;
+    }
+    if (materialIds.size !== 1) {
+      ambiguousCount++;
+      continue;
+    }
+
+    const materialId = [...materialIds][0];
+    const questionKey = createQuestionKey(materialId, sourceId);
+    const existing = await getRecord("questionProgressV2", questionKey);
+    if (existing) {
+      existingCount++;
+      continue;
+    }
+
+    await saveRecord("questionProgressV2", {
+      id: questionKey,
+      questionKey,
+      materialId,
+      sourceId,
+      attempts: Number.isFinite(Number(history.attempts))
+        ? Number(history.attempts)
+        : 0,
+      correct: Number.isFinite(Number(history.correct))
+        ? Number(history.correct)
+        : 0,
+      lastAnsweredAt: history.lastAnsweredAt || null
+    });
+    migratedCount++;
+  }
+
+  const result = {
+    migratedCount,
+    ambiguousCount,
+    unmatchedCount,
+    existingCount,
+    legacyHistoryCount: histories.length
+  };
+  console.info("questionProgressV2移行:", result);
+  return result;
+}
+
 // 旧questionsを教材別のquestionBankV2へ移行する。
 // 旧ストアは照合完了まで保持し、移行先に既存レコードがあれば上書きしない。
 async function migrateQuestionBankV2(legacyQuestions) {
@@ -423,6 +501,7 @@ async function loadStudyDatabase() {
 
     // 教材別キーの新ストアへ移行し、新旧データを互換形式で読み込む。
     studyDatabase = await migrateQuestionBankV2(legacyDatabase);
+    await migrateQuestionProgressV2(legacyDatabase);
     await migrateVocabularyReviewIds(studyDatabase);
 
     console.log("IndexedDBから問題データを読み込みました。");
