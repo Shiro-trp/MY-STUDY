@@ -557,6 +557,9 @@ settingsButton.addEventListener("click", () => {
     section.hidden = !isSettingsOpen;
   });
 
+  // 設定画面を開くたびに端末内の保存値を読み直す。
+  if (!isSettingsOpen) loadReviewNotificationSettings();
+
   window.scrollTo({
     top: 0,
     behavior: "smooth"
@@ -685,8 +688,19 @@ notificationSave.addEventListener("click", async () => {
 
   const settings = {
     enabled: notificationEnabled.checked,
-    time: notificationTime.value || "19:00"
+    time: /^([01]\\d|2[0-3]):[0-5]\\d$/.test(notificationTime.value)
+      ? notificationTime.value : "19:00"
   };
+
+  // 通知サーバーの状態にかかわらず、ユーザーの設定値は先に端末へ保存する。
+  try {
+    localStorage.setItem(REVIEW_NOTIFICATION_SETTINGS_KEY, JSON.stringify(settings));
+  } catch (error) {
+    console.error("通知設定を端末に保存できませんでした。", error);
+    notificationStatus.textContent = "端末への保存に失敗しました。ブラウザの保存領域を確認してください。";
+    notificationSave.disabled = false;
+    return;
+  }
 
   try {
     if (settings.enabled) {
@@ -695,13 +709,12 @@ notificationSave.addEventListener("click", async () => {
       await disableOrUpdateReviewPush(settings);
     }
 
-    localStorage.setItem(REVIEW_NOTIFICATION_SETTINGS_KEY, JSON.stringify(settings));
     notificationStatus.textContent = settings.enabled
       ? `毎日${settings.time}に復習通知を送る設定にしました。`
       : "復習通知をOFFにしました。";
   } catch (error) {
-    console.error("復習通知の設定に失敗しました。", error);
-    notificationStatus.textContent = error.message || "通知設定を保存できませんでした。";
+    console.error("復習通知の配信設定の同期に失敗しました。", error);
+    notificationStatus.textContent = `設定は端末に保存しましたが、通知配信の同期に失敗しました：${error.message || "通信エラー"}`;
   } finally {
     notificationSave.disabled = false;
   }
@@ -777,6 +790,87 @@ restoreButton.addEventListener("click", async () => {
 
   } finally {
     restoreButton.disabled = false;
+  }
+});
+
+// ===================================
+// データ診断（読み取り専用）
+// ===================================
+
+const diagnosticsButton = document.getElementById("data-diagnostics-button");
+const diagnosticsResult = document.getElementById("data-diagnostics-result");
+
+diagnosticsButton.addEventListener("click", async () => {
+  diagnosticsButton.disabled = true;
+  diagnosticsResult.textContent = "端末内のデータを確認しています...";
+
+  try {
+    await dbReady;
+    const storeNames = [
+      "questions", "history", "sessions", "synonyms",
+      "materials", "reviewItems", "reviewSchedules", "dailyReviewSets"
+    ];
+    const recordsByStore = {};
+    for (const storeName of storeNames) {
+      recordsByStore[storeName] = await getAllRecords(storeName);
+    }
+
+    const questions = recordsByStore.questions;
+    const materials = recordsByStore.materials;
+    const materialIds = new Set(materials.map(item => item.id));
+    const questionIds = new Set(questions.map(item => String(item.id)));
+    const missingQuestionIds = questions.filter(item => item.id === undefined || item.id === null || item.id === "").length;
+    const missingMaterialReferences = questions.filter(item =>
+      item.materialId && !materialIds.has(item.materialId)
+    ).length;
+
+    const labels = {
+      questions: "問題データ",
+      history: "学習履歴",
+      sessions: "学習セッション",
+      synonyms: "類義語データ",
+      materials: "教材情報",
+      reviewItems: "保存した問題",
+      reviewSchedules: "復習スケジュール",
+      dailyReviewSets: "日別復習セット"
+    };
+
+    const list = document.createElement("ul");
+    list.className = "data-diagnostics-list";
+    for (const storeName of storeNames) {
+      const item = document.createElement("li");
+      item.textContent = `${labels[storeName]}：${recordsByStore[storeName].length.toLocaleString("ja-JP")}件`;
+      list.appendChild(item);
+    }
+
+    const checks = document.createElement("p");
+    checks.className = "data-diagnostics-checks";
+    checks.textContent = missingQuestionIds === 0 && missingMaterialReferences === 0
+      ? "基本チェック：問題IDの欠落なし／教材参照の不整合なし"
+      : `要確認：問題ID欠落 ${missingQuestionIds}件／教材参照不整合 ${missingMaterialReferences}件`;
+
+    diagnosticsResult.replaceChildren();
+    diagnosticsResult.append(list, checks);
+
+    if (navigator.storage && navigator.storage.estimate) {
+      const estimate = await navigator.storage.estimate();
+      if (Number.isFinite(estimate.usage) && Number.isFinite(estimate.quota)) {
+        const storage = document.createElement("p");
+        storage.className = "data-diagnostics-storage";
+        storage.textContent = `ブラウザ保存領域の使用量：約${(estimate.usage / 1024 / 1024).toFixed(1)} MB / ${(estimate.quota / 1024 / 1024).toFixed(0)} MB`;
+        diagnosticsResult.appendChild(storage);
+      }
+    }
+
+    const note = document.createElement("p");
+    note.className = "data-diagnostics-note";
+    note.textContent = "この診断はデータを変更しません。教材をまたぐ過去のID衝突や、端末外のバックアップとの一致までは判定しません。";
+    diagnosticsResult.appendChild(note);
+  } catch (error) {
+    console.error("データ診断に失敗しました。", error);
+    diagnosticsResult.textContent = error.message || "データ診断に失敗しました。";
+  } finally {
+    diagnosticsButton.disabled = false;
   }
 });
 
