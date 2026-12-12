@@ -2595,3 +2595,98 @@ input[type="radio"] {
     width: auto;
   }
 }
+
+
+/* 復習スケジュールカード：情報を整理した縦型レイアウト */
+.review-schedule-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 11px;
+  padding: 14px;
+}
+
+.review-schedule-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.review-schedule-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.review-schedule-subject {
+  color: #26344d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.review-schedule-material {
+  color: #718096;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.review-schedule-question {
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.review-schedule-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.review-schedule-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.review-schedule-detail span {
+  color: #718096;
+  font-size: 10px;
+}
+
+.review-schedule-detail strong {
+  color: #34445e;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.review-schedule-last-touched {
+  margin: -3px 0 0;
+  color: #8792a3;
+  font-size: 10px;
+}
+
+.review-schedule-item .review-schedule-action {
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+}
+
+@media (max-width: 360px) {
+  .review-schedule-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-schedule-card-heading {
+    align-items: flex-start;
+  }
+}
