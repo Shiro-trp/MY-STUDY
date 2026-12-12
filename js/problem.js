@@ -370,6 +370,7 @@ async function loadStudyDatabase() {
 
     // 旧データを教材管理ストアへ移行
     await migrateMaterialMetadata(studyDatabase);
+    await migrateVocabularyReviewIds(studyDatabase);
 
     console.log("IndexedDBから問題データを読み込みました。");
 
@@ -1557,7 +1558,7 @@ document.getElementById("instant-result-back-button")
 
 function createVocabularyReviewItem(question, isJapaneseToEnglish = false) {
   return {
-    id: `vocab:${question.id}`,
+    id: createVocabularyReviewId(question.materialId, question.id),
     type: "vocabulary",
     questionId: question.id,
     prompt: isJapaneseToEnglish ? question.meaning : question.word,
@@ -1940,7 +1941,8 @@ instantQuestionResults.push({
   // 最終接触日・正誤・不正解回数を問題単位で記録する。
   try {
     await recordSpacedReviewAttempt({
-      id: `vocab:${question.id}`,
+      id: createVocabularyReviewId(question.materialId, question.id),
+      questionId: question.id,
       subject: currentSubject || "英語",
       material: question.material || "",
       materialId: question.materialId || "",
@@ -2653,7 +2655,7 @@ async function startSavedVocabularyUnitReview(items, groupLabel) {
   const validItems = items
     .map(item => ({
       item,
-      question: studyDatabase.find(entry => entry.id === item.questionId)
+      question: studyDatabase.find(entry => entry.id === item.questionId && (!item.materialId || entry.materialId === item.materialId))
     }))
     .filter(entry => entry.question);
 
@@ -2699,7 +2701,7 @@ async function startSavedVocabularyUnitReview(items, groupLabel) {
 
 async function startSavedVocabularyReview(item) {
   exerciseReturnView = "review-view";
-  const question = studyDatabase.find(entry => entry.id === item.questionId);
+  const question = studyDatabase.find(entry => entry.id === item.questionId && (!item.materialId || entry.materialId === item.materialId));
 
   if (!question) {
     alert("この単語データが見つかりません。教材データを再インポートしてからお試しください。");
