@@ -746,6 +746,10 @@ async function renderIncorrectReviewLibrary() {
 async function startDailySpacedReviewItem(record) {
   if (!record) return;
 
+  // 今日の復習・復習スケジュール・間違えた問題の各一覧から開始した演習は、
+  // 種類や途中の正誤記録にかかわらず復習メニューへ戻す。
+  exerciseReturnView = "review-view";
+
   if (record.id.startsWith("math:")) {
     if (!record.questionData) {
       alert("この数学問題のデータがありません。今後の演習から復習対象に登録されます。");
@@ -763,9 +767,9 @@ async function startDailySpacedReviewItem(record) {
       difficulty: data.difficulty || "basic",
       subject: record.subject || "数学"
     };
-    startSavedMathReview(item);
     mathSpacedReviewMode = true;
     mathSpacedReviewId = record.id;
+    startSavedMathReview(item);
     return;
   }
 
