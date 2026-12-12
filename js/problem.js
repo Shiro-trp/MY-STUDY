@@ -288,6 +288,61 @@ async function migrateMaterialMetadata(questions) {
   studyMaterials = [...materialsByTitle.values()].filter(material => !material.deleted);
 }
 
+// 旧questionsを教材別のquestionBankV2へ移行する。
+// 旧ストアは照合完了まで保持し、移行先に既存レコードがあれば上書きしない。
+async function migrateQuestionBankV2(legacyQuestions) {
+  await dbReady;
+  let migratedCount = 0;
+  let skippedCount = 0;
+
+  for (const question of legacyQuestions || []) {
+    const materialId = question.materialId;
+    const sourceId = String(question.sourceId || question.id || "");
+
+    if (!materialId || !sourceId) {
+      skippedCount++;
+      continue;
+    }
+
+    const questionKey = createQuestionKey(materialId, sourceId);
+    const existing = await getRecord("questionBankV2", questionKey);
+    if (existing) continue;
+
+    await saveRecord("questionBankV2", {
+      ...question,
+      id: questionKey,
+      questionKey,
+      sourceId,
+      materialId
+    });
+    migratedCount++;
+  }
+
+  const migratedRecords = await getAllRecords("questionBankV2");
+  const normalizedRecords = migratedRecords.map(record => ({
+    ...record,
+    id: String(record.sourceId || ""),
+    sourceId: String(record.sourceId || ""),
+    questionKey: record.questionKey || record.id
+  })).filter(record => record.id);
+
+  // 移行できなかった旧レコードは旧形式のまま画面で利用できるように残す。
+  const migratedKeys = new Set(migratedRecords.map(record => record.id));
+  const remainingLegacy = (legacyQuestions || []).filter(question => {
+    if (!question.materialId || !question.id) return true;
+    return !migratedKeys.has(createQuestionKey(question.materialId, question.sourceId || question.id));
+  });
+
+  console.info("questionBankV2移行:", {
+    migratedCount,
+    skippedCount,
+    totalV2: migratedRecords.length,
+    remainingLegacy: remainingLegacy.length
+  });
+
+  return [...normalizedRecords, ...remainingLegacy];
+}
+
 async function loadCSVFile(file, materialInfo) {
   const fileName = file.name;
 
@@ -362,14 +417,12 @@ async function loadStudyDatabase() {
   try {
     await dbReady;
 
-    // IndexedDBから問題データを読み込む
-    const savedDatabase = await getAllRecords("questions");
+    // 旧問題データを読み込み、教材情報を補完する。
+    const legacyDatabase = await getAllRecords("questions");
+    await migrateMaterialMetadata(legacyDatabase);
 
-    // 教材未登録でも問題集メニューを利用できるようにする
-    studyDatabase = savedDatabase;
-
-    // 旧データを教材管理ストアへ移行
-    await migrateMaterialMetadata(studyDatabase);
+    // 教材別キーの新ストアへ移行し、新旧データを互換形式で読み込む。
+    studyDatabase = await migrateQuestionBankV2(legacyDatabase);
     await migrateVocabularyReviewIds(studyDatabase);
 
     console.log("IndexedDBから問題データを読み込みました。");
