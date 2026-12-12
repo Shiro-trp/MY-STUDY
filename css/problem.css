@@ -2147,3 +2147,41 @@ input[type="radio"] {
   .daily-spaced-review-card { padding: 14px; }
   .daily-spaced-review-item { align-items: flex-start; }
 }
+
+
+/* 復習メニュー：保存問題ライブラリ */
+.review-library-section {
+  margin: 28px 0 20px;
+}
+.review-library-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.review-library-heading h2 {
+  margin: 3px 0 6px;
+  font-size: 19px;
+}
+.review-library-heading p:not(.eyebrow) {
+  margin: 0;
+  color: #718096;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.review-library-heading .review-count {
+  flex: 0 0 auto;
+  margin: 0 0 2px;
+  color: #4263eb;
+  font-weight: 700;
+}
+.review-subject-group {
+  padding-top: 4px;
+}
+@media (max-width: 480px) {
+  .review-library-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
