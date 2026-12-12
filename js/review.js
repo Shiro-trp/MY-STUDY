@@ -46,7 +46,7 @@ async function initializeReviewButton(button, item) {
   button.disabled = true;
   try {
     const saved = await getReviewItem(item.id);
-    setReviewButtonState(button, Boolean(saved));
+    setReviewButtonState(button, Boolean(saved?.manualSaved));
   } catch (error) {
     console.error("ブックマーク状態を確認できませんでした。", error);
   } finally {
@@ -59,8 +59,16 @@ async function initializeReviewButton(button, item) {
     try {
       const saved = await getReviewItem(item.id);
 
-      if (saved) {
-        await removeReviewItem(item.id);
+      if (saved?.manualSaved) {
+        if (saved.autoSaved) {
+          await saveRecord("reviewItems", {
+            ...saved,
+            manualSaved: false,
+            updatedAt: new Date().toISOString()
+          });
+        } else {
+          await removeReviewItem(item.id);
+        }
         setReviewButtonState(button, false);
       } else {
         await saveReviewItem(item, "manual");
