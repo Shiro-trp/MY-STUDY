@@ -170,7 +170,12 @@ async function migrateVocabularyReviewIds(questions) {
     const nextId = createVocabularyReviewId(materialId, questionId);
     if (nextId === record.id) {
       if (record.questionId && record.materialId) return record;
-      const updated = { ...record, questionId, materialId };
+      const updated = {
+        ...record,
+        questionId,
+        materialId,
+        questionKey: createQuestionKey(materialId, questionId)
+      };
       store.put(updated);
       return updated;
     }
@@ -183,7 +188,8 @@ async function migrateVocabularyReviewIds(questions) {
         ...record,
         id: nextId,
         questionId,
-        materialId
+        materialId,
+        questionKey: createQuestionKey(materialId, questionId)
       });
       store.delete(record.id);
     };
@@ -282,6 +288,15 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
     ...existing,
     id: item.id,
     questionId: item.questionId || existing?.questionId || parseVocabularyReviewId(item.id)?.questionId || "",
+    sourceId: item.sourceId || existing?.sourceId || item.questionId || "",
+    questionKey: item.questionKey || existing?.questionKey ||
+      ((item.materialId || existing?.materialId || parseVocabularyReviewId(item.id)?.materialId) &&
+       (item.sourceId || existing?.sourceId || item.questionId || parseVocabularyReviewId(item.id)?.questionId)
+        ? createQuestionKey(
+            item.materialId || existing?.materialId || parseVocabularyReviewId(item.id)?.materialId,
+            item.sourceId || existing?.sourceId || item.questionId || parseVocabularyReviewId(item.id)?.questionId
+          )
+        : ""),
     subject: item.subject || existing?.subject || "その他",
     material: item.material || existing?.material || "",
     materialId: item.materialId || existing?.materialId || parseVocabularyReviewId(item.id)?.materialId || "",
@@ -450,6 +465,10 @@ async function generateDailySpacedReviewSet() {
     limit: DAILY_REVIEW_LIMIT,
     items: selected.map(record => ({
       id: record.id,
+      questionId: record.questionId || "",
+      sourceId: record.sourceId || record.questionId || "",
+      materialId: record.materialId || "",
+      questionKey: record.questionKey || "",
       subject: record.subject || "その他",
       status: "pending"
     }))
