@@ -603,7 +603,6 @@ async function renderReviewScheduleManagement() {
     const card = document.createElement("article");
     card.className = "review-schedule-item";
 
-    // 優先度は既存のスコアを基準に3段階で表示する。
     const priorityLevel = record.priorityScore >= 500
       ? "high"
       : record.priorityScore >= 180
@@ -611,35 +610,22 @@ async function renderReviewScheduleManagement() {
         : "low";
     card.classList.add(`priority-${priorityLevel}`);
 
-    const main = document.createElement("div");
-    main.className = "review-schedule-main";
+    const heading = document.createElement("div");
+    heading.className = "review-schedule-card-heading";
 
-    const title = document.createElement("strong");
-    title.className = "review-schedule-question";
-    title.textContent = `${index + 1}. ${record.prompt || "問題"}`;
+    const context = document.createElement("div");
+    context.className = "review-schedule-context";
 
-    const resultLabel = {
-      correct: "直近：正解",
-      incorrect: "直近：不正解",
-      timeout: "直近：時間切れ",
-      unanswered: "直近：未解答"
-    }[record.lastResult] || "直近：記録なし";
+    const subject = document.createElement("span");
+    subject.className = "review-schedule-subject";
+    subject.textContent = record.subject || "その他";
 
-    const meta = document.createElement("p");
-    const stage = `第${Math.min((record.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length)}段階`;
-    const dueLabel = record.nextReviewDate
-      ? (record.nextReviewDate <= today ? "復習予定：今日・期限超過" : `復習予定：${record.nextReviewDate}`)
-      : "復習予定：未設定";
-    meta.textContent = [
-      record.subject || "その他",
-      record.material || "",
-      record.unit || "",
-      stage,
-      resultLabel,
-      `間違い ${record.incorrectCount || 0}回`,
-      dueLabel,
-      record.lastTouchedDate ? `最終接触：${record.lastTouchedDate}` : ""
-    ].filter(Boolean).join(" ・ ");
+    const material = document.createElement("span");
+    material.className = "review-schedule-material";
+    material.textContent = record.material || record.category || "";
+
+    context.append(subject);
+    if (material.textContent) context.append(material);
 
     const priority = document.createElement("span");
     priority.className = "review-schedule-priority";
@@ -648,16 +634,57 @@ async function renderReviewScheduleManagement() {
       : priorityLevel === "medium"
         ? "中優先"
         : "通常";
+    heading.append(context, priority);
 
-    main.append(title, meta, priority);
+    const title = document.createElement("strong");
+    title.className = "review-schedule-question";
+    title.textContent = record.unit
+      ? `${record.unit}｜${record.prompt || "問題"}`
+      : `${index + 1}. ${record.prompt || "問題"}`;
+
+    const resultLabel = {
+      correct: "正解",
+      incorrect: "不正解",
+      timeout: "時間切れ",
+      unanswered: "未解答"
+    }[record.lastResult] || "記録なし";
+
+    const stage = `第${Math.min((record.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length)}段階`;
+    const dueLabel = record.nextReviewDate
+      ? (record.nextReviewDate <= today ? "今日・期限超過" : record.nextReviewDate)
+      : "未設定";
+
+    const details = document.createElement("div");
+    details.className = "review-schedule-details";
+    [
+      ["復習段階", stage],
+      ["次回復習", dueLabel],
+      ["前回の結果", resultLabel],
+      ["不正解回数", `${record.incorrectCount || 0}回`]
+    ].forEach(([label, value]) => {
+      const item = document.createElement("div");
+      item.className = "review-schedule-detail";
+      const name = document.createElement("span");
+      name.textContent = label;
+      const data = document.createElement("strong");
+      data.textContent = value;
+      item.append(name, data);
+      details.appendChild(item);
+    });
+
+    const lastTouched = document.createElement("p");
+    lastTouched.className = "review-schedule-last-touched";
+    lastTouched.textContent = record.lastTouchedDate
+      ? `最終接触：${record.lastTouchedDate}`
+      : "最終接触：記録なし";
 
     const action = document.createElement("button");
     action.type = "button";
-    action.className = "secondary-button";
+    action.className = "secondary-button review-schedule-action";
     action.textContent = "解き直す";
     action.addEventListener("click", () => startDailySpacedReviewItem(record));
 
-    card.append(main, action);
+    card.append(heading, title, details, lastTouched, action);
     list.appendChild(card);
   });
 }
