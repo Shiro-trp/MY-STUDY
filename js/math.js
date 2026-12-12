@@ -1243,7 +1243,7 @@ function renderMathQuestions() {
     mathReviewMode
       ? (mathReviewDescription || "復習問題｜解き直し")
       : `${mathCurrentQuestions.length}問｜すべて解答してからまとめて採点`;
-  document.getElementById("math-retry-button").hidden = mathReviewMode;
+  document.getElementById("math-retry-button").hidden = true;
   activeExerciseView = "math-exercise-view";
   mathStartedAt = Date.now();
   mathActiveQuestionIndex = null;
@@ -1389,8 +1389,7 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
   document.getElementById("math-result-time").textContent =
     `解答時間：${Math.floor(elapsedSeconds / 60)}分${elapsedSeconds % 60}秒｜未回答：${unansweredCount}問`;
   document.getElementById("math-elapsed-time").textContent = "採点完了";
-  document.getElementById("math-retry-button").hidden =
-    mathReviewMode || !mathCurrentQuestions.some(question => question.result !== "correct");
+  document.getElementById("math-retry-button").hidden = false;
 
   const list = document.getElementById("math-result-list");
   list.replaceChildren();
@@ -1490,15 +1489,14 @@ document.getElementById("math-back-settings-button")
   .addEventListener("click", returnFromExerciseResult);
 document.getElementById("math-retry-button")
   .addEventListener("click", () => {
-    const incorrectQuestions = mathCurrentQuestions.filter(
-      question => question.result !== "correct"
-    );
-    if (incorrectQuestions.length === 0) return;
+    if (!mathCurrentQuestions.length) return;
 
     mathLastSettings = null;
     mathReviewMode = true;
-    mathReviewDescription = "間違えた問題｜解き直し";
-    mathCurrentQuestions = incorrectQuestions.map(question => ({
+    mathSpacedReviewMode = false;
+    mathSpacedReviewId = null;
+    mathReviewDescription = "もう一度演習｜全問";
+    mathCurrentQuestions = mathCurrentQuestions.map(question => ({
       ...question,
       userAnswer: "",
       result: null,
