@@ -564,6 +564,12 @@ async function saveSynonymStatus() {
 // 現在の判定結果
 let synonymStatus = {};
 
+function getSynonymCandidateStatus(candidate) {
+  return synonymStatus[candidate.id] ||
+    (candidate.legacyId ? synonymStatus[candidate.legacyId] : null) ||
+    "pending";
+}
+
 // 類義語候補の抽出
 
 function generateSynonymCandidates() {
@@ -593,16 +599,23 @@ function generateSynonymCandidates() {
   for (const [meaning, words] of candidates) {
     if (words.length < 2) continue;
 
-    // 単語をID順に並べて、安定した候補IDを作る
-    const wordIds = words
-      .map(item => item.id)
+    // 教材別の問題キーで候補を識別し、別教材の同一sourceId衝突を防ぐ。
+    const wordKeys = words
+      .map(item => item.questionKey ||
+        (item.materialId ? createQuestionKey(item.materialId, item.sourceId || item.id) : String(item.id)))
       .sort();
+    // 旧形式の判定状態を引き継ぐため、従来IDも併記する。
+    const legacyWordIds = words.map(item => item.id).sort();
 
     result.push({
-      id: `SYN-${wordIds.join("-")}`,
+      id: `SYN2-${wordKeys.map(encodeURIComponent).join("-")}`,
+      legacyId: `SYN-${legacyWordIds.join("-")}`,
       meaning,
       words: words.map(item => ({
         id: item.id,
+        sourceId: item.sourceId || item.id,
+        materialId: item.materialId || "",
+        questionKey: item.questionKey || "",
         word: item.word
       }))
     });
@@ -641,7 +654,7 @@ function displaySynonymCandidates() {
       meaning.includes(keyword) ||
       words.includes(keyword);
 
-    const status = synonymStatus[candidate.id] || "pending";
+    const status = getSynonymCandidateStatus(candidate);
 
     const matchesFilter =
       currentSynonymFilter === "all" ||
@@ -694,7 +707,7 @@ function displaySynonymCandidates() {
 
     // 現在の状態
     const status = document.createElement("span");
-    const currentStatus = synonymStatus[candidate.id] || "pending";
+    const currentStatus = getSynonymCandidateStatus(candidate);
 
     status.className = `synonym-status ${currentStatus}`;
 
@@ -2565,12 +2578,14 @@ importButton.addEventListener("click", async () => {
       newMaterials.push(materialInfo);
     }
 
-    const usedIds = new Set();
+    // IDの重複は教材内だけで判定する。教材が異なれば同じsourceIdを使用できる。
+    const usedQuestionKeys = new Set();
     for (const item of newDatabase) {
-      if (usedIds.has(item.id)) {
-        throw new Error(`ID「${item.id}」が重複しています。`);
+      const questionKey = createQuestionKey(item.materialId, item.id);
+      if (usedQuestionKeys.has(questionKey)) {
+        throw new Error(`教材「${item.material}」内でID「${item.id}」が重複しています。`);
       }
-      usedIds.add(item.id);
+      usedQuestionKeys.add(questionKey);
     }
     if (newDatabase.length === 0) {
       throw new Error("有効なデータがありません。");
@@ -2578,14 +2593,37 @@ importButton.addEventListener("click", async () => {
 
     status.textContent = "データを保存しています...";
     for (const material of newMaterials) {
+      // 再登録時はdeletedフラグを解除し、教材を再び利用可能にする。
       await saveRecord("materials", material);
     }
+
+    // 新規・再取り込みともに教材別V2ストアへ保存する。
+    // 学習進捗はquestionProgressV2に独立しているため、問題本文だけを更新する。
     for (const item of newDatabase) {
-      await saveRecord("questions", item);
+      const sourceId = String(item.id);
+      const questionKey = createQuestionKey(item.materialId, sourceId);
+      const existing = await getRecord("questionBankV2", questionKey);
+      await saveRecord("questionBankV2", {
+        ...(existing || {}),
+        ...item,
+        id: questionKey,
+        questionKey,
+        sourceId,
+        materialId: String(item.materialId)
+      });
+      item.sourceId = sourceId;
+      item.questionKey = questionKey;
     }
 
-    const updatedQuestions = new Map(studyDatabase.map(item => [item.id, item]));
-    newDatabase.forEach(item => updatedQuestions.set(item.id, item));
+    // メモリ上も複合キーで統合し、別教材の同一sourceIdを保持する。
+    const updatedQuestions = new Map(
+      studyDatabase.map(item => {
+        const key = item.questionKey ||
+          (item.materialId ? createQuestionKey(item.materialId, item.sourceId || item.id) : `legacy:${item.id}`);
+        return [key, { ...item, questionKey: item.questionKey || (item.materialId ? key : undefined) }];
+      })
+    );
+    newDatabase.forEach(item => updatedQuestions.set(item.questionKey, item));
     studyDatabase = [...updatedQuestions.values()];
 
     const updatedMaterials = new Map(studyMaterials.map(item => [item.id, item]));
