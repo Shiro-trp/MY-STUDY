@@ -125,53 +125,59 @@
           <div id="daily-spaced-review-list" class="daily-spaced-review-list"></div>
         </section>
 
-        <section class="review-schedule-section" aria-labelledby="review-schedule-title">
-          <div class="review-schedule-heading">
-            <div>
-              <p class="eyebrow">REVIEW SCHEDULE</p>
-              <h2 id="review-schedule-title">復習スケジュール</h2>
-              <p>復習段階・最終結果・間違えた回数を確認できます。優先度の高い問題から表示します。</p>
-            </div>
+        <details class="review-accordion">
+          <summary class="review-accordion-summary">
+            <span class="review-accordion-title">復習スケジュール</span>
             <strong id="review-schedule-count" class="review-count">読み込み中...</strong>
-          </div>
-          <div id="review-schedule-list" class="review-schedule-list"></div>
-        </section>
-
-        <section class="review-unit-section" aria-labelledby="review-unit-title">
-          <div class="review-unit-heading">
-            <div>
-              <p class="eyebrow">UNIT REVIEW</p>
-              <h2 id="review-unit-title">単元・UNIT別復習</h2>
-              <p>保存した問題を単元や教材ごとにまとめて解き直せます。</p>
+          </summary>
+          <div class="review-accordion-content">
+            <div class="review-schedule-heading">
+              <div>
+                <p>復習段階・最終結果・間違えた回数を確認できます。優先度の高い問題から表示します。</p>
+              </div>
             </div>
+            <div id="review-schedule-list" class="review-schedule-list"></div>
+          </div>
+        </details>
+
+        <details class="review-accordion">
+          <summary class="review-accordion-summary">
+            <span class="review-accordion-title">単元・UNIT別復習</span>
             <strong id="review-unit-count" class="review-count">読み込み中...</strong>
-          </div>
-          <div id="review-unit-list" class="review-unit-list"></div>
-        </section>
-
-        <section class="review-schedule-section" aria-labelledby="incorrect-review-title">
-          <div class="review-schedule-heading">
-            <div>
-              <p class="eyebrow">INCORRECT QUESTIONS</p>
-              <h2 id="incorrect-review-title">間違えた問題</h2>
-              <p>これまでの演習で一度でも間違えた問題を、間違いの回数が多い順に確認できます。</p>
+          </summary>
+          <div class="review-accordion-content">
+            <div class="review-unit-heading">
+              <div><p>保存した問題を単元や教材ごとにまとめて解き直せます。</p></div>
             </div>
+            <div id="review-unit-list" class="review-unit-list"></div>
+          </div>
+        </details>
+
+        <details class="review-accordion">
+          <summary class="review-accordion-summary">
+            <span class="review-accordion-title">間違えた問題</span>
             <strong id="incorrect-review-count" class="review-count">読み込み中...</strong>
-          </div>
-          <div id="incorrect-review-list" class="review-schedule-list"></div>
-        </section>
-
-        <section class="review-library-section" aria-labelledby="review-library-title">
-          <div class="review-library-heading">
-            <div>
-              <p class="eyebrow">SAVED QUESTIONS</p>
-              <h2 id="review-library-title">保存した問題</h2>
-              <p>自分で保存した問題を科目・教材・単元ごとに確認できます。</p>
+          </summary>
+          <div class="review-accordion-content">
+            <div class="review-schedule-heading">
+              <div><p>一度でも間違えた問題を、間違いの回数が多い順に表示します。</p></div>
             </div>
-            <strong id="review-count" class="review-count">読み込み中...</strong>
+            <div id="incorrect-review-list" class="review-schedule-list"></div>
           </div>
-          <div id="review-list"></div>
-        </section>
+        </details>
+
+        <details class="review-accordion">
+          <summary class="review-accordion-summary">
+            <span class="review-accordion-title">保存した問題</span>
+            <strong id="review-count" class="review-count">読み込み中...</strong>
+          </summary>
+          <div class="review-accordion-content">
+            <div class="review-library-heading">
+              <div><p>自分で保存した問題を科目・教材・単元ごとに確認できます。</p></div>
+            </div>
+            <div id="review-list"></div>
+          </div>
+        </details>
       </section>
       <!-- ルーティン一覧 -->
       <section class="page-view" id="routine-view" hidden>
