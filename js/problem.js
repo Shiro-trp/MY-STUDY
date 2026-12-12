@@ -1636,11 +1636,6 @@ function displayInstantQuestions() {
     "instant-exercise-result"
   ).hidden = true;
 
-  // 復習ボタンを初期状態に戻す
-  document.getElementById(
-  "retry-incorrect-button"
-  ).hidden = false;
-
   // 問題画面を表示
   document.querySelector(
     "#instant-exercise-view .exercise-header"
@@ -2429,68 +2424,19 @@ async function finishInstantExercise() {
     });
   }
 
-  // 間違えた問題がなければ復習ボタンを非表示
-document.getElementById("retry-incorrect-button").hidden =
-  wrongQuestions.length === 0;
 }
 
 // ===================================
 // ⑳ 演習結果画面のボタン
 // ===================================
 
-// もう一度演習
+// もう一度演習：直前に解いた問題セット・出題形式をそのまま再利用する。
 document.getElementById("redo-instant-button")
   .addEventListener("click", () => {
-    if (exerciseReturnView === "review-view") {
-      // 復習から開始した場合は、途中で復習モードの判定フラグが解除されても
-      // 同じ問題・同じ出題形式で再開し、復習メニューへの戻り先を維持する。
-      instantAccuracyExcluded = true;
-      displayInstantQuestions();
-      return;
-    }
+    if (!currentQuestions.length) return;
 
-    // 通常演習は従来どおり、前回の条件で問題を再抽出する。
-    generateInstantQuestions();
-  });
-
-// 間違えた問題だけ復習
-document.getElementById("retry-incorrect-button")
-  .addEventListener("click", () => {
-
-    // 不正解・時間切れの問題を抽出
-    const wrongResults = instantQuestionResults.filter(
-      item => item.result !== "correct"
-    );
-
-    if (wrongResults.length === 0) {
-      return;
-    }
-
-    // 元の問題データを取得
-    const wrongQuestions = wrongResults
-      .map(result =>
-        studyDatabase.find(question =>
-          question.id === result.id &&
-          (!result.materialId || question.materialId === result.materialId)
-        )
-      )
-      .filter(question => question !== undefined);
-
-    // 選択肢を再生成
-    const wrongChoices = wrongQuestions.map(generateChoices);
-
-    // 選択肢を作れない場合は中断
-    if (wrongChoices.some(choices => choices === null)) {
-      alert("復習問題の選択肢を作成できませんでした。");
-      return;
-    }
-
-    // 復習用の問題セットに切り替え
-    currentQuestions = wrongQuestions;
-    currentQuestionChoices = wrongChoices;
+    // 再演習は通常の正答率集計から除外し、教材選択画面にも戻さない。
     instantAccuracyExcluded = true;
-
-    // 演習開始
     displayInstantQuestions();
   });
 
