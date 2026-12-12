@@ -565,9 +565,18 @@ async function saveSynonymStatus() {
 let synonymStatus = {};
 
 function getSynonymCandidateStatus(candidate) {
-  return synonymStatus[candidate.id] ||
-    (candidate.legacyId ? synonymStatus[candidate.legacyId] : null) ||
-    "pending";
+  if (synonymStatus[candidate.id]) return synonymStatus[candidate.id];
+
+  // 旧IDが複数の新候補に対応する場合、誤った教材へ判定を引き継がない。
+  if (candidate.legacyId) {
+    const legacyMatches = synonymCandidates.filter(
+      item => item.legacyId === candidate.legacyId
+    );
+    if (legacyMatches.length === 1 && synonymStatus[candidate.legacyId]) {
+      return synonymStatus[candidate.legacyId];
+    }
+  }
+  return "pending";
 }
 
 // 類義語候補の抽出
