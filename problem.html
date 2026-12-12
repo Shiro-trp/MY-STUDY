@@ -76,33 +76,6 @@
 
       </section>
 
-      <!-- 問題集トップ -->
-      <section class="page-view" id="home-view">
-        <div class="page-title">
-          <p class="eyebrow">MY LEARNING</p>
-          <p>今日の学習に取り組もう。</p>
-        </div>
-
-        <div class="main-menu">
-          <button class="menu-card instant-card" data-view="instant-view">
-            <span class="menu-icon"><img src="./assets/icons/problem.png" alt=""></span>
-            <span class="menu-title">問題集</span>
-            <span class="menu-description">
-              教科や問題数を設定して演習・テストに取り組む
-            </span>
-            <span class="menu-arrow">→</span>
-          </button>
-        </div>
-
-        <div class="info-card">
-          <p class="info-title">MY STUDY の学習記録</p>
-          <p class="info-description">
-            演習した問題数や正答率、解答時間を記録して、
-            学習状況を分析できるようにしていくよ。
-          </p>
-        </div>
-      </section>
-
       <!-- 復習メニュー -->
       <section class="page-view" id="review-view" hidden>
         <div class="page-title">
@@ -327,37 +300,8 @@
 
       </section>
 
-      <!-- 即興演習画面 -->
-      <section class="page-view" id="instant-view" hidden>
-        <button class="back-button view-back" data-view="home-view">
-          ← 問題集に戻る
-        </button>
-
-        <div class="page-title">
-          <p class="eyebrow">QUICK PRACTICE</p>
-          <h1>即興演習・テスト</h1>
-          <p>その場で条件を設定して演習を作成しよう。</p>
-        </div>
-
-        <div class="empty-card">
-          <span class="empty-icon">✏️</span>
-          <h2>演習条件を設定</h2>
-          <p id="database-status">データベースを読み込み中...</p>
-          <p>
-            教科・単元・難易度・問題数を自由に選択できるようにするよ。
-          </p>
-          <button class="primary-button" id="create-instant-button">
-            演習設定へ進む
-          </button>
-        </div>
-      </section>
-      
       <!-- 即興演習の設定画面 -->
       <section class="page-view" id="instant-settings-view" hidden>
-
-        <button class="back-button view-back" data-view="instant-view">
-          ← 即興演習に戻る
-        </button>
 
         <div class="page-title">
           <p class="eyebrow">PRACTICE SETTINGS</p>
