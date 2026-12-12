@@ -1144,17 +1144,35 @@ const STUDY_HISTORY_KEY = "myStudyHistory";
 const STUDY_SESSIONS_KEY = "myStudySessions";
 
 // 学習履歴を読み込む
+function getStudyHistoryKey(question) {
+  return question?.questionKey || question?.id || "";
+}
+
+// 学習履歴を読み込む。V2問題は教材別キーを優先し、旧問題は旧IDを使う。
 async function loadStudyHistory() {
   try {
-    const records = await getAllRecords("history");
+    const [legacyRecords, progressRecords] = await Promise.all([
+      getAllRecords("history"),
+      getAllRecords("questionProgressV2")
+    ]);
 
     const history = {};
 
-    records.forEach(record => {
+    legacyRecords.forEach(record => {
       history[record.id] = {
-        attempts: record.attempts,
-        correct: record.correct,
-        lastAnsweredAt: record.lastAnsweredAt
+        attempts: Number(record.attempts) || 0,
+        correct: Number(record.correct) || 0,
+        lastAnsweredAt: record.lastAnsweredAt || null
+      };
+    });
+
+    progressRecords.forEach(record => {
+      const key = record.questionKey || record.id;
+      if (!key) return;
+      history[key] = {
+        attempts: Number(record.attempts) || 0,
+        correct: Number(record.correct) || 0,
+        lastAnsweredAt: record.lastAnsweredAt || null
       };
     });
 
@@ -1176,6 +1194,34 @@ async function saveStudyHistory(history) {
       });
     }
 
+  } catch (error) {
+    console.error("学習履歴の保存に失敗しました。", error);
+  }
+}
+
+// 回答した問題の履歴を保存。V2問題はquestionProgressV2、旧形式はhistoryを使う。
+async function saveQuestionProgress(question, record) {
+  try {
+    if (question?.questionKey && question?.materialId) {
+      const questionKey = question.questionKey;
+      await saveRecord("questionProgressV2", {
+        id: questionKey,
+        questionKey,
+        materialId: String(question.materialId),
+        sourceId: String(question.sourceId || question.id),
+        attempts: Number(record.attempts) || 0,
+        correct: Number(record.correct) || 0,
+        lastAnsweredAt: record.lastAnsweredAt || null
+      });
+      return;
+    }
+
+    await saveRecord("history", {
+      id: String(question?.id || ""),
+      attempts: Number(record.attempts) || 0,
+      correct: Number(record.correct) || 0,
+      lastAnsweredAt: record.lastAnsweredAt || null
+    });
   } catch (error) {
     console.error("学習履歴の保存に失敗しました。", error);
   }
@@ -1472,8 +1518,8 @@ function generateInstantQuestions() {
     // 未出題・正解数の少ない単語を優先
     selectedQuestions = [...candidates].sort((a, b) => {
 
-      const historyA = studyHistory[a.id] || {};
-      const historyB = studyHistory[b.id] || {};
+      const historyA = studyHistory[getStudyHistoryKey(a)] || {};
+      const historyB = studyHistory[getStudyHistoryKey(b)] || {};
 
       const attemptsA = historyA.attempts || 0;
       const attemptsB = historyB.attempts || 0;
@@ -2051,6 +2097,9 @@ const isCorrect = !isTimeout && (
   // 回答結果を記録
 instantQuestionResults.push({
   id: question.id,
+  questionKey: question.questionKey || "",
+  sourceId: question.sourceId || question.id,
+  materialId: question.materialId || "",
   word: question.word,
   meaning: question.meaning,
 
@@ -2141,24 +2190,25 @@ if (isWritten) {
     }
   }
 
-  // 単語ごとの学習履歴を更新
-  if (!studyHistory[question.id]) {
-    studyHistory[question.id] = {
+  // 問題ごとの学習履歴を教材別キーで更新
+  const historyKey = getStudyHistoryKey(question);
+  if (!studyHistory[historyKey]) {
+    studyHistory[historyKey] = {
       attempts: 0,
       correct: 0
     };
   }
 
-  studyHistory[question.id].attempts++;
+  studyHistory[historyKey].attempts++;
 
   if (isCorrect) {
-    studyHistory[question.id].correct++;
+    studyHistory[historyKey].correct++;
   }
 
-  studyHistory[question.id].lastAnsweredAt =
+  studyHistory[historyKey].lastAnsweredAt =
     new Date().toISOString();
 
-  await saveStudyHistory(studyHistory);
+  await saveQuestionProgress(question, studyHistory[historyKey]);
 
   // フィードバック表示
   const feedback = document.getElementById(
@@ -2307,8 +2357,9 @@ async function finishInstantExercise() {
       card.appendChild(top);
       card.appendChild(meaning);
 
-      const question = studyDatabase.find(
-        question => question.id === item.id
+      const question = studyDatabase.find(question =>
+        question.id === item.id &&
+        (!item.materialId || question.materialId === item.materialId)
       );
       if (question) {
         const direction = document.querySelector(
@@ -2362,7 +2413,10 @@ document.getElementById("retry-incorrect-button")
     // 元の問題データを取得
     const wrongQuestions = wrongResults
       .map(result =>
-        studyDatabase.find(question => question.id === result.id)
+        studyDatabase.find(question =>
+          question.id === result.id &&
+          (!result.materialId || question.materialId === result.materialId)
+        )
       )
       .filter(question => question !== undefined);
 
@@ -2879,14 +2933,12 @@ async function initializeProblemPage() {
   // 類義語データを読み込む
   synonymStatus = await loadSynonymStatus();
 
-  // 学習履歴を読み込む
-  studyHistory = await loadStudyHistory();
-
   // 学習セッションを読み込む
   studySessions = await loadStudySessions();
 
-  // 問題データ読み込み
+  // 問題データとV2移行を先に完了させてから履歴を読み込む
   await loadStudyDatabase();
+  studyHistory = await loadStudyHistory();
 
   // 今日の反復学習セットを生成（生成済みなら同じセットを維持）。
   try {
