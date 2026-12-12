@@ -2728,3 +2728,33 @@ input[type="radio"] {
     align-items: flex-start;
   }
 }
+
+
+/* 今日の反復学習：カード内スクロールと完了表示 */
+.daily-spaced-review-list {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1px 5px 4px 1px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.daily-spaced-review-list::-webkit-scrollbar { width: 6px; }
+.daily-spaced-review-list::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: #cbd5e1;
+}
+.daily-spaced-review-complete {
+  margin: 18px 0 28px;
+  padding: 20px 18px;
+  border: 1px solid #dce7f8;
+  border-radius: 16px;
+  background: #f7f9ff;
+  color: #3856c7;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+  text-align: center;
+}
+.daily-spaced-review-card[hidden],
+.daily-spaced-review-complete[hidden] { display: none !important; }
