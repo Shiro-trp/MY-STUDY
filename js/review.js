@@ -382,6 +382,85 @@ async function renderDailySpacedReview() {
   });
 }
 
+
+// ===================================
+// 復習スケジュール管理
+// ===================================
+
+async function renderReviewScheduleManagement() {
+  const list = document.getElementById("review-schedule-list");
+  const count = document.getElementById("review-schedule-count");
+  if (!list || !count) return;
+
+  list.replaceChildren();
+  const today = getReviewLocalDate();
+  const schedules = (await getAllRecords("reviewSchedules"))
+    .filter(record => !record.mastered)
+    .sort((a, b) => getSpacedReviewPriority(b, today) - getSpacedReviewPriority(a, today));
+
+  count.textContent = `${schedules.length}問`;
+
+  if (!schedules.length) {
+    const empty = document.createElement("p");
+    empty.className = "review-schedule-empty";
+    empty.textContent = "現在、復習待ちの問題はありません。演習を進めると、ここに復習予定が登録されます。";
+    list.appendChild(empty);
+    return;
+  }
+
+  schedules.forEach((record, index) => {
+    const card = document.createElement("article");
+    card.className = "review-schedule-item";
+
+    const main = document.createElement("div");
+    main.className = "review-schedule-main";
+
+    const title = document.createElement("strong");
+    title.className = "review-schedule-question";
+    title.textContent = `${index + 1}. ${record.prompt || "問題"}`;
+
+    const resultLabel = {
+      correct: "直近：正解",
+      incorrect: "直近：不正解",
+      timeout: "直近：時間切れ",
+      unanswered: "直近：未解答"
+    }[record.lastResult] || "直近：記録なし";
+
+    const meta = document.createElement("p");
+    const stage = `第${Math.min((record.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length)}段階`;
+    const dueLabel = record.nextReviewDate
+      ? (record.nextReviewDate <= today ? `復習予定：今日・期限超過` : `復習予定：${record.nextReviewDate}`)
+      : "復習予定：未設定";
+    meta.textContent = [
+      record.subject || "その他",
+      record.material || "",
+      record.unit || "",
+      stage,
+      resultLabel,
+      `間違い ${record.incorrectCount || 0}回`,
+      dueLabel,
+      record.lastTouchedDate ? `最終接触：${record.lastTouchedDate}` : ""
+    ].filter(Boolean).join(" ・ ");
+
+    const priority = document.createElement("span");
+    priority.className = "review-schedule-priority";
+    priority.textContent = record.nextReviewDate && record.nextReviewDate <= today
+      ? "復習時期"
+      : "次回予定";
+
+    main.append(title, meta, priority);
+
+    const action = document.createElement("button");
+    action.type = "button";
+    action.className = "secondary-button";
+    action.textContent = "解き直す";
+    action.addEventListener("click", () => startDailySpacedReviewItem(record));
+
+    card.append(main, action);
+    list.appendChild(card);
+  });
+}
+
 async function startDailySpacedReviewItem(record) {
   if (!record) return;
 
