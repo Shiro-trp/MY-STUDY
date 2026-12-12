@@ -74,3 +74,48 @@ self.addEventListener("fetch", event => {
     })
   );
 });
+
+
+// ===================================
+// Web Push 通知の受信
+// ===================================
+
+self.addEventListener("push", event => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (error) {
+    payload = { body: event.data ? event.data.text() : "" };
+  }
+
+  const title = payload.title || "MY STUDY";
+  const options = {
+    body: payload.body || "今日の復習セットに取り組みましょう。",
+    icon: "./assets/icon-192.png",
+    badge: "./assets/icon-192.png",
+    tag: "my-study-daily-review",
+    renotify: false,
+    data: { url: payload.url || "./problem.html?view=review-view" }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const targetUrl = new URL(
+    event.notification.data?.url || "./problem.html?view=review-view",
+    self.location.origin
+  ).href;
+
+  event.waitUntil((async () => {
+    const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.navigate(targetUrl);
+        return client.focus();
+      }
+    }
+    if (clients.openWindow) return clients.openWindow(targetUrl);
+  })());
+});
