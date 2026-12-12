@@ -5,7 +5,7 @@
 // ===================================
 
 const DB_NAME = "myStudyDB";
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 let db = null;
 
@@ -74,6 +74,20 @@ function openDatabase() {
           keyPath: "date"
         });
       }
+
+      // 教材IDと元問題IDを組み合わせた新しい問題ストア
+      if (!database.objectStoreNames.contains("questionBankV2")) {
+        database.createObjectStore("questionBankV2", {
+          keyPath: "id"
+        });
+      }
+
+      // 教材・問題ごとに独立した新しい学習履歴ストア
+      if (!database.objectStoreNames.contains("questionProgressV2")) {
+        database.createObjectStore("questionProgressV2", {
+          keyPath: "id"
+        });
+      }
     };
 
     request.onsuccess = event => {
@@ -91,6 +105,32 @@ function openDatabase() {
       reject(request.error);
     };
   });
+}
+
+// ===================================
+// 教材別の問題識別キー（V2）
+// ===================================
+
+function createQuestionKey(materialId, sourceId) {
+  if (materialId === undefined || materialId === null || String(materialId) === "" ||
+      sourceId === undefined || sourceId === null || String(sourceId) === "") {
+    throw new Error("教材IDと元問題IDが必要です。");
+  }
+  return `q:${encodeURIComponent(String(materialId))}:${encodeURIComponent(String(sourceId))}`;
+}
+
+function parseQuestionKey(questionKey) {
+  if (typeof questionKey !== "string" || !questionKey.startsWith("q:")) return null;
+  const parts = questionKey.split(":");
+  if (parts.length !== 3) return null;
+  try {
+    const materialId = decodeURIComponent(parts[1]);
+    const sourceId = decodeURIComponent(parts[2]);
+    if (!materialId || !sourceId) return null;
+    return { materialId, sourceId };
+  } catch {
+    return null;
+  }
 }
 
 // ===================================
@@ -194,7 +234,9 @@ async function createDatabaseBackup() {
   "materials",
   "reviewItems",
   "reviewSchedules",
-  "dailyReviewSets"
+  "dailyReviewSets",
+  "questionBankV2",
+  "questionProgressV2"
 ];
 
   const transaction = db.transaction(storeNames, "readonly");
@@ -256,7 +298,9 @@ async function createDatabaseBackup() {
   getAll("materials"),
   getAll("reviewItems"),
   getAll("reviewSchedules"),
-  getAll("dailyReviewSets")
+  getAll("dailyReviewSets"),
+  getAll("questionBankV2"),
+  getAll("questionProgressV2")
 ]);
 
   return {
@@ -272,7 +316,9 @@ async function createDatabaseBackup() {
   materials,
   reviewItems,
   reviewSchedules,
-  dailyReviewSets
+  dailyReviewSets,
+  questionBankV2,
+  questionProgressV2
     }
   };
 }
@@ -289,7 +335,9 @@ async function restoreDatabaseBackup(backup) {
   "materials",
   "reviewItems",
   "reviewSchedules",
-  "dailyReviewSets"
+  "dailyReviewSets",
+  "questionBankV2",
+  "questionProgressV2"
 ];
 
   // バックアップ形式を確認
@@ -304,7 +352,7 @@ async function restoreDatabaseBackup(backup) {
 
   // 各データが配列か確認
   for (const storeName of storeNames) {
-  if (["materials", "reviewItems", "reviewSchedules", "dailyReviewSets"].includes(storeName)) {
+  if (["materials", "reviewItems", "reviewSchedules", "dailyReviewSets", "questionBankV2", "questionProgressV2"].includes(storeName)) {
     backup.data[storeName] ??= [];
   }
 
@@ -391,6 +439,14 @@ async function restoreDatabaseBackup(backup) {
     // 日付ごとの復習セット
     for (const record of backup.data.dailyReviewSets) {
       transaction.objectStore("dailyReviewSets").put(record);
+    }
+
+    // V2問題データ・学習履歴（旧バックアップでは空配列）
+    for (const record of backup.data.questionBankV2) {
+      transaction.objectStore("questionBankV2").put(record);
+    }
+    for (const record of backup.data.questionProgressV2) {
+      transaction.objectStore("questionProgressV2").put(record);
     }
 
   } catch (error) {
