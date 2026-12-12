@@ -817,11 +817,19 @@ diagnosticsButton.addEventListener("click", async () => {
     }
 
     const questions = recordsByStore.questions;
+    const v2Questions = recordsByStore.questionBankV2;
+    const v2Progress = recordsByStore.questionProgressV2;
     const materials = recordsByStore.materials;
-    const materialIds = new Set(materials.map(item => item.id));
-    const missingQuestionIds = questions.filter(item => item.id === undefined || item.id === null || item.id === "").length;
-    const missingMaterialReferences = questions.filter(item =>
-      item.materialId && !materialIds.has(item.materialId)
+    const materialIds = new Set(materials.map(item => String(item.id)));
+    const v2QuestionKeys = new Set(v2Questions.map(item => item.questionKey || item.id));
+    const missingQuestionIds =
+      questions.filter(item => item.id === undefined || item.id === null || item.id === "").length +
+      v2Questions.filter(item => !(item.sourceId || item.id)).length;
+    const missingMaterialReferences =
+      questions.filter(item => item.materialId && !materialIds.has(String(item.materialId))).length +
+      v2Questions.filter(item => item.materialId && !materialIds.has(String(item.materialId))).length;
+    const orphanedProgress = v2Progress.filter(item =>
+      !v2QuestionKeys.has(item.questionKey || item.id)
     ).length;
 
     const labels = {
@@ -847,9 +855,10 @@ diagnosticsButton.addEventListener("click", async () => {
 
     const checks = document.createElement("p");
     checks.className = "data-diagnostics-checks";
-    checks.textContent = missingQuestionIds === 0 && missingMaterialReferences === 0
-      ? "基本チェック：問題IDの欠落なし／教材参照の不整合なし"
-      : `要確認：問題ID欠落 ${missingQuestionIds}件／教材参照不整合 ${missingMaterialReferences}件`;
+    checks.textContent = missingQuestionIds === 0 &&
+      missingMaterialReferences === 0 && orphanedProgress === 0
+      ? "基本チェック：問題IDの欠落なし／教材参照の不整合なし／学習履歴の参照切れなし"
+      : `要確認：問題ID欠落 ${missingQuestionIds}件／教材参照不整合 ${missingMaterialReferences}件／学習履歴の参照切れ ${orphanedProgress}件`;
 
     diagnosticsResult.replaceChildren();
     diagnosticsResult.append(list, checks);
