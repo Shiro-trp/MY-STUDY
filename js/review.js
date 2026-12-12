@@ -461,6 +461,60 @@ async function renderReviewScheduleManagement() {
   });
 }
 
+async function renderIncorrectReviewLibrary() {
+  const list = document.getElementById("incorrect-review-list");
+  const count = document.getElementById("incorrect-review-count");
+  if (!list || !count) return;
+
+  list.replaceChildren();
+  const schedules = (await getAllRecords("reviewSchedules"))
+    .filter(record => (record.incorrectCount || 0) > 0)
+    .sort((a, b) =>
+      (b.incorrectCount || 0) - (a.incorrectCount || 0) ||
+      String(a.lastTouchedDate || "").localeCompare(String(b.lastTouchedDate || ""))
+    );
+
+  count.textContent = `${schedules.length}問`;
+  if (!schedules.length) {
+    const empty = document.createElement("p");
+    empty.className = "review-schedule-empty";
+    empty.textContent = "間違えた問題はまだありません。演習で間違えると、ここに自動で追加されます。";
+    list.appendChild(empty);
+    return;
+  }
+
+  schedules.forEach((record, index) => {
+    const card = document.createElement("article");
+    card.className = "review-schedule-item";
+
+    const main = document.createElement("div");
+    main.className = "review-schedule-main";
+
+    const title = document.createElement("strong");
+    title.className = "review-schedule-question";
+    title.textContent = `${index + 1}. ${record.prompt || "問題"}`;
+
+    const meta = document.createElement("p");
+    meta.textContent = [
+      record.subject || "その他",
+      record.material || "",
+      record.unit || "",
+      `間違い ${record.incorrectCount || 0}回`,
+      record.lastTouchedDate ? `最終接触：${record.lastTouchedDate}` : ""
+    ].filter(Boolean).join(" ・ ");
+
+    main.append(title, meta);
+    const action = document.createElement("button");
+    action.type = "button";
+    action.className = "secondary-button";
+    action.textContent = "解き直す";
+    action.addEventListener("click", () => startDailySpacedReviewItem(record));
+
+    card.append(main, action);
+    list.appendChild(card);
+  });
+}
+
 async function startDailySpacedReviewItem(record) {
   if (!record) return;
 
