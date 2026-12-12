@@ -2554,6 +2554,68 @@ function renderMaterialList() {
 // ㉑ CSVインポート
 // ===================================
 
+// 教材情報とV2問題データを1トランザクションで保存する。
+// 途中で保存に失敗した場合、教材だけ／問題だけが残る状態を防ぐ。
+async function saveImportedMaterialData(materials, questions) {
+  await dbReady;
+
+  const existingRecords = await getAllRecords("questionBankV2");
+  const existingByKey = new Map(
+    existingRecords.map(record => [record.questionKey || record.id, record])
+  );
+
+  const transaction = db.transaction(
+    ["materials", "questionBankV2"],
+    "readwrite"
+  );
+  const completion = new Promise((resolve, reject) => {
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error("教材データの保存に失敗しました。"));
+    transaction.onabort = () => reject(transaction.error || new Error("教材データの保存を中止しました。"));
+  });
+
+  try {
+    const materialStore = transaction.objectStore("materials");
+    const questionStore = transaction.objectStore("questionBankV2");
+
+    for (const material of materials) {
+      materialStore.put(material);
+    }
+
+    for (const item of questions) {
+      const sourceId = String(item.id);
+      const questionKey = createQuestionKey(item.materialId, sourceId);
+      const existing = existingByKey.get(questionKey);
+
+      questionStore.put({
+        ...(existing || {}),
+        ...item,
+        id: questionKey,
+        questionKey,
+        sourceId,
+        materialId: String(item.materialId)
+      });
+
+      item.sourceId = sourceId;
+      item.questionKey = questionKey;
+    }
+  } catch (error) {
+    try {
+      transaction.abort();
+    } catch {
+      // 既にabort済みの場合は、その状態を維持する。
+    }
+    try {
+      await completion;
+    } catch {
+      // 元の保存エラーを呼び出し元へ返す。
+    }
+    throw error;
+  }
+
+  await completion;
+}
+
 const importButton = document.getElementById("import-csv-button");
 
 importButton.addEventListener("click", async () => {
@@ -2613,28 +2675,9 @@ importButton.addEventListener("click", async () => {
     }
 
     status.textContent = "データを保存しています...";
-    for (const material of newMaterials) {
-      // 再登録時はdeletedフラグを解除し、教材を再び利用可能にする。
-      await saveRecord("materials", material);
-    }
-
-    // 新規・再取り込みともに教材別V2ストアへ保存する。
-    // 学習進捗はquestionProgressV2に独立しているため、問題本文だけを更新する。
-    for (const item of newDatabase) {
-      const sourceId = String(item.id);
-      const questionKey = createQuestionKey(item.materialId, sourceId);
-      const existing = await getRecord("questionBankV2", questionKey);
-      await saveRecord("questionBankV2", {
-        ...(existing || {}),
-        ...item,
-        id: questionKey,
-        questionKey,
-        sourceId,
-        materialId: String(item.materialId)
-      });
-      item.sourceId = sourceId;
-      item.questionKey = questionKey;
-    }
+    // 新規・再取り込みともに教材別V2ストアへ一括保存する。
+    // 学習進捗はquestionProgressV2に独立しているため、正解数等は変更しない。
+    await saveImportedMaterialData(newMaterials, newDatabase);
 
     // メモリ上も複合キーで統合し、別教材の同一sourceIdを保持する。
     const updatedQuestions = new Map(
