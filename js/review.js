@@ -84,6 +84,155 @@ async function initializeReviewButton(button, item) {
 }
 
 
+
+// ===================================
+// 英単語復習IDの複合化・旧データ移行
+// ===================================
+
+function createVocabularyReviewId(materialId, questionId) {
+  if (!materialId || !questionId) {
+    throw new Error("教材IDと問題IDが必要です。");
+  }
+  return `vocab:${encodeURIComponent(materialId)}:${encodeURIComponent(questionId)}`;
+}
+
+function parseVocabularyReviewId(id) {
+  if (typeof id !== "string" || !id.startsWith("vocab:")) return null;
+  const parts = id.split(":");
+  if (parts.length === 3) {
+    try {
+      return {
+        materialId: decodeURIComponent(parts[1]),
+        questionId: decodeURIComponent(parts[2])
+      };
+    } catch {
+      return null;
+    }
+  }
+  // 旧形式 vocab:<questionId>
+  if (parts.length === 2) {
+    return { materialId: "", questionId: parts[1], legacy: true };
+  }
+  return null;
+}
+
+async function migrateVocabularyReviewIds(questions) {
+  await dbReady;
+
+  const idsByTitle = new Map();
+  const idsByQuestion = new Map();
+  (questions || []).forEach(question => {
+    if (!question.materialId || !question.id) return;
+    if (!idsByTitle.has(question.material)) idsByTitle.set(question.material, new Set());
+    idsByTitle.get(question.material).add(question.materialId);
+    const key = String(question.id);
+    if (!idsByQuestion.has(key)) idsByQuestion.set(key, []);
+    idsByQuestion.get(key).push(question);
+  });
+
+  const transaction = db.transaction(
+    ["reviewItems", "reviewSchedules", "dailyReviewSets"],
+    "readwrite"
+  );
+  const completion = new Promise((resolve, reject) => {
+    transaction.oncomplete = resolve;
+    transaction.onabort = () => reject(transaction.error || new Error("復習IDの移行を中止しました。"));
+    transaction.onerror = () => reject(transaction.error || new Error("復習IDの移行に失敗しました。"));
+  });
+
+  const stores = ["reviewItems", "reviewSchedules", "dailyReviewSets"];
+  const loaded = {};
+  let remaining = stores.length;
+
+  const resolveMaterialId = record => {
+    if (record.materialId) return record.materialId;
+    const title = record.material || record.category || "";
+    const ids = idsByTitle.get(title);
+    if (ids?.size === 1) return [...ids][0];
+    const candidates = idsByQuestion.get(String(record.questionId || "")) || [];
+    if (candidates.length === 1) return candidates[0].materialId;
+    return "";
+  };
+
+  const migrateRecord = (record, storeName, store) => {
+    const parsed = parseVocabularyReviewId(record.id);
+    if (!parsed) return record;
+    const questionId = record.questionId || parsed.questionId;
+    const materialId = record.materialId || parsed.materialId || resolveMaterialId(record);
+    if (!materialId || !questionId) return record;
+
+    const matchingQuestion = (questions || []).find(question =>
+      String(question.id) === String(questionId) &&
+      question.materialId === materialId
+    );
+    if (!matchingQuestion) return record;
+
+    const nextId = createVocabularyReviewId(materialId, questionId);
+    if (nextId === record.id) {
+      if (record.questionId && record.materialId) return record;
+      const updated = { ...record, questionId, materialId };
+      store.put(updated);
+      return updated;
+    }
+
+    // 既に移行先が存在する場合は上書きせず、旧レコードを保持する。
+    const targetRequest = store.get(nextId);
+    targetRequest.onsuccess = () => {
+      if (targetRequest.result) return;
+      store.put({
+        ...record,
+        id: nextId,
+        questionId,
+        materialId
+      });
+      store.delete(record.id);
+    };
+    return { ...record, id: nextId, questionId, materialId };
+  };
+
+  for (const storeName of stores) {
+    const store = transaction.objectStore(storeName);
+    const request = store.getAll();
+    request.onsuccess = () => {
+      loaded[storeName] = request.result || [];
+      remaining--;
+      if (remaining !== 0) return;
+
+      // 保存問題・復習予定を移行
+      for (const name of ["reviewItems", "reviewSchedules"]) {
+        const targetStore = transaction.objectStore(name);
+        loaded[name].forEach(record => migrateRecord(record, name, targetStore));
+      }
+
+      // 日別セット内の参照IDも同じ規則で更新
+      const dailyStore = transaction.objectStore("dailyReviewSets");
+      loaded.dailyReviewSets.forEach(set => {
+        let changed = false;
+        const items = (set.items || []).map(entry => {
+          const parsed = parseVocabularyReviewId(entry.id);
+          if (!parsed) return entry;
+          const questionId = entry.questionId || parsed.questionId;
+          const materialId = entry.materialId || parsed.materialId || resolveMaterialId(entry);
+          if (!materialId || !questionId) return entry;
+          const matchingQuestion = (questions || []).find(question =>
+            String(question.id) === String(questionId) &&
+            question.materialId === materialId
+          );
+          if (!matchingQuestion) return entry;
+          const nextId = createVocabularyReviewId(materialId, questionId);
+          if (nextId === entry.id && entry.questionId && entry.materialId) return entry;
+          changed = true;
+          return { ...entry, id: nextId, questionId, materialId };
+        });
+        if (changed) dailyStore.put({ ...set, items });
+      });
+    };
+    request.onerror = () => transaction.abort();
+  }
+
+  await completion;
+}
+
 // ===================================
 // 間隔反復学習：日付・優先度管理
 // ===================================
