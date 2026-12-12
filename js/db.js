@@ -289,7 +289,9 @@ async function createDatabaseBackup() {
   materials,
   reviewItems,
   reviewSchedules,
-  dailyReviewSets
+  dailyReviewSets,
+  questionBankV2,
+  questionProgressV2
 ] = await Promise.all([
   getAll("questions"),
   getAll("history"),
