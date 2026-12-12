@@ -909,6 +909,9 @@ function getAcceptedSynonymData() {
       meaning: candidate.meaning,
       words: candidate.words.map(item => ({
         id: item.id,
+        sourceId: item.sourceId || item.id,
+        materialId: item.materialId || "",
+        questionKey: item.questionKey || "",
         word: item.word
       }))
     }));
@@ -1984,6 +1987,15 @@ function isOneCharacterDifferent(answer, correct) {
   return differences === 1;
 }
 
+// 教材別の問題参照を優先して同一問題を判定する。
+function isSameQuestionReference(item, question) {
+  if (item.questionKey && question.questionKey) {
+    return item.questionKey === question.questionKey;
+  }
+  return String(item.sourceId || item.id) === String(question.sourceId || question.id) &&
+    (!item.materialId || !question.materialId || item.materialId === question.materialId);
+}
+
 // 採用済み類義語による別解判定
 function isAcceptedSynonymAnswer(question, writtenAnswer) {
 
@@ -1998,7 +2010,7 @@ function isAcceptedSynonymAnswer(question, writtenAnswer) {
   // 問題の正解単語が含まれるグループを探す
   const matchingGroup = acceptedGroups.find(group => {
     return group.words.some(item =>
-      item.id === question.id
+      isSameQuestionReference(item, question)
     );
   });
 
@@ -2007,7 +2019,7 @@ function isAcceptedSynonymAnswer(question, writtenAnswer) {
   // 同じグループ内の別の単語と一致するか
   return matchingGroup.words.some(item => {
     return (
-      item.id !== question.id &&
+      !isSameQuestionReference(item, question) &&
       item.word.normalize("NFKC")
         .trim()
         .toLocaleLowerCase() === normalizedAnswer
@@ -2096,11 +2108,11 @@ const isCorrect = !isTimeout && (
 
             getAcceptedSynonymData()
               .filter(group =>
-                group.words.some(item => item.id === question.id)
+                group.words.some(item => isSameQuestionReference(item, question))
               )
               .some(group =>
                 group.words.some(item =>
-                  item.id !== question.id &&
+                  !isSameQuestionReference(item, question) &&
                   isOneCharacterDifferent(
                     writtenAnswer,
                     item.word
