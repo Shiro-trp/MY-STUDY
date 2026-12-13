@@ -61,7 +61,8 @@ function analyzeStudyData(sessions, materials = []) {
     "図形の性質",
     "数学と人間の活動",
     "式と証明",
-    "複素数と方程式"
+    "複素数と方程式",
+    "図形と方程式"
   ];
 
   subjects["数学"] = {};
