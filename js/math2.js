@@ -1872,3 +1872,133 @@ function mathBuildMathCComplexPlaneQuestion(difficulty, index, mode) {
     mixedEligible: true
   };
 }
+
+
+// ===================================
+// 数学C：式と曲線（初期実装）
+// 2次曲線・媒介変数・極座標の短答問題。
+// ===================================
+
+function mathBuildMathCEquationsCurvesQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const basicTypes = ["ellipse-focus-square", "parabola-focus", "parameter-x", "parameter-y"];
+  const allTypes = [
+    ...basicTypes, "hyperbola-focus-square", "ellipse-axis-square",
+    "parabola-parameter", "parameter-eliminate-x", "polar-radius",
+    "polar-cartesian-x", "polar-cartesian-y", "polar-circle-center"
+  ];
+  const types = level === 0 ? basicTypes : allTypes;
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "ellipse-focus-square") {
+    const a = r(3, 8), b = r(1, a - 1);
+    const value = a * a - b * b;
+    return {
+      prompt: "楕円 x²/" + (a * a) + " + y²/" + (b * b) + " = 1 の焦点の x 座標を c、原点からの距離を c とする。c² を求めよ。",
+      answers: [String(value)],
+      explanation: "楕円では c² = a² − b² = " + (a * a) + " − " + (b * b) + " = " + value + "。",
+      unit: "式と曲線｜2次曲線",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "hyperbola-focus-square") {
+    const a = r(1, 5), b = r(1, 5);
+    const value = a * a + b * b;
+    return {
+      prompt: "双曲線 x²/" + (a * a) + " − y²/" + (b * b) + " = 1 の焦点の x 座標を c、原点からの距離を c とする。c² を求めよ。",
+      answers: [String(value)],
+      explanation: "双曲線では c² = a² + b² = " + (a * a) + " + " + (b * b) + " = " + value + "。",
+      unit: "式と曲線｜2次曲線",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "ellipse-axis-square") {
+    const a = r(2, 8), b = r(1, 7);
+    const major = Math.max(a, b), minor = Math.min(a, b);
+    return {
+      prompt: "楕円 x²/" + (a * a) + " + y²/" + (b * b) + " = 1 の長軸の長さの2乗を求めよ。",
+      answers: [String(4 * major * major)],
+      explanation: "長軸の長さは 2×" + major + "。その2乗は " + (4 * major * major) + "。",
+      unit: "式と曲線｜2次曲線",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "parabola-focus" || type === "parabola-parameter") {
+    const p = r(1, 8);
+    return {
+      prompt: "放物線 y² = " + (4 * p) + "x の焦点の x 座標を求めよ。",
+      answers: [String(p)],
+      explanation: "標準形 y² = 4px の焦点は (p, 0)。したがって x 座標は " + p + "。",
+      unit: "式と曲線｜2次曲線",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "parameter-x" || type === "parameter-y" || type === "parameter-eliminate-x") {
+    const a = r(1, 6), b = r(1, 6);
+    const angle = [0, 90, 180, 270][r(0, 3)];
+    const x = a * [1, 0, -1, 0][angle / 90];
+    const y = b * [0, 1, 0, -1][angle / 90];
+    const askY = type === "parameter-y";
+    const prompt = type === "parameter-eliminate-x"
+      ? "媒介変数表示 x = " + a + "cos t、y = " + b + "sin t において、t = " + angle + "° のときの x 座標を求めよ。"
+      : "媒介変数表示 x = " + a + "cos t、y = " + b + "sin t において、t = " + angle + "° のときの " + (askY ? "y" : "x") + " 座標を求めよ。";
+    const value = askY ? y : x;
+    return {
+      prompt,
+      answers: [String(value)],
+      explanation: (askY ? "y = " : "x = ") + (askY ? b : a) + (askY ? "sin " : "cos ") + angle + "° = " + value + "。",
+      unit: "式と曲線｜媒介変数表示",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "polar-radius") {
+    const radius = r(1, 9);
+    const angle = [0, 90, 180, 270][r(0, 3)];
+    return {
+      prompt: "極座標 (r, θ) = (" + radius + ", " + angle + "°) の r の値を答えよ。",
+      answers: [String(radius)],
+      explanation: "極座標の第1成分 r は原点からの距離なので " + radius + "。",
+      unit: "式と曲線｜極座標と極方程式",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "polar-cartesian-x" || type === "polar-cartesian-y") {
+    const radius = r(1, 8);
+    const angle = [0, 90, 180, 270][r(0, 3)];
+    const askY = type === "polar-cartesian-y";
+    const value = askY
+      ? radius * [0, 1, 0, -1][angle / 90]
+      : radius * [1, 0, -1, 0][angle / 90];
+    return {
+      prompt: "極座標 (r, θ) = (" + radius + ", " + angle + "°) を直交座標に直す。点の " + (askY ? "y" : "x") + " 座標を求めよ。",
+      answers: [String(value)],
+      explanation: "x = r cosθ、y = r sinθ より、求める座標は " + value + "。",
+      unit: "式と曲線｜極座標と極方程式",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const radius = r(1, 8);
+  return {
+    prompt: "極方程式 r = " + (2 * radius) + "cosθ が表す円の中心の x 座標を求めよ。",
+    answers: [String(radius)],
+    explanation: "r = 2a cosθ は x² + y² = 2ax、すなわち (x−a)² + y² = a²。中心の x 座標は a = " + radius + "。",
+    unit: "式と曲線｜極座標と極方程式",
+    type: "polar-circle-center",
+    mixedEligible: true
+  };
+}
