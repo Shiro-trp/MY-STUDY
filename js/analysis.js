@@ -108,7 +108,7 @@ function analyzeStudyData(sessions, materials = []) {
       let rawUnit = question.unit || "不明";
       // 旧データに漢字表記が残っていても、分析上は「2次関数」に統一する。
       if (subject === "数学") {
-        rawUnit = rawUnit.replace(/^二次関数(?=｜)/, "2次関数");
+        rawUnit = rawUnit.replace(/^二次関数(?=｜|$)/, "2次関数");
       }
       let category = defaultCategory;
       let unit = rawUnit;
