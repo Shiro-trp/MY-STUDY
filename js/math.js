@@ -678,6 +678,7 @@ function mathBuildQuestion(difficulty, index, unit, mode) {
   if (unit === "math2-coordinate-geometry") return mathBuildMath2CoordinateGeometryQuestion(difficulty, index, mode);
   if (unit === "math2-trigonometry") return mathBuildMath2TrigonometryQuestion(difficulty, index, mode);
   if (unit === "math2-exponential-logarithms") return mathBuildMath2ExponentialLogarithmsQuestion(difficulty, index, mode);
+  if (unit === "math2-differentiation-integration") return mathBuildMath2DifferentiationIntegrationQuestion(difficulty, index, mode);
   if (unit === "math1-sets") return mathBuildSetQuestionV2(difficulty, index, mode);
   if (unit === "math1-quadratic") return mathBuildQuadraticQuestion(difficulty, index, mode);
   if (unit === "math1-trigonometry") return mathBuildTrigonometryQuestion(difficulty, index, mode);
@@ -1031,7 +1032,7 @@ function startMathExercise() {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
-  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities", "math2-expression-proof", "math2-complex-equations", "math2-coordinate-geometry", "math2-trigonometry", "math2-exponential-logarithms"].includes(unit))) {
+  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities", "math2-expression-proof", "math2-complex-equations", "math2-coordinate-geometry", "math2-trigonometry", "math2-exponential-logarithms", "math2-differentiation-integration"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
     return;
   }
@@ -1176,6 +1177,7 @@ function startSimilarMathReview(item) {
     ["図形と方程式", "math2-coordinate-geometry"],
     ["三角関数", "math2-trigonometry"],
     ["指数関数と対数関数", "math2-exponential-logarithms"],
+    ["微分法と積分法", "math2-differentiation-integration"],
     ["数と式", "math1-expression"]
   ];
   const selectedUnit = unitMap.find(entry => unitName.startsWith(entry[0]))?.[1];
