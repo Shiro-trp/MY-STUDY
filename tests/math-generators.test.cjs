@@ -13,7 +13,11 @@ contextMath.random = () => {
   return randomState / 0x100000000;
 };
 
-const context = vm.createContext({ Math: contextMath, console });
+const documentStub = {
+  querySelectorAll: () => [],
+  getElementById: () => ({ addEventListener() {} })
+};
+const context = vm.createContext({ Math: contextMath, console, document: documentStub });
 const sourceFiles = [
   "js/math.js",
   "js/math2.js",
