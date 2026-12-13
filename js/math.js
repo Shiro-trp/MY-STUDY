@@ -1064,9 +1064,15 @@ function startMathExercise() {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
-  if (mode === "mixed" && selectedUnits.includes("mathA-geometry")) {
-    alert("「図形の性質」は図を使った考察が中心のため、小問集合には出題しません。単元別問題演習に切り替えるか、選択を解除してください。");
+  const selectedUnitsForMode = mode === "mixed"
+    ? selectedUnits.filter(unit => unit !== "mathA-geometry")
+    : selectedUnits;
+  if (mode === "mixed" && selectedUnitsForMode.length === 0) {
+    alert("「図形の性質」は単元別問題演習で出題してください。小問集合では短問を含む別の単元を選択してください。");
     return;
+  }
+  if (mode === "mixed" && selectedUnitsForMode.length !== selectedUnits.length) {
+    alert("「図形の性質」は図を使った考察が中心のため、小問集合から除外しました。ほかの選択単元で演習を開始します。");
   }
   if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities", "math2-expression-proof", "math2-complex-equations", "math2-coordinate-geometry", "math2-trigonometry", "math2-exponential-logarithms", "math2-differentiation-integration", "mathB-sequences", "mathB-statistics", "math3-functions", "math3-limits", "math3-differentiation", "math3-integration", "mathC-plane-vectors", "mathC-space-vectors", "mathC-complex-plane", "mathC-equations-curves"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
@@ -1078,7 +1084,7 @@ function startMathExercise() {
   const baseCount = Math.floor(count / orderedDifficulties.length);
   const remainder = count % orderedDifficulties.length;
 
-  mathLastSettings = { selectedUnits, count, difficulties: orderedDifficulties, mode };
+  mathLastSettings = { selectedUnits: selectedUnitsForMode, count, difficulties: orderedDifficulties, mode };
   mathReviewMode = false;
   mathSpacedReviewMode = false;
   mathSpacedReviewId = null;
@@ -1089,7 +1095,7 @@ function startMathExercise() {
   // 1周ごとに単元順をシャッフルし、端数も特定の単元に固定されないようにする。
   const unitSequence = [];
   while (unitSequence.length < count) {
-    const shuffledUnits = [...selectedUnits];
+    const shuffledUnits = [...selectedUnitsForMode];
     for (let i = shuffledUnits.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffledUnits[i], shuffledUnits[j]] = [shuffledUnits[j], shuffledUnits[i]];
