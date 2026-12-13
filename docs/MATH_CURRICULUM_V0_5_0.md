@@ -202,7 +202,7 @@
 - 答えが整数となる設定を中心にし、すべて `mixedEligible: true` として小問集合・単元別演習の両方に対応。
 - 演習生成・開始時の単元許可リスト・類題復習・学習分析に接続。
 - Service Workerのキャッシュを `my-study-v74` に更新。
-- GitHub ActionsのJavaScript構文チェック、生成問題の大量自動検証、ブラウザ・Android実機テストは未実施。
+- GitHub ActionsのJavaScript構文チェックは修正コミット後に再実行する。生成問題の大量自動検証、ブラウザ・Android実機テストは未実施。
 
 
 ### 数学Ⅱ「微分法と積分法」追加（2026-12-13）
