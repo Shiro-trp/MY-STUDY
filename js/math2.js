@@ -88,7 +88,7 @@ function mathBuildMath2ExpressionProofQuestion(difficulty, index, mode) {
     while (x === a) x = mathRandomInt(-4, 6);
     const answer = x + a;
     return {
-      prompt: "x = " + x + のとき、(x² − " + (a * a) + ") / (x − " + a +
+      prompt: "x = " + x + " のとき、(x² − " + (a * a) + ") / (x − " + a +
         ") の値を求めよ。",
       answers: [String(answer)],
       explanation: "x² − a² = (x−a)(x+a) より、式は x+a。したがって " +
