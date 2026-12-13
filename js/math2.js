@@ -966,9 +966,9 @@ function mathBuildMath3FunctionsQuestion(difficulty, index, mode) {
   }
 
   if (type === "fraction-asymptote") {
-    const a = r(1, 5), b = r(-6, 6);
+    const a = r(1, 5), b = r(-6, 6), constant = a * b + 1;
     return {
-      prompt: "分数関数 f(x) = (" + a + "x + " + r(1, 8) + ") / (x − (" + b + ")) のグラフの垂直漸近線を x = k とする。k の値を求めよ。",
+      prompt: "分数関数 f(x) = (" + a + "x + " + constant + ") / (x − (" + b + ")) のグラフの垂直漸近線を x = k とする。k の値を求めよ。",
       answers: [String(b)],
       explanation: "分母が0となる x = " + b + " が垂直漸近線なので、k = " + b + "。",
       unit: "関数｜分数関数",
@@ -1009,7 +1009,7 @@ function mathBuildMath3FunctionsQuestion(difficulty, index, mode) {
         " の逆関数を f⁻¹ とする。f⁻¹(" + y + ") の値を求めよ。",
       answers: [String(targetX)],
       explanation: "f(" + targetX + ") = " + a + "×" + targetX + (b < 0 ? "−" + Math.abs(b) : "+" + b) +
-        " = " + y "。したがって f⁻¹(" + y + ") = " + targetX + "。",
+        " = " + y + "。したがって f⁻¹(" + y + ") = " + targetX + "。",
       unit: "関数｜逆関数",
       type,
       mixedEligible: true
@@ -1024,7 +1024,7 @@ function mathBuildMath3FunctionsQuestion(difficulty, index, mode) {
         " の逆関数 y = f⁻¹(x) の y切片を求めよ。",
       answers: [String(intercept)],
       explanation: "x と y を入れ替えて解くと y = " + (a === 1 ? "x" : "−x") +
-        (b < 0 ? " − " + Math.abs(b) : " + " + b) + "。y切片は " + intercept + "。",
+        (intercept < 0 ? " − " + Math.abs(intercept) : " + " + intercept) + "。y切片は " + intercept + "。",
       unit: "関数｜逆関数",
       type,
       mixedEligible: true
