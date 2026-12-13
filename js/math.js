@@ -674,6 +674,7 @@ function mathBuildTrigonometryQuestion(level, index, mode) {
 
 function mathBuildQuestion(difficulty, index, unit, mode) {
   if (unit === "math2-expression-proof") return mathBuildMath2ExpressionProofQuestion(difficulty, index, mode);
+  if (unit === "math2-complex-equations") return mathBuildMath2ComplexEquationsQuestion(difficulty, index, mode);
   if (unit === "math1-sets") return mathBuildSetQuestionV2(difficulty, index, mode);
   if (unit === "math1-quadratic") return mathBuildQuadraticQuestion(difficulty, index, mode);
   if (unit === "math1-trigonometry") return mathBuildTrigonometryQuestion(difficulty, index, mode);
@@ -1168,6 +1169,7 @@ function startSimilarMathReview(item) {
     ["図形の性質", "mathA-geometry"],
     ["数学と人間の活動", "mathA-human-activities"],
     ["式と証明", "math2-expression-proof"],
+    ["複素数と方程式", "math2-complex-equations"],
     ["数と式", "math1-expression"]
   ];
   const selectedUnit = unitMap.find(entry => unitName.startsWith(entry[0]))?.[1];
