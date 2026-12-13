@@ -380,3 +380,140 @@ function mathBuildMath2TrigonometryQuestion(difficulty, index, mode) {
   };
 }
 
+// ===================================
+// 数学Ⅱ：指数関数と対数関数（初期実装）
+// 整数で一意に採点できる短問を中心に収録。
+// ===================================
+
+function mathBuildMath2ExponentialLogarithmsQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const types = level === 0
+    ? ["power-value", "power-product", "log-basic", "log-value"]
+    : ["power-value", "power-product", "power-quotient", "power-power", "exponential-equation", "log-basic", "log-value", "log-product", "log-quotient", "log-power"];
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+  const base = [2, 3, 5][r(0, 2)];
+
+  if (type === "power-value") {
+    const exponent = r(2, level === 0 ? 4 : 5);
+    const answer = Math.pow(base, exponent);
+    return {
+      prompt: base + " の " + exponent + " 乗の値を求めよ。",
+      answers: [String(answer)],
+      explanation: base + "^" + exponent + " = " + answer + "。",
+      unit: "指数関数と対数関数｜指数法則",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "power-product") {
+    const m = r(1, 4), n = r(1, 4);
+    const exponent = m + n;
+    const answer = Math.pow(base, exponent);
+    return {
+      prompt: base + "^" + m + " × " + base + "^" + n + " の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "底が同じ累乗の積では指数を足す。 " + base + "^(" + m + "+" + n + ") = " + base + "^" + exponent + " = " + answer + "。",
+      unit: "指数関数と対数関数｜指数法則",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "power-quotient") {
+    const n = r(1, 3), m = n + r(1, 3);
+    const exponent = m - n;
+    const answer = Math.pow(base, exponent);
+    return {
+      prompt: base + "^" + m + " ÷ " + base + "^" + n + " の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "底が同じ累乗の商では指数を引く。 " + base + "^(" + m + "−" + n + ") = " + base + "^" + exponent + " = " + answer + "。",
+      unit: "指数関数と対数関数｜指数法則",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "power-power") {
+    const m = r(2, 3), n = r(2, 3);
+    const exponent = m * n;
+    const answer = Math.pow(base, exponent);
+    return {
+      prompt: "(" + base + "^" + m + ")^" + n + " の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "累乗の累乗では指数を掛ける。 " + base + "^(" + m + "×" + n + ") = " + base + "^" + exponent + " = " + answer + "。",
+      unit: "指数関数と対数関数｜指数法則",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "exponential-equation") {
+    const exponent = r(2, 5);
+    const value = Math.pow(base, exponent);
+    return {
+      prompt: base + "^x = " + value + " を満たす x の値を求めよ。",
+      answers: [String(exponent)],
+      explanation: base + "^" + exponent + " = " + value + " なので x = " + exponent + "。",
+      unit: "指数関数と対数関数｜指数方程式",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "log-basic") {
+    const exponent = r(1, 5);
+    const value = Math.pow(base, exponent);
+    return {
+      prompt: "log_" + base + "(" + value + ") の値を求めよ。",
+      answers: [String(exponent)],
+      explanation: base + "^" + exponent + " = " + value + " より、log_" + base + "(" + value + ") = " + exponent + "。",
+      unit: "指数関数と対数関数｜対数の定義",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "log-value") {
+    const exponent = r(1, 4);
+    const value = Math.pow(base, exponent);
+    return {
+      prompt: "log_" + base + "(" + value + ") を計算せよ。",
+      answers: [String(exponent)],
+      explanation: "対数の定義より、" + base + "^" + exponent + " = " + value + " なので答えは " + exponent + "。",
+      unit: "指数関数と対数関数｜対数の定義",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "log-product" || type === "log-quotient") {
+    const m = r(1, 4), n = r(1, 4);
+    const exponent = type === "log-product" ? m + n : m - n;
+    const symbol = type === "log-product" ? " + " : " − ";
+    const answer = exponent;
+    return {
+      prompt: "log_" + base + "(" + Math.pow(base, m) + ")" + symbol + "log_" + base + "(" + Math.pow(base, n) + ") の値を求めよ。",
+      answers: [String(answer)],
+      explanation: type === "log-product"
+        ? "log_a M + log_a N = log_a(MN) より、" + m + " + " + n + " = " + answer + "。"
+        : "log_a M − log_a N = log_a(M/N) より、" + m + " − " + n + " = " + answer + "。",
+      unit: "指数関数と対数関数｜対数の性質",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const exponent = r(2, 4);
+  const value = Math.pow(base, exponent);
+  return {
+    prompt: "log_" + base + "(" + value + ") を求めよ。",
+    answers: [String(exponent)],
+    explanation: base + "^" + exponent + " = " + value + " より、対数の値は " + exponent + "。",
+    unit: "指数関数と対数関数｜対数の性質",
+    type: "log-power",
+    mixedEligible: true
+  };
+}
+
