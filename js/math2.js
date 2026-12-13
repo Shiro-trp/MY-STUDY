@@ -112,3 +112,114 @@ function mathBuildMath2ExpressionProofQuestion(difficulty, index, mode) {
     mixedEligible: true
   };
 }
+
+
+// ===================================
+// 数学Ⅱ：複素数と方程式（初期実装）
+// ===================================
+
+function mathBuildMath2ComplexEquationsQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const types = level === 0
+    ? ["complex-real", "discriminant", "root-sum", "remainder"]
+    : ["complex-real", "complex-imaginary", "discriminant", "root-sum", "root-product", "remainder", "factor-theorem", "cubic-roots"];
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "complex-real" || type === "complex-imaginary") {
+    const a = r(-5, 5), b = r(-5, 5), c = r(-5, 5), d = r(-5, 5);
+    const answer = type === "complex-real" ? a * c - b * d : a * d + b * c;
+    return {
+      prompt: "(" + a + (b < 0 ? " − " + Math.abs(b) : " + " + b) + "i)(" +
+        c + (d < 0 ? " − " + Math.abs(d) : " + " + d) + "i) の " +
+        (type === "complex-real" ? "実部" : "虚部") + "を求めよ。",
+      answers: [String(answer)],
+      explanation: "(a+bi)(c+di) = (ac−bd) + (ad+bc)i より、" +
+        (type === "complex-real" ? "実部" : "虚部") + "は " + answer + "。",
+      unit: "複素数と方程式｜複素数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "discriminant") {
+    const a = r(1, 4), x1 = r(-5, 5), x2 = r(-5, 5);
+    const b = -a * (x1 + x2);
+    const c = a * x1 * x2;
+    const discriminant = b * b - 4 * a * c;
+    return {
+      prompt: a + "x²" + (b < 0 ? " − " + Math.abs(b) + "x" : " + " + b + "x") +
+        (c < 0 ? " − " + Math.abs(c) : " + " + c) +
+        " = 0 の判別式 D の値を求めよ。",
+      answers: [String(discriminant)],
+      explanation: "D = b² − 4ac = (" + b + ")² − 4×" + a + "×" + c +
+        " = " + discriminant + "。",
+      unit: "複素数と方程式｜2次方程式の解と判別式",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "root-sum" || type === "root-product") {
+    const x1 = r(-6, 6), x2 = r(-6, 6);
+    const sum = x1 + x2, product = x1 * x2;
+    const b = -sum, c = product;
+    const answer = type === "root-sum" ? sum : product;
+    return {
+      prompt: "2次方程式 x²" + (b < 0 ? " − " + Math.abs(b) + "x" : " + " + b + "x") +
+        (c < 0 ? " − " + Math.abs(c) : " + " + c) +
+        " = 0 の2つの解について、" + (type === "root-sum" ? "和" : "積") + "を求めよ。",
+      answers: [String(answer)],
+      explanation: "解と係数の関係より、解の和は −b/a = " + sum +
+        "、積は c/a = " + product + "。",
+      unit: "複素数と方程式｜解と係数の関係",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "remainder") {
+    const a = r(-4, 4), b = r(-4, 4), c = r(-4, 4), d = r(-5, 5);
+    const answer = a * a * a + b * a * a + c * a + d;
+    return {
+      prompt: "P(x) = x³" + (b < 0 ? " − " + Math.abs(b) + "x²" : " + " + b + "x²") +
+        (c < 0 ? " − " + Math.abs(c) + "x" : " + " + c + "x") +
+        (d < 0 ? " − " + Math.abs(d) : " + " + d) +
+        " を x − " + a + " で割ったときの余りを求めよ。",
+      answers: [String(answer)],
+      explanation: "剰余の定理より余りは P(" + a + ")。代入して計算すると " + answer + "。",
+      unit: "複素数と方程式｜余剰の定理と因数分解",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "factor-theorem") {
+    const a = r(-4, 4), b = r(-5, 5);
+    const k = -a * a - b * a;
+    return {
+      prompt: "多項式 P(x) = x²" + (b < 0 ? " − " + Math.abs(b) + "x" : " + " + b + "x") +
+        " + k が x − (" + a + ") で割り切れるとき、定数 k を求めよ。",
+      answers: [String(k)],
+      explanation: "因数定理より P(" + a + ") = 0。よって " + a + "²" +
+        (b < 0 ? " − " + Math.abs(b) + "×" + a : " + " + b + "×" + a) +
+        " + k = 0 から k = " + k + "。",
+      unit: "複素数と方程式｜余剰の定理と因数分解",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const roots = [r(-4, 4), r(-4, 4), r(-4, 4)];
+  const answer = roots[0] + roots[1] + roots[2];
+  return {
+    prompt: "3次方程式 (x − (" + roots[0] + "))(x − (" + roots[1] + "))(x − (" +
+      roots[2] + ")) = 0 の3つの解の和を求めよ。",
+    answers: [String(answer)],
+    explanation: "それぞれの因数から解は " + roots.join("、") +
+      "。したがって解の和は " + answer + "。",
+    unit: "複素数と方程式｜高次方程式",
+    type: "cubic-roots",
+    mixedEligible: true
+  };
+}
