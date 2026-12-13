@@ -805,6 +805,7 @@ restoreButton.addEventListener("click", async () => {
 const diagnosticsButton = document.getElementById("data-diagnostics-button");
 const diagnosticsResult = document.getElementById("data-diagnostics-result");
 
+// 設定画面から診断UIを外した構成でも、ホーム画面の初期化を止めない。
 if (diagnosticsButton && diagnosticsResult) {
   diagnosticsButton.addEventListener("click", async () => {
   diagnosticsButton.disabled = true;
