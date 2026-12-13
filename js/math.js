@@ -673,6 +673,7 @@ function mathBuildTrigonometryQuestion(level, index, mode) {
 }
 
 function mathBuildQuestion(difficulty, index, unit, mode) {
+  if (unit === "math2-expression-proof") return mathBuildMath2ExpressionProofQuestion(difficulty, index, mode);
   if (unit === "math1-sets") return mathBuildSetQuestionV2(difficulty, index, mode);
   if (unit === "math1-quadratic") return mathBuildQuadraticQuestion(difficulty, index, mode);
   if (unit === "math1-trigonometry") return mathBuildTrigonometryQuestion(difficulty, index, mode);
@@ -685,6 +686,14 @@ function mathBuildQuestion(difficulty, index, unit, mode) {
 
 function mathGetCourseTitle(question) {
   const unit = question.unit || "";
+  if (unit.startsWith("式と証明") || unit.startsWith("複素数と方程式") ||
+      unit.startsWith("図形と方程式") || unit.startsWith("三角関数") ||
+      unit.startsWith("指数関数と対数関数") || unit.startsWith("微分法と積分法")) return "数学Ⅱ";
+  if (unit.startsWith("数列") || unit.startsWith("統計的な推測")) return "数学B";
+  if (unit.startsWith("関数") || unit.startsWith("極限") ||
+      unit.startsWith("微分法") || unit.startsWith("積分法")) return "数学Ⅲ";
+  if (unit.startsWith("平面ベクトル") || unit.startsWith("空間ベクトル") ||
+      unit.startsWith("複素数平面") || unit.startsWith("式と曲線")) return "数学C";
   return [
     "場合の数と確率",
     "図形の性質",
@@ -693,6 +702,22 @@ function mathGetCourseTitle(question) {
 }
 
 function mathGetUnitTitle(question) {
+  if (question.unit.startsWith("式と証明")) return "式と証明";
+  if (question.unit.startsWith("複素数と方程式")) return "複素数と方程式";
+  if (question.unit.startsWith("図形と方程式")) return "図形と方程式";
+  if (question.unit.startsWith("三角関数")) return "三角関数";
+  if (question.unit.startsWith("指数関数と対数関数")) return "指数関数と対数関数";
+  if (question.unit.startsWith("微分法と積分法")) return "微分法と積分法";
+  if (question.unit.startsWith("数列")) return "数列";
+  if (question.unit.startsWith("統計的な推測")) return "統計的な推測";
+  if (question.unit.startsWith("関数")) return "関数";
+  if (question.unit.startsWith("極限")) return "極限";
+  if (question.unit.startsWith("微分法")) return "微分法";
+  if (question.unit.startsWith("積分法")) return "積分法";
+  if (question.unit.startsWith("平面ベクトル")) return "平面ベクトル";
+  if (question.unit.startsWith("空間ベクトル")) return "空間ベクトル";
+  if (question.unit.startsWith("複素数平面")) return "複素数平面";
+  if (question.unit.startsWith("式と曲線")) return "式と曲線";
   if (question.unit.startsWith("集合と命題")) return "集合と命題";
   if (question.unit.startsWith("2次関数")) return "2次関数";
   if (question.unit.startsWith("図形と計量")) return "図形と計量";
@@ -1002,7 +1027,7 @@ function startMathExercise() {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
-  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities"].includes(unit))) {
+  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities", "math2-expression-proof"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
     return;
   }
@@ -1142,6 +1167,7 @@ function startSimilarMathReview(item) {
     ["場合の数と確率", "mathA-counting-probability"],
     ["図形の性質", "mathA-geometry"],
     ["数学と人間の活動", "mathA-human-activities"],
+    ["式と証明", "math2-expression-proof"],
     ["数と式", "math1-expression"]
   ];
   const selectedUnit = unitMap.find(entry => unitName.startsWith(entry[0]))?.[1];
@@ -1470,7 +1496,7 @@ document.getElementById("math-select-all-units")?.addEventListener("click", () =
   const mixedMode = document.getElementById("math-mode-mixed");
   if (mixedMode) mixedMode.checked = true;
   document.querySelectorAll('input[name="math-unit"]').forEach(input => {
-    input.checked = true;
+    if (!input.disabled) input.checked = true;
   });
 });
 

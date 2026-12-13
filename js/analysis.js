@@ -59,7 +59,8 @@ function analyzeStudyData(sessions, materials = []) {
     "データの分析",
     "場合の数と確率",
     "図形の性質",
-    "数学と人間の活動"
+    "数学と人間の活動",
+    "式と証明"
   ];
 
   subjects["数学"] = {};
