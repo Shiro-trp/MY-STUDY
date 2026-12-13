@@ -1801,9 +1801,12 @@ function mathBuildMathCComplexPlaneQuestion(difficulty, index, mode) {
   if (type === "argument-axis" || type === "polar-angle") {
     const angles = [0, 90, 180, 270];
     const angle = angles[r(0, angles.length - 1)];
+    const prompt = type === "argument-axis"
+      ? "複素数 z = " + (angle === 0 ? "3" : angle === 90 ? "3i" : angle === 180 ? "−3" : "−3i") +
+        " の偏角 θ を 0°以上360°未満で求めよ。"
+      : "z = 2(cos " + angle + "° + i sin " + angle + "°) の偏角 θ を求めよ。";
     return {
-      prompt: "複素数 z = " + (angle === 0 ? "3" : angle === 90 ? "3i" : angle === 180 ? "−3" : "−3i") +
-        " の偏角 θ を 0°以上360°未満で求めよ。",
+      prompt,
       answers: [String(angle)],
       explanation: "複素数平面上の点の方向から、偏角は " + angle + "°。",
       unit: "複素数平面｜複素数の極形式",
