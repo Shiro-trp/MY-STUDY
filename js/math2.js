@@ -1722,7 +1722,7 @@ function mathBuildMathCSpaceVectorsQuestion(difficulty, index, mode) {
   if (type === "linear-combination") {
     const a = [r(-3, 3), r(-3, 3), r(-3, 3)], b = [r(-3, 3), r(-3, 3), r(-3, 3)];
     const p = r(1, 3), q = r(1, 3), value = p * a[1] + q * b[1];
-    return { prompt: `a = (${a.join(", "})、b = (${b.join(", ")}) とする。${p}a + ${q}b の y 成分を求めよ。`,
+    return { prompt: `a = (${a.join(", ")}), b = (${b.join(", ")}) とする。${p}a + ${q}b の y 成分を求めよ。`,
       answers: [String(value)], explanation: `y成分は ${p}×${a[1]} + ${q}×${b[1]} = ${value}。`,
       unit: "空間ベクトル｜空間ベクトルの成分", type, mixedEligible: true };
   }
