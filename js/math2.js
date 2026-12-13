@@ -1302,7 +1302,7 @@ function mathBuildMath3DifferentiationQuestion(difficulty, index, mode) {
   if (type === "equation-root-count") {
     const a = r(1, 5), c = r(1, 5);
     return {
-      prompt: "関数 f(x) = x³ − " + (3 * a * a) + "x + " + (2 * a * a * a) の極大値と極小値を調べる。方程式 f'(x) = 0 の異なる実数解の個数を求めよ。",
+      prompt: "関数 f(x) = x³ − " + (3 * a * a) + "x + " + (2 * a * a * a) + " の極大値と極小値を調べる。方程式 f'(x) = 0 の異なる実数解の個数を求めよ。",
       answers: ["2"],
       explanation: "f'(x) = 3x² − " + (3 * a * a) + " = 0 より x = ±" + a + "。異なる実数解は2個。",
       unit: "微分法｜方程式への応用",
