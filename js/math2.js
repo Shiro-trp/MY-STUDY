@@ -289,7 +289,7 @@ function mathBuildMath2TrigonometryQuestion(difficulty, index, mode) {
   const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
   const types = level === 0
     ? ["sin-cardinal", "cos-cardinal", "period", "amplitude"]
-    : ["sin-cardinal", "cos-cardinal", "tan-cardinal", "period", "amplitude", "coterminal-angle"];
+    : ["sin-cardinal", "cos-cardinal", "tan-cardinal", "period", "amplitude", "coterminal-angle", "addition-formula"];
   const type = types[index % types.length];
   const r = mathRandomInt;
 
