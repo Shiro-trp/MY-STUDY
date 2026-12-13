@@ -734,7 +734,7 @@ function mathBuildMathBSequencesQuestion(difficulty, index, mode) {
     const first = r(1, 8), difference = r(2, 5), n = r(3, 7);
     const answer = first + (n - 1) * difference;
     return {
-      prompt: "数列 {aₙ} が a₁ = " + first +、"aₙ₊₁ = aₙ + " + difference + " を満たすとき、a_" + n + " を求めよ。",
+      prompt: "数列 {aₙ} が a₁ = " + first + "、aₙ₊₁ = aₙ + " + difference + " を満たすとき、a_" + n + " を求めよ。",
       answers: [String(answer)],
       explanation: "各項で " + difference + " ずつ増えるので、a_" + n + " = " + first + " + (" + n + "−1)×" + difference + " = " + answer + "。",
       unit: "数列｜漸化式",
@@ -747,7 +747,7 @@ function mathBuildMathBSequencesQuestion(difficulty, index, mode) {
     const first = r(1, 3), ratio = r(2, 3), n = r(3, 5);
     const answer = first * Math.pow(ratio, n - 1);
     return {
-      prompt: "数列 {aₙ} が a₁ = " + first +、"aₙ₊₁ = " + ratio + "aₙ を満たすとき、a_" + n + " を求めよ。",
+      prompt: "数列 {aₙ} が a₁ = " + first + "、aₙ₊₁ = " + ratio + "aₙ を満たすとき、a_" + n + " を求めよ。",
       answers: [String(answer)],
       explanation: "各項に " + ratio + " を掛けるので、a_" + n + " = " + first + "×" + ratio + "^(" + n + "−1) = " + answer + "。",
       unit: "数列｜漸化式",
