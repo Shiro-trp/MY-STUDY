@@ -761,6 +761,8 @@ async function startDailySpacedReviewItem(record) {
       explanation: data.explanation || "",
       unit: data.unit || record.unit || "",
       difficulty: data.difficulty || "basic",
+      type: data.type || "review",
+      mixedEligible: typeof data.mixedEligible === "boolean" ? data.mixedEligible : undefined,
       subject: record.subject || "数学"
     };
     startSavedMathReview(item);
