@@ -73,7 +73,8 @@ function analyzeStudyData(sessions, materials = []) {
     "微分法",
     "積分法",
     "平面ベクトル",
-    "空間ベクトル"
+    "空間ベクトル",
+    "複素数平面"
   ];
 
   subjects["数学"] = {};
