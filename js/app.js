@@ -579,6 +579,21 @@ const notificationTime = document.getElementById("review-notification-time");
 const notificationSave = document.getElementById("review-notification-save");
 const notificationStatus = document.getElementById("review-notification-status");
 
+// 英語音声設定はホーム画面と演習画面で同じ値を共有する。
+const VOCABULARY_AUDIO_SETTINGS_KEY = "myStudyVocabularyAudioEnabled";
+const vocabularyAudioEnabled = document.getElementById("vocabulary-audio-enabled");
+function loadVocabularyAudioSetting() {
+  const saved = localStorage.getItem(VOCABULARY_AUDIO_SETTINGS_KEY);
+  const enabled = saved === null ? true : saved === "true";
+  if (vocabularyAudioEnabled) vocabularyAudioEnabled.checked = enabled;
+}
+if (vocabularyAudioEnabled) {
+  loadVocabularyAudioSetting();
+  vocabularyAudioEnabled.addEventListener("change", () => {
+    localStorage.setItem(VOCABULARY_AUDIO_SETTINGS_KEY, String(vocabularyAudioEnabled.checked));
+  });
+}
+
 function loadReviewNotificationSettings() {
   let settings = { enabled: false, time: "19:00" };
   try {
