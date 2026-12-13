@@ -74,7 +74,8 @@ function analyzeStudyData(sessions, materials = []) {
     "積分法",
     "平面ベクトル",
     "空間ベクトル",
-    "複素数平面"
+    "複素数平面",
+    "式と曲線"
   ];
 
   subjects["数学"] = {};
