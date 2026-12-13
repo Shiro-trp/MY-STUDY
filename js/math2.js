@@ -1114,7 +1114,8 @@ function mathBuildMath3LimitsQuestion(difficulty, index, mode) {
   }
 
   if (type === "series-sum") {
-    const a = r(2, 8), ratio = [2, 3, 4, 5][r(0, 3)];
+    const ratio = [2, 3, 4, 5][r(0, 3)];
+    const a = r(1, 8) * (ratio - 1);
     const sum = a * ratio / (ratio - 1);
     return {
       prompt: "初項 " + a + "、公比 1/" + ratio + " の無限等比級数の和を求めよ。",
