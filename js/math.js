@@ -672,7 +672,7 @@ function mathBuildTrigonometryQuestion(level, index, mode) {
   };
 }
 
-function mathBuildQuestion(difficulty, index, unit, mode) {
+function mathBuildQuestionBase(difficulty, index, unit, mode) {
   if (unit === "math2-expression-proof") return mathBuildMath2ExpressionProofQuestion(difficulty, index, mode);
   if (unit === "math2-complex-equations") return mathBuildMath2ComplexEquationsQuestion(difficulty, index, mode);
   if (unit === "math2-coordinate-geometry") return mathBuildMath2CoordinateGeometryQuestion(difficulty, index, mode);
@@ -702,8 +702,6 @@ function mathBuildQuestion(difficulty, index, unit, mode) {
 // 出題モードに応じた問題単位の適格性判定。
 // 図形の性質は図を使った考察が中心のため単元別のみ。
 // 複数段階になりやすい問題も小問集合から除外する。
-const mathBuildQuestionBase = mathBuildQuestion;
-
 function mathIsMixedEligible(question) {
   if (!question) return false;
   if (typeof question.mixedEligible === "boolean") return question.mixedEligible;
