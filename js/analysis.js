@@ -51,16 +51,31 @@ function analyzeStudyData(sessions, materials = []) {
   const materialsByTitle = new Map(materials.map(material => [material.title, material]));
   const subjects = {};
 
-  // 数学は演習履歴がない単元も含め、全8単元のカードを常に表示する。
+  // 数学は演習履歴がない対応単元も含め、単元カードを常に表示する。
   const mathUnits = [
     "数と式",
     "集合と命題",
-    "二次関数",
     "図形と計量",
     "データの分析",
     "場合の数と確率",
     "図形の性質",
-    "数学と人間の活動"
+    "数学と人間の活動",
+    "式と証明",
+    "複素数と方程式",
+    "図形と方程式",
+    "三角関数",
+    "指数関数と対数関数",
+    "微分法と積分法",
+    "数列",
+    "統計的な推測",
+    "関数",
+    "極限",
+    "微分法",
+    "積分法",
+    "平面ベクトル",
+    "空間ベクトル",
+    "複素数平面",
+    "式と曲線"
   ];
 
   subjects["数学"] = {};
@@ -85,19 +100,32 @@ function analyzeStudyData(sessions, materials = []) {
           ? session.subject
           : material?.subject || "その他");
 
-    const defaultCategory =
+    const storedCategory =
       session.category ||
       material?.category ||
       material?.title ||
       session.material ||
-      "未分類";
+      "";
+
+    // 英語教材で分類情報が欠けている場合は「未分類」を作らず、
+    // 教材名または「英単語」にまとめる。
+    const defaultCategory =
+      storedCategory && storedCategory !== "未分類"
+        ? storedCategory
+        : subject === "英語"
+          ? (materialTitle && materialTitle !== "未分類" ? materialTitle : "英単語")
+          : "未分類";
 
     if (!subjects[subject]) {
       subjects[subject] = {};
     }
 
     session.questions.forEach(question => {
-      const rawUnit = question.unit || "不明";
+      let rawUnit = question.unit || "不明";
+      // 旧データに漢字表記が残っていても、分析上は「2次関数」に統一する。
+      if (subject === "数学") {
+        rawUnit = rawUnit.replace(/^二次関数(?=｜|$)/, "2次関数");
+      }
       let category = defaultCategory;
       let unit = rawUnit;
 
@@ -527,7 +555,11 @@ function getReviewGroupInfo(item) {
     const unitParts = String(item.unit || "").split("｜");
     const unitName = unitParts[0] || "数学";
     const course = ["場合の数と確率", "図形の性質", "数学と人間の活動"]
-      .some(name => unitName.startsWith(name)) ? "数学A" : "数学Ⅰ";
+      .some(name => unitName.startsWith(name)) ? "数学A"
+      : ["式と証明", "複素数と方程式", "図形と方程式", "三角関数", "指数関数と対数関数", "微分法と積分法"].some(name => unitName.startsWith(name)) ? "数学Ⅱ"
+      : ["数列", "統計的な推測"].some(name => unitName.startsWith(name)) ? "数学B"
+      : ["関数", "極限", "微分法", "積分法"].some(name => unitName.startsWith(name)) ? "数学Ⅲ"
+      : ["平面ベクトル", "空間ベクトル", "複素数平面", "式と曲線"].some(name => unitName.startsWith(name)) ? "数学C" : "数学Ⅰ";
     return {
       type: "math",
       subject: "数学",

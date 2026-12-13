@@ -1636,6 +1636,11 @@ function displayInstantQuestions() {
     "instant-exercise-result"
   ).hidden = true;
 
+  // 復習ボタンを初期状態に戻す
+  document.getElementById(
+  "retry-incorrect-button"
+  ).hidden = false;
+
   // 問題画面を表示
   document.querySelector(
     "#instant-exercise-view .exercise-header"
@@ -1659,6 +1664,7 @@ function displayInstantQuestions() {
 // ===================================
 
 function openExerciseInterrupt() {
+  stopVocabularySpeech();
   if (!activeExerciseView) return;
 
   exerciseInterruptStartedAt = Date.now();
@@ -1787,7 +1793,54 @@ function createVocabularyReviewItem(question, isJapaneseToEnglish = false) {
   };
 }
 
+// 英単語の問題文だけを自動読み上げする。選択肢は対象外。
+const VOCABULARY_AUDIO_SETTINGS_KEY = "myStudyVocabularyAudioEnabled";
+let vocabularySpeechSequence = 0;
+function isVocabularyAudioEnabled() {
+  const saved = localStorage.getItem(VOCABULARY_AUDIO_SETTINGS_KEY);
+  return saved === null ? true : saved === "true";
+}
+function updateVocabularyAudioToggle() {
+  const button = document.getElementById("instant-audio-toggle");
+  if (!button) return;
+  const enabled = isVocabularyAudioEnabled();
+  button.innerHTML = '<img src="./assets/icons/' + (enabled ? 'sound-on.png' : 'sound-off.png') + '" alt="" width="22" height="22">';
+  button.setAttribute("aria-label", enabled ? "音声ON（タップでOFF）" : "音声OFF（タップでON）");
+  button.setAttribute("aria-pressed", String(enabled));
+}
+function stopVocabularySpeech() {
+  vocabularySpeechSequence++;
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+function speakVocabularyPrompt(text, language) {
+  stopVocabularySpeech();
+  if (!isVocabularyAudioEnabled() || !("speechSynthesis" in window) || !text) return;
+  const sequence = vocabularySpeechSequence;
+  const utterance = new SpeechSynthesisUtterance(String(text));
+  utterance.lang = language;
+  utterance.rate = 0.9;
+  utterance.onstart = () => {
+    if (sequence !== vocabularySpeechSequence) window.speechSynthesis.cancel();
+  };
+  try { window.speechSynthesis.speak(utterance); }
+  catch (error) { console.warn("問題文の音声再生を開始できませんでした。", error); }
+}
+const instantAudioToggle = document.getElementById("instant-audio-toggle");
+if (instantAudioToggle) {
+  instantAudioToggle.addEventListener("click", () => {
+    localStorage.setItem(VOCABULARY_AUDIO_SETTINGS_KEY, String(!isVocabularyAudioEnabled()));
+    stopVocabularySpeech();
+    updateVocabularyAudioToggle();
+    if (isVocabularyAudioEnabled() && currentQuestions[currentQuestionIndex]) {
+      const jaToEn = document.querySelector('input[name="instant-direction"]:checked')?.value === "ja-en";
+      const q = currentQuestions[currentQuestionIndex];
+      speakVocabularyPrompt(jaToEn ? q.meaning : q.word, jaToEn ? "ja-JP" : "en-US");
+    }
+  });
+}
+
 function showInstantQuestion() {
+  stopVocabularySpeech();
 
   const question = currentQuestions[currentQuestionIndex];
   const choices = currentQuestionChoices[currentQuestionIndex];
@@ -1833,6 +1886,9 @@ if (timeLimitGroup) {
   ).textContent = isJapaneseToEnglish
     ? question.meaning
     : question.word;
+
+  updateVocabularyAudioToggle();
+  speakVocabularyPrompt(isJapaneseToEnglish ? question.meaning : question.word, isJapaneseToEnglish ? "ja-JP" : "en-US");
 
   // 説明文
   document.getElementById(
@@ -2424,19 +2480,62 @@ async function finishInstantExercise() {
     });
   }
 
+  // 間違えた問題がなければ復習ボタンを非表示
+document.getElementById("retry-incorrect-button").hidden =
+  wrongQuestions.length === 0;
 }
 
 // ===================================
 // ⑳ 演習結果画面のボタン
 // ===================================
 
-// もう一度演習：直前に解いた問題セット・出題形式をそのまま再利用する。
+// もう一度演習
 document.getElementById("redo-instant-button")
   .addEventListener("click", () => {
     if (!currentQuestions.length) return;
-
-    // 再演習は通常の正答率集計から除外し、教材選択画面にも戻さない。
+    // 直前に解いた問題セット・出題形式をそのまま再利用する。
     instantAccuracyExcluded = true;
+    displayInstantQuestions();
+  });
+
+// 間違えた問題だけ復習
+document.getElementById("retry-incorrect-button")
+  .addEventListener("click", () => {
+
+    // 不正解・時間切れの問題を抽出
+    const wrongResults = instantQuestionResults.filter(
+      item => item.result !== "correct"
+    );
+
+    if (wrongResults.length === 0) {
+      return;
+    }
+
+    // 元の問題データを取得
+    const wrongQuestions = wrongResults
+      .map(result =>
+        studyDatabase.find(question =>
+          question.id === result.id &&
+          (!result.materialId || question.materialId === result.materialId)
+        )
+      )
+      .filter(question => question !== undefined);
+
+    // 選択肢を再生成
+    const wrongChoices = wrongQuestions.map(generateChoices);
+
+    // 選択肢を作れない場合は中断
+    if (wrongChoices.some(choices => choices === null)) {
+      alert("復習問題の選択肢を作成できませんでした。");
+      return;
+    }
+
+    // 復習用の問題セットに切り替え
+    currentQuestions = wrongQuestions;
+    currentQuestionChoices = wrongChoices;
+    instantAccuracyExcluded = true;
+
+    // 演習開始
     displayInstantQuestions();
   });
 

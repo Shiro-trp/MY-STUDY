@@ -672,7 +672,23 @@ function mathBuildTrigonometryQuestion(level, index, mode) {
   };
 }
 
-function mathBuildQuestion(difficulty, index, unit, mode) {
+function mathBuildQuestionBase(difficulty, index, unit, mode) {
+  if (unit === "math2-expression-proof") return mathBuildMath2ExpressionProofQuestion(difficulty, index, mode);
+  if (unit === "math2-complex-equations") return mathBuildMath2ComplexEquationsQuestion(difficulty, index, mode);
+  if (unit === "math2-coordinate-geometry") return mathBuildMath2CoordinateGeometryQuestion(difficulty, index, mode);
+  if (unit === "math2-trigonometry") return mathBuildMath2TrigonometryQuestion(difficulty, index, mode);
+  if (unit === "math2-exponential-logarithms") return mathBuildMath2ExponentialLogarithmsQuestion(difficulty, index, mode);
+  if (unit === "math2-differentiation-integration") return mathBuildMath2DifferentiationIntegrationQuestion(difficulty, index, mode);
+  if (unit === "mathB-sequences") return mathBuildMathBSequencesQuestion(difficulty, index, mode);
+  if (unit === "mathB-statistics") return mathBuildMathBStatisticsQuestion(difficulty, index, mode);
+  if (unit === "math3-functions") return mathBuildMath3FunctionsQuestion(difficulty, index, mode);
+  if (unit === "math3-limits") return mathBuildMath3LimitsQuestion(difficulty, index, mode);
+  if (unit === "math3-differentiation") return mathBuildMath3DifferentiationQuestion(difficulty, index, mode);
+  if (unit === "math3-integration") return mathBuildMath3IntegrationQuestion(difficulty, index, mode);
+  if (unit === "mathC-plane-vectors") return mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode);
+  if (unit === "mathC-space-vectors") return mathBuildMathCSpaceVectorsQuestion(difficulty, index, mode);
+  if (unit === "mathC-complex-plane") return mathBuildMathCComplexPlaneQuestion(difficulty, index, mode);
+  if (unit === "mathC-equations-curves") return mathBuildMathCEquationsCurvesQuestion(difficulty, index, mode);
   if (unit === "math1-sets") return mathBuildSetQuestionV2(difficulty, index, mode);
   if (unit === "math1-quadratic") return mathBuildQuadraticQuestion(difficulty, index, mode);
   if (unit === "math1-trigonometry") return mathBuildTrigonometryQuestion(difficulty, index, mode);
@@ -683,8 +699,38 @@ function mathBuildQuestion(difficulty, index, unit, mode) {
   return mathBuildExpressionQuestionV2(difficulty, index, mode);
 }
 
+// 出題モードに応じた問題単位の適格性判定。
+// 図形の性質は図を使った考察が中心のため単元別のみ。
+// 複数段階になりやすい問題も小問集合から除外する。
+function mathIsMixedEligible(question) {
+  if (!question) return false;
+  if (typeof question.mixedEligible === "boolean") return question.mixedEligible;
+  const unit = String(question.unit || "").split("｜")[0];
+  const type = String(question.type || "");
+  if (unit === "図形の性質") return false;
+  if (unit === "図形と計量" && ["spatial", "multi"].includes(type)) return false;
+  if (unit === "場合の数と確率" &&
+      ["repeatedAtLeastTwo", "conditionalTree", "adjacentPermutation"].includes(type)) return false;
+  return true;
+}
+
+// 旧数学ⅠA生成器にも属性を付与し、既存の明示属性は尊重する。
+function mathBuildQuestion(difficulty, index, unit, mode) {
+  const question = mathBuildQuestionBase(difficulty, index, unit, mode);
+  if (question) question.mixedEligible = mathIsMixedEligible(question);
+  return question;
+}
+
 function mathGetCourseTitle(question) {
   const unit = question.unit || "";
+  if (unit.startsWith("式と証明") || unit.startsWith("複素数と方程式") ||
+      unit.startsWith("図形と方程式") || unit.startsWith("三角関数") ||
+      unit.startsWith("指数関数と対数関数") || unit.startsWith("微分法と積分法")) return "数学Ⅱ";
+  if (unit.startsWith("数列") || unit.startsWith("統計的な推測")) return "数学B";
+  if (unit.startsWith("関数") || unit.startsWith("極限") ||
+      unit.startsWith("微分法") || unit.startsWith("積分法")) return "数学Ⅲ";
+  if (unit.startsWith("平面ベクトル") || unit.startsWith("空間ベクトル") ||
+      unit.startsWith("複素数平面") || unit.startsWith("式と曲線")) return "数学C";
   return [
     "場合の数と確率",
     "図形の性質",
@@ -693,6 +739,22 @@ function mathGetCourseTitle(question) {
 }
 
 function mathGetUnitTitle(question) {
+  if (question.unit.startsWith("式と証明")) return "式と証明";
+  if (question.unit.startsWith("複素数と方程式")) return "複素数と方程式";
+  if (question.unit.startsWith("図形と方程式")) return "図形と方程式";
+  if (question.unit.startsWith("三角関数")) return "三角関数";
+  if (question.unit.startsWith("指数関数と対数関数")) return "指数関数と対数関数";
+  if (question.unit.startsWith("微分法と積分法")) return "微分法と積分法";
+  if (question.unit.startsWith("数列")) return "数列";
+  if (question.unit.startsWith("統計的な推測")) return "統計的な推測";
+  if (question.unit.startsWith("関数")) return "関数";
+  if (question.unit.startsWith("極限")) return "極限";
+  if (question.unit.startsWith("微分法")) return "微分法";
+  if (question.unit.startsWith("積分法")) return "積分法";
+  if (question.unit.startsWith("平面ベクトル")) return "平面ベクトル";
+  if (question.unit.startsWith("空間ベクトル")) return "空間ベクトル";
+  if (question.unit.startsWith("複素数平面")) return "複素数平面";
+  if (question.unit.startsWith("式と曲線")) return "式と曲線";
   if (question.unit.startsWith("集合と命題")) return "集合と命題";
   if (question.unit.startsWith("2次関数")) return "2次関数";
   if (question.unit.startsWith("図形と計量")) return "図形と計量";
@@ -1002,7 +1064,18 @@ function startMathExercise() {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
-  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities"].includes(unit))) {
+  // 小問集合では対象外単元だけを外し、残りの選択単元で指定問数を確保する。
+  const selectedUnitsForMode = mode === "mixed"
+    ? selectedUnits.filter(unit => unit !== "mathA-geometry")
+    : selectedUnits;
+  if (mode === "mixed" && selectedUnitsForMode.length === 0) {
+    alert("「図形の性質」は単元別問題演習で出題してください。小問集合では短問を含む別の単元を選択してください。");
+    return;
+  }
+  if (mode === "mixed" && selectedUnitsForMode.length !== selectedUnits.length) {
+    alert("「図形の性質」は図を使った考察が中心のため、小問集合から除外しました。ほかの選択単元で演習を開始します。");
+  }
+  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities", "math2-expression-proof", "math2-complex-equations", "math2-coordinate-geometry", "math2-trigonometry", "math2-exponential-logarithms", "math2-differentiation-integration", "mathB-sequences", "mathB-statistics", "math3-functions", "math3-limits", "math3-differentiation", "math3-integration", "mathC-plane-vectors", "mathC-space-vectors", "mathC-complex-plane", "mathC-equations-curves"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
     return;
   }
@@ -1012,7 +1085,7 @@ function startMathExercise() {
   const baseCount = Math.floor(count / orderedDifficulties.length);
   const remainder = count % orderedDifficulties.length;
 
-  mathLastSettings = { selectedUnits, count, difficulties: orderedDifficulties, mode };
+  mathLastSettings = { selectedUnits: selectedUnitsForMode, count, difficulties: orderedDifficulties, mode };
   mathReviewMode = false;
   mathSpacedReviewMode = false;
   mathSpacedReviewId = null;
@@ -1023,7 +1096,7 @@ function startMathExercise() {
   // 1周ごとに単元順をシャッフルし、端数も特定の単元に固定されないようにする。
   const unitSequence = [];
   while (unitSequence.length < count) {
-    const shuffledUnits = [...selectedUnits];
+    const shuffledUnits = [...selectedUnitsForMode];
     for (let i = shuffledUnits.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffledUnits[i], shuffledUnits[j]] = [shuffledUnits[j], shuffledUnits[i]];
@@ -1037,7 +1110,20 @@ function startMathExercise() {
     const questionsForLevel = baseCount + (difficultyIndex < remainder ? 1 : 0);
     for (let localIndex = 0; localIndex < questionsForLevel; localIndex++) {
       const selectedUnit = unitSequence[questionIndex];
-      const question = mathBuildQuestion(difficulty, localIndex, selectedUnit, mode);
+      let generatedIndex = localIndex;
+      let question = null;
+      const maxAttempts = mode === "mixed" ? 200 : 1;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        question = mathBuildQuestion(difficulty, generatedIndex, selectedUnit, mode);
+        if (mode !== "mixed" || mathIsMixedEligible(question)) break;
+        generatedIndex++;
+        question = null;
+      }
+      if (!question) {
+        alert("小問集合向けの問題を十分に生成できませんでした。単元別問題演習をお試しください。");
+        mathCurrentQuestions = [];
+        return;
+      }
       mathCurrentQuestions.push({
         ...question,
         difficulty,
@@ -1048,6 +1134,7 @@ function startMathExercise() {
       questionIndex++;
     }
   });
+  if (mathCurrentQuestions.length !== count) return;
 
   renderMathQuestions();
 }
@@ -1065,6 +1152,8 @@ function createMathReviewItem(question, index = 0) {
     category: mathGetCourseTitle(question) + "・" + mathGetUnitTitle(question),
     unit: question.unit,
     difficulty: question.difficulty,
+    type: question.type,
+    mixedEligible: mathIsMixedEligible(question),
     questionNumber: index + 1
   };
 }
@@ -1085,7 +1174,10 @@ function startSavedMathReview(item) {
     explanation: item.explanation || "保存時の解説はありません。",
     unit: item.unit || "数と式｜復習問題",
     difficulty: item.difficulty || "basic",
-    type: "review",
+    type: item.type || "review",
+    mixedEligible: typeof item.mixedEligible === "boolean"
+      ? item.mixedEligible
+      : mathIsMixedEligible(item),
     userAnswer: "",
     result: null,
     answerDurationMs: 0
@@ -1116,7 +1208,10 @@ function startSavedMathUnitReview(items, unitName) {
     explanation: item.explanation || "保存時の解説はありません。",
     unit: item.unit || `${unitName}｜復習問題`,
     difficulty: item.difficulty || "basic",
-    type: "review",
+    type: item.type || "review",
+    mixedEligible: typeof item.mixedEligible === "boolean"
+      ? item.mixedEligible
+      : mathIsMixedEligible(item),
     userAnswer: "",
     result: null,
     answerDurationMs: 0
@@ -1142,6 +1237,22 @@ function startSimilarMathReview(item) {
     ["場合の数と確率", "mathA-counting-probability"],
     ["図形の性質", "mathA-geometry"],
     ["数学と人間の活動", "mathA-human-activities"],
+    ["式と証明", "math2-expression-proof"],
+    ["複素数と方程式", "math2-complex-equations"],
+    ["図形と方程式", "math2-coordinate-geometry"],
+    ["三角関数", "math2-trigonometry"],
+    ["指数関数と対数関数", "math2-exponential-logarithms"],
+    ["微分法と積分法", "math2-differentiation-integration"],
+    ["数列", "mathB-sequences"],
+    ["統計的な推測", "mathB-statistics"],
+    ["関数", "math3-functions"],
+    ["極限", "math3-limits"],
+    ["微分法", "math3-differentiation"],
+    ["積分法", "math3-integration"],
+    ["平面ベクトル", "mathC-plane-vectors"],
+    ["空間ベクトル", "mathC-space-vectors"],
+    ["複素数平面", "mathC-complex-plane"],
+    ["式と曲線", "mathC-equations-curves"],
     ["数と式", "math1-expression"]
   ];
   const selectedUnit = unitMap.find(entry => unitName.startsWith(entry[0]))?.[1];
@@ -1243,7 +1354,7 @@ function renderMathQuestions() {
     mathReviewMode
       ? (mathReviewDescription || "復習問題｜解き直し")
       : `${mathCurrentQuestions.length}問｜すべて解答してからまとめて採点`;
-  document.getElementById("math-retry-button").hidden = true;
+  document.getElementById("math-retry-button").hidden = mathReviewMode;
   activeExerciseView = "math-exercise-view";
   mathStartedAt = Date.now();
   mathActiveQuestionIndex = null;
@@ -1303,7 +1414,9 @@ async function submitMathAnswers(event) {
           answers: question.answers,
           explanation: question.explanation,
           unit: question.unit,
-          difficulty: question.difficulty
+          difficulty: question.difficulty,
+          type: question.type,
+          mixedEligible: mathIsMixedEligible(question)
         }
       }, question.result, mathSpacedReviewMode ? "spaced-review" : "practice");
     }));
@@ -1389,7 +1502,8 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
   document.getElementById("math-result-time").textContent =
     `解答時間：${Math.floor(elapsedSeconds / 60)}分${elapsedSeconds % 60}秒｜未回答：${unansweredCount}問`;
   document.getElementById("math-elapsed-time").textContent = "採点完了";
-  document.getElementById("math-retry-button").hidden = false;
+  document.getElementById("math-retry-button").hidden =
+    mathReviewMode || !mathCurrentQuestions.some(question => question.result !== "correct");
 
   const list = document.getElementById("math-result-list");
   list.replaceChildren();
@@ -1469,7 +1583,7 @@ document.getElementById("math-select-all-units")?.addEventListener("click", () =
   const mixedMode = document.getElementById("math-mode-mixed");
   if (mixedMode) mixedMode.checked = true;
   document.querySelectorAll('input[name="math-unit"]').forEach(input => {
-    input.checked = true;
+    if (!input.disabled) input.checked = true;
   });
 });
 
@@ -1489,14 +1603,15 @@ document.getElementById("math-back-settings-button")
   .addEventListener("click", returnFromExerciseResult);
 document.getElementById("math-retry-button")
   .addEventListener("click", () => {
-    if (!mathCurrentQuestions.length) return;
+    const incorrectQuestions = mathCurrentQuestions.filter(
+      question => question.result !== "correct"
+    );
+    if (incorrectQuestions.length === 0) return;
 
     mathLastSettings = null;
     mathReviewMode = true;
-    mathSpacedReviewMode = false;
-    mathSpacedReviewId = null;
-    mathReviewDescription = "もう一度演習｜全問";
-    mathCurrentQuestions = mathCurrentQuestions.map(question => ({
+    mathReviewDescription = "間違えた問題｜解き直し";
+    mathCurrentQuestions = incorrectQuestions.map(question => ({
       ...question,
       userAnswer: "",
       result: null,

@@ -96,10 +96,8 @@
           <div id="daily-spaced-review-summary" class="daily-spaced-review-summary"></div>
           <p id="daily-spaced-review-empty" class="daily-spaced-review-empty" hidden>今日の復習問題はありません。</p>
           <div id="daily-spaced-review-list" class="daily-spaced-review-list"></div>
+          <p id="daily-spaced-review-complete" class="daily-spaced-review-complete" role="status" aria-live="polite" hidden>今日の分は完了しました！おつかれさまでした。</p>
         </section>
-        <p id="daily-spaced-review-complete" class="daily-spaced-review-complete" role="status" aria-live="polite" hidden>
-          今日の分は完了しました！おつかれさまでした。
-        </p>
 
         <div class="review-card-stack">
         <details class="review-accordion">
@@ -358,7 +356,7 @@
               </label>
               <label class="instant-unit-option">
                 <input type="checkbox" name="math-unit" value="math1-quadratic">
-                <span>二次関数</span>
+                <span>2次関数</span>
               </label>
               <label class="instant-unit-option">
                 <input type="checkbox" name="math-unit" value="math1-trigonometry">
@@ -384,12 +382,80 @@
               <p class="math-coming-soon">数学I・数学Aの全単元に対応しました。</p>
             </div>
             <div class="math-curriculum-group">
-              <h3>数ⅡB</h3>
-              <p class="math-coming-soon">単元追加予定</p>
+              <h3>数学Ⅱ</h3>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math2-expression-proof">
+                <span>式と証明</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math2-complex-equations">
+                <span>複素数と方程式</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math2-coordinate-geometry">
+                <span>図形と方程式</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math2-trigonometry">
+                <span>三角関数</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math2-exponential-logarithms">
+                <span>指数関数と対数関数</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math2-differentiation-integration">
+                <span>微分法と積分法</span>
+              </label>
             </div>
             <div class="math-curriculum-group">
-              <h3>数ⅢC</h3>
-              <p class="math-coming-soon">単元追加予定</p>
+              <h3>数学B</h3>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="mathB-sequences">
+                <span>数列</span>
+              </label>
+                            <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="mathB-statistics">
+                <span>統計的な推測</span>
+              </label>
+            </div>
+            <div class="math-curriculum-group">
+              <h3>数学Ⅲ</h3>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math3-functions">
+                <span>関数</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math3-limits">
+                <span>極限</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math3-differentiation">
+                <span>微分法</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="math3-integration">
+                <span>積分法</span>
+              </label>
+            </div>
+            <div class="math-curriculum-group">
+              <h3>数学C</h3>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="mathC-plane-vectors">
+                <span>平面ベクトル</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="mathC-space-vectors">
+                <span>空間ベクトル</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="mathC-complex-plane">
+                <span>複素数平面</span>
+              </label>
+              <label class="instant-unit-option">
+                <input type="checkbox" name="math-unit" value="mathC-equations-curves">
+                <span>式と曲線</span>
+              </label>
             </div>
           </div>
 
@@ -600,6 +666,7 @@
           <div class="exercise-header-actions">
             <button class="back-button" type="button" id="instant-return-button">← 戻る</button>
             <button class="back-button" type="button" id="instant-pause-button">中断する</button>
+            <button class="back-button" type="button" id="instant-audio-toggle" aria-label="音声ON/OFF"><img src="./assets/icons/sound-on.png" alt="" width="22" height="22"></button>
           </div>
           <span id="instant-exercise-counter">01 / 20</span>
         </div>
@@ -732,6 +799,14 @@
 
     <button
       type="button"
+      class="secondary-button"
+      id="retry-incorrect-button"
+    >
+      間違えた問題だけ復習
+    </button>
+
+    <button
+      type="button"
       class="back-button"
       id="instant-result-back-button"
     >
@@ -781,7 +856,7 @@
       <p id="math-result-time"></p>
     </div>
     <div id="math-result-list"></div>
-    <button type="button" class="primary-button" id="math-retry-button">もう一度演習</button>
+    <button type="button" class="primary-button" id="math-retry-button">間違えた問題を解き直す</button>
     <button type="button" class="secondary-button" id="math-back-settings-button">戻る</button>
   </section>
 </section>
@@ -872,6 +947,7 @@
   <script src="js/review.js"></script>
   <script src="js/math-render.js"></script>
   <script src="js/problem.js"></script>
+  <script src="js/math2.js"></script>
   <script src="js/math.js"></script>
   <script src="js/math-data-analysis.js"></script>
   <script src="js/math-counting-probability.js"></script>

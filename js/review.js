@@ -602,11 +602,7 @@ async function renderReviewScheduleManagement() {
   list.replaceChildren();
   const today = getReviewLocalDate();
   const schedules = (await getAllRecords("reviewSchedules"))
-    .filter(record =>
-      !record.mastered &&
-      record.nextReviewDate &&
-      record.nextReviewDate <= today
-    )
+    .filter(record => !record.mastered)
     .map(record => ({
       ...record,
       priorityScore: getSpacedReviewPriority(record, today)
@@ -771,11 +767,10 @@ async function renderIncorrectReviewLibrary() {
 }
 
 async function startDailySpacedReviewItem(record) {
-  if (!record) return;
-
   // 今日の復習・復習スケジュール・間違えた問題の各一覧から開始した演習は、
   // 種類や途中の正誤記録にかかわらず復習メニューへ戻す。
   exerciseReturnView = "review-view";
+  if (!record) return;
 
   if (record.id.startsWith("math:")) {
     if (!record.questionData) {
@@ -792,11 +787,13 @@ async function startDailySpacedReviewItem(record) {
       explanation: data.explanation || "",
       unit: data.unit || record.unit || "",
       difficulty: data.difficulty || "basic",
+      type: data.type || "review",
+      mixedEligible: typeof data.mixedEligible === "boolean" ? data.mixedEligible : undefined,
       subject: record.subject || "数学"
     };
+    startSavedMathReview(item);
     mathSpacedReviewMode = true;
     mathSpacedReviewId = record.id;
-    startSavedMathReview(item);
     return;
   }
 

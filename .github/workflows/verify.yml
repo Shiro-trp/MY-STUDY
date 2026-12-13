@@ -5,10 +5,13 @@ on:
     branches:
       - main
       - develop/v0.4.0
-      - fix/service-worker-cache-refresh
+      - develop/v0.5.0
+      - 'feature/**'
+      - 'integration/**'
   pull_request:
     branches:
       - main
+      - develop/v0.5.0
 
 jobs:
   syntax:
@@ -29,6 +32,9 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+
+      - name: Test math question generators and answer checking
+        run: node tests/math-generators.test.cjs
 
       - name: Verify Service Worker precache files
         run: |

@@ -136,12 +136,24 @@
         <p>MY STUDYの各種設定</p>
       </div>
 
+      <!-- 英語音声 -->
+      <div class="settings-group">
+        <h3 class="settings-group-title">英語音声</h3>
+        <div class="setting-card">
+          <label class="setting-info-row" for="vocabulary-audio-enabled">
+            <span><img src="./assets/icons/sound-on.png" alt="" width="28" height="28">問題文を自動で読み上げる</span>
+            <input id="vocabulary-audio-enabled" type="checkbox" checked>
+          </label>
+          <p class="setting-note">英→日では英単語を英語で、日→英では日本語訳を日本語で読み上げます。選択肢は読み上げません。</p>
+        </div>
+      </div>
+
       <!-- 復習通知 -->
       <div class="settings-group">
         <h3 class="settings-group-title">復習リマインダー</h3>
         <div class="setting-card">
           <div class="setting-item-header">
-            <span class="setting-icon">🔔</span>
+            <img src="./assets/icons/notice.png" alt="" width="28" height="28">
             <div>
               <h3>毎日の復習通知</h3>
               <p>設定した時刻に今日の復習をお知らせします。</p>
@@ -172,7 +184,7 @@
         <div class="setting-card">
 
           <div class="setting-item-header">
-            <span class="setting-icon">💾</span>
+            <img src="./assets/icons/save.png" alt="" width="28" height="28">
             <div>
               <h3>バックアップ</h3>
               <p>学習データをファイルに保存します。</p>
@@ -191,24 +203,11 @@
 
         </div>
 
-        <!-- データ診断 -->
-        <div class="setting-card">
-          <div class="setting-item-header">
-            <span class="setting-icon">🔎</span>
-            <div>
-              <h3>データ診断</h3>
-              <p>端末内の保存件数とデータの整合性を読み取り専用で確認します。問題文や解答内容は表示・送信しません。</p>
-            </div>
-          </div>
-          <button class="secondary-button" id="data-diagnostics-button" type="button">データを診断する</button>
-          <div id="data-diagnostics-result" class="data-diagnostics-result" role="status" aria-live="polite"></div>
-        </div>
-
         <!-- データ復元 -->
         <div class="setting-card">
 
           <div class="setting-item-header">
-            <span class="setting-icon">📂</span>
+            <img src="./assets/icons/load.png" alt="" width="28" height="28">
             <div>
               <h3>データの復元</h3>
               <p>バックアップファイルから学習データを復元します。</p>
@@ -249,7 +248,7 @@
 
           <div class="setting-info-row">
             <span>バージョン</span>
-            <strong>v0.5.1（開発版）</strong>
+            <strong>v0.5.0（開発版）</strong>
           </div>
 
         </div>
