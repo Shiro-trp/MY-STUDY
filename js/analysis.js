@@ -51,7 +51,7 @@ function analyzeStudyData(sessions, materials = []) {
   const materialsByTitle = new Map(materials.map(material => [material.title, material]));
   const subjects = {};
 
-  // 数学は演習履歴がない単元も含め、全8単元のカードを常に表示する。
+  // 数学は演習履歴がない対応単元も含め、単元カードを常に表示する。
   const mathUnits = [
     "数と式",
     "集合と命題",
@@ -65,7 +65,8 @@ function analyzeStudyData(sessions, materials = []) {
     "図形と方程式",
     "三角関数",
     "指数関数と対数関数",
-    "微分法と積分法"
+    "微分法と積分法",
+    "数列"
   ];
 
   subjects["数学"] = {};
