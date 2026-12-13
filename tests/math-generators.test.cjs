@@ -17,7 +17,16 @@ const documentStub = {
   querySelectorAll: () => [],
   getElementById: () => ({ addEventListener() {} })
 };
-const context = vm.createContext({ Math: contextMath, console, document: documentStub });
+const context = vm.createContext({
+  Math: contextMath,
+  console,
+  document: documentStub,
+  returnToExerciseSettings() {},
+  submitMathAnswers() {},
+  exitMathExercise() {},
+  returnFromExerciseResult() {},
+  renderMathQuestions() {}
+});
 const sourceFiles = [
   "js/math.js",
   "js/math2.js",
