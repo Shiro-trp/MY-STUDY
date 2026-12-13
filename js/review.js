@@ -400,22 +400,25 @@ async function generateDailySpacedReviewSet() {
   await dbReady;
   const today = getReviewLocalDate();
   const savedSet = await getRecord("dailyReviewSets", today);
-  if (savedSet) return savedSet;
-
   const schedules = await getAllRecords("reviewSchedules");
-  const previousSets = (await getAllRecords("dailyReviewSets"))
-    .filter(set => set.date < today);
-
-  const pending = [];
-  previousSets.forEach(set => {
-    (set.items || []).forEach(item => {
-      if (item.status !== "answered") {
-        const schedule = schedules.find(record => record.id === item.id);
-        if (schedule) pending.push({ ...schedule, incomplete: true });
-      }
+  if (savedSet) {
+    const scheduleMap = new Map(schedules.map(record => [record.id, record]));
+    const items = (savedSet.items || []).filter(entry => {
+      if (entry.status === "answered") return true;
+      const schedule = scheduleMap.get(entry.id);
+      if (!schedule) return false;
+      const due = schedule.nextReviewDate && schedule.nextReviewDate <= today;
+      const staleMastered = schedule.mastered &&
+        getReviewDayDifference(schedule.lastTouchedDate, today) >= 7;
+      return due || staleMastered;
     });
-  });
-
+    if (items.length !== (savedSet.items || []).length) {
+      const updatedSet = { ...savedSet, items };
+      await saveRecord("dailyReviewSets", updatedSet);
+      return updatedSet;
+    }
+    return savedSet;
+  }
   const candidates = schedules.filter(record => {
     const due = record.nextReviewDate && record.nextReviewDate <= today;
     const staleMastered = record.mastered &&
@@ -423,8 +426,10 @@ async function generateDailySpacedReviewSet() {
     return due || staleMastered;
   });
 
+  // 未完了の古い日別セットを無期限に引き継がず、現在の復習予定から毎日再抽出する。
+  // 未回答でも復習期限が残っていれば candidates に含まれるため、問題自体は失われない。
   const unique = new Map();
-  [...pending, ...candidates].forEach(record => {
+  candidates.forEach(record => {
     const current = unique.get(record.id);
     if (!current || getSpacedReviewPriority(record, today) > getSpacedReviewPriority(current, today)) {
       unique.set(record.id, record);
@@ -493,15 +498,19 @@ async function generateDailySpacedReviewSet() {
 // ===================================
 
 async function renderDailySpacedReview() {
+  const card = document.querySelector(".daily-spaced-review-card");
   const list = document.getElementById("daily-spaced-review-list");
   const summary = document.getElementById("daily-spaced-review-summary");
   const total = document.getElementById("daily-spaced-review-total");
   const date = document.getElementById("daily-spaced-review-date");
   const empty = document.getElementById("daily-spaced-review-empty");
-  if (!list || !summary || !total || !date || !empty) return;
+  const completedMessage = document.getElementById("daily-spaced-review-complete");
+  if (!card || !list || !summary || !total || !date || !empty || !completedMessage) return;
 
   list.replaceChildren();
   summary.replaceChildren();
+  card.hidden = false;
+  completedMessage.hidden = true;
 
   const today = getReviewLocalDate();
   date.textContent = today.replaceAll("-", "/");
@@ -512,63 +521,74 @@ async function renderDailySpacedReview() {
     ...entry,
     schedule: scheduleMap.get(entry.id)
   })).filter(entry => entry.schedule);
+  const completedCount = items.filter(item => item.status === "answered").length;
+  const pendingItems = items.filter(item => item.status !== "answered");
 
-  total.textContent = `${items.filter(item => item.status === "answered").length} / ${items.length}問完了`;
-  empty.hidden = items.length > 0;
+  total.textContent = completedCount + " / " + items.length + "問完了";
+
+  // 今日の対象が1問以上あり、すべて解き終わっていればカードを完了メッセージに置き換える。
+  if (items.length > 0 && pendingItems.length === 0) {
+    card.hidden = true;
+    completedMessage.hidden = false;
+    return;
+  }
+
+  empty.hidden = pendingItems.length > 0 || items.length > 0;
 
   const subjectCounts = new Map();
-  items.forEach(item => {
+  pendingItems.forEach(item => {
     const subject = item.subject || "その他";
     subjectCounts.set(subject, (subjectCounts.get(subject) || 0) + 1);
   });
-  if (subjectCounts.size) {
-    subjectCounts.forEach((count, subject) => {
-      const chip = document.createElement("span");
-      chip.className = "daily-spaced-review-chip";
-      chip.textContent = `${subject} ${count}問`;
-      summary.appendChild(chip);
-    });
-  }
+  subjectCounts.forEach((count, subject) => {
+    const chip = document.createElement("span");
+    chip.className = "daily-spaced-review-chip";
+    chip.textContent = subject + " " + count + "問";
+    summary.appendChild(chip);
+  });
 
-  items.forEach((entry, index) => {
+  pendingItems.forEach((entry, index) => {
     const record = entry.schedule;
-    const card = document.createElement("article");
-    card.className = "daily-spaced-review-item";
-    if (entry.status === "answered") card.classList.add("is-completed");
+    const cardItem = document.createElement("article");
+    cardItem.className = "daily-spaced-review-item";
 
     const main = document.createElement("div");
     main.className = "daily-spaced-review-item-main";
+
+    const heading = document.createElement("div");
+    heading.className = "daily-spaced-review-item-heading";
     const title = document.createElement("strong");
-    title.textContent = `${index + 1}. ${record.prompt || "問題"}`;
-    const meta = document.createElement("p");
+    title.textContent = (index + 1) + ". " + (record.prompt || "問題");
+
+    const context = document.createElement("p");
+    context.className = "daily-spaced-review-context";
+    context.textContent = [record.subject || "その他", record.material || "", record.unit || ""]
+      .filter(Boolean).join(" ・ ");
+
     const stageLabel = record.mastered
-      ? "定着済み"
-      : `第${Math.min((record.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length)}段階`;
-    const scheduleMeta = [
-      record.subject || "その他",
-      record.material || "",
-      record.unit || "",
+      ? "定着確認"
+      : "第" + Math.min((record.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length) + "段階";
+    const details = document.createElement("p");
+    details.className = "daily-spaced-review-details";
+    details.textContent = [
       stageLabel,
-      record.nextReviewDate ? `次回 ${record.nextReviewDate}` : "",
-      record.lastTouchedDate ? `最終接触 ${record.lastTouchedDate}` : ""
-    ].filter(Boolean);
-    meta.textContent = scheduleMeta.join(" ・ ");
-    const status = document.createElement("span");
-    status.className = "daily-spaced-review-status";
-    status.textContent = entry.status === "answered" ? "完了" : "未回答";
-    main.append(title, meta, status);
+      record.nextReviewDate ? "復習予定：" + record.nextReviewDate : "次回予定なし",
+      record.lastTouchedDate ? "最終接触：" + record.lastTouchedDate : ""
+    ].filter(Boolean).join(" ・ ");
+
+    heading.appendChild(title);
+    main.append(heading, context, details);
 
     const action = document.createElement("button");
     action.type = "button";
-    action.className = entry.status === "answered" ? "secondary-button" : "primary-button";
-    action.textContent = entry.status === "answered" ? "もう一度解く" : "解く";
+    action.className = "primary-button";
+    action.textContent = "演習する";
     action.addEventListener("click", () => startDailySpacedReviewItem(record));
 
-    card.append(main, action);
-    list.appendChild(card);
+    cardItem.append(main, action);
+    list.appendChild(cardItem);
   });
 }
-
 
 // ===================================
 // 復習スケジュール管理
