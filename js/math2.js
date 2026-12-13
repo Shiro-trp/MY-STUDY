@@ -1645,7 +1645,7 @@ function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
 
   const ax = r(1, 4), ay = r(1, 4), bx = r(1, 4), by = r(1, 4);
   return {
-    prompt: "ベクトル a = (" + ax + ", " + ay +)、b = (" + bx + ", " + by +) の内積を求めよ。",
+    prompt: "ベクトル a = (" + ax + ", " + ay + ")、b = (" + bx + ", " + by + ") の内積を求めよ。",
     answers: [String(ax * bx + ay * by)],
     explanation: "内積は " + ax + "×" + bx + " + " + ay + "×" + by + " = " + (ax * bx + ay * by) + "。",
     unit: "平面ベクトル｜ベクトルの内積",
