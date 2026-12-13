@@ -1408,7 +1408,7 @@ function mathBuildMath3IntegrationQuestion(difficulty, index, mode) {
 
   if (type === "substitution-integral") {
     const n = r(1, 3), k = r(1, 4), a = r(1, 5);
-    const c = k * (n + 1);
+    const c = 2 * k * (n + 1);
     return {
       prompt: "∫ " + c + "x(x² + " + a + ")^" + n + " dx を置換積分する。u = x² + " + a + " とおいたとき、u^" + (n + 1) + " の係数を答えよ。",
       answers: [String(k)],
