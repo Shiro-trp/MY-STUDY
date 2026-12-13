@@ -55,7 +55,6 @@ function analyzeStudyData(sessions, materials = []) {
   const mathUnits = [
     "数と式",
     "集合と命題",
-    "二次関数",
     "図形と計量",
     "データの分析",
     "場合の数と確率",
@@ -85,19 +84,32 @@ function analyzeStudyData(sessions, materials = []) {
           ? session.subject
           : material?.subject || "その他");
 
-    const defaultCategory =
+    const storedCategory =
       session.category ||
       material?.category ||
       material?.title ||
       session.material ||
-      "未分類";
+      "";
+
+    // 英語教材で分類情報が欠けている場合は「未分類」を作らず、
+    // 教材名または「英単語」にまとめる。
+    const defaultCategory =
+      storedCategory && storedCategory !== "未分類"
+        ? storedCategory
+        : subject === "英語"
+          ? (materialTitle && materialTitle !== "未分類" ? materialTitle : "英単語")
+          : "未分類";
 
     if (!subjects[subject]) {
       subjects[subject] = {};
     }
 
     session.questions.forEach(question => {
-      const rawUnit = question.unit || "不明";
+      let rawUnit = question.unit || "不明";
+      // 旧データに漢字表記が残っていても、分析上は「2次関数」に統一する。
+      if (subject === "数学") {
+        rawUnit = rawUnit.replace(/^二次関数(?=｜)/, "2次関数");
+      }
       let category = defaultCategory;
       let unit = rawUnit;
 
