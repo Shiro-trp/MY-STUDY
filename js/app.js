@@ -58,18 +58,8 @@ function formatDuration(seconds) {
 
 // 学習データ読み込み
 async function loadStudySessions() {
-  try {
-    await dbReady;
-
-    return await getAllRecords("sessions");
-
-  } catch (error) {
-    console.error(
-      "学習データの読み込みに失敗しました。",
-      error
-    );
-    return [];
-  }
+  await dbReady;
+  return await getAllRecords("sessions");
 }
 
 // ===================================
@@ -815,7 +805,8 @@ restoreButton.addEventListener("click", async () => {
 const diagnosticsButton = document.getElementById("data-diagnostics-button");
 const diagnosticsResult = document.getElementById("data-diagnostics-result");
 
-diagnosticsButton.addEventListener("click", async () => {
+if (diagnosticsButton && diagnosticsResult) {
+  diagnosticsButton.addEventListener("click", async () => {
   diagnosticsButton.disabled = true;
   diagnosticsResult.textContent = "端末内のデータを確認しています...";
 
@@ -898,15 +889,25 @@ diagnosticsButton.addEventListener("click", async () => {
   } finally {
     diagnosticsButton.disabled = false;
   }
-});
+  });
+}
 
 // ===================================
 // ⑬ 初期表示
 // ===================================
 
 async function initializeHome() {
-  await createGraphData();
-  renderChart();
+  try {
+    await createGraphData();
+    renderChart();
+  } catch (error) {
+    console.error("ホーム画面の学習分析を初期化できませんでした。", error);
+    graphValue.textContent = "データを読み込めません";
+    chart.replaceChildren();
+    chartDetail.textContent = "学習データの読み込みに失敗しました。ページを再読み込みしてください。";
+    document.getElementById("today-study-time").textContent = "--";
+    document.getElementById("weekly-accuracy").textContent = "--%";
+  }
 }
 
 initializeHome();
