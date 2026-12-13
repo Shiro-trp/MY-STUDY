@@ -631,3 +631,153 @@ function mathBuildMath2DifferentiationIntegrationQuestion(difficulty, index, mod
   };
 }
 
+// ===================================
+// 数学B：数列（初期実装）
+// 整数で一意に採点できる短答問題を中心に収録。
+// 証明を要する数学的帰納法の論述問題は未公開。
+// ===================================
+
+function mathBuildMathBSequencesQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const basicTypes = ["arithmetic-difference", "arithmetic-term", "geometric-ratio", "geometric-term"];
+  const standardTypes = [
+    "arithmetic-difference", "arithmetic-term", "arithmetic-sum",
+    "geometric-ratio", "geometric-term", "geometric-sum",
+    "arithmetic-recurrence", "geometric-recurrence"
+  ];
+  const advancedTypes = [
+    "arithmetic-term", "arithmetic-sum", "geometric-term", "geometric-sum",
+    "arithmetic-recurrence", "geometric-recurrence", "sigma-natural", "sigma-odd"
+  ];
+  const types = level === 0 ? basicTypes : level === 1 ? standardTypes : advancedTypes;
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "arithmetic-difference") {
+    const first = r(-5, 8), difference = r(2, 7), second = first + difference;
+    return {
+      prompt: "等差数列 " + first + ", " + second + ", … の公差を求めよ。",
+      answers: [String(difference)],
+      explanation: "公差は隣り合う項の差なので、" + second + " − (" + first + ") = " + difference + "。",
+      unit: "数列｜等差数列",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "arithmetic-term") {
+    const first = r(1, 8), difference = r(2, 5), n = r(4, 10);
+    const answer = first + (n - 1) * difference;
+    return {
+      prompt: "初項 " + first + "、公差 " + difference + " の等差数列の第" + n + "項を求めよ。",
+      answers: [String(answer)],
+      explanation: "一般項は aₙ = a₁ + (n−1)d。よって " + first + " + (" + n + "−1)×" + difference + " = " + answer + "。",
+      unit: "数列｜等差数列",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "arithmetic-sum") {
+    const first = r(1, 6), difference = r(1, 4), n = r(4, 9);
+    const last = first + (n - 1) * difference;
+    const answer = n * (first + last) / 2;
+    return {
+      prompt: "初項 " + first + "、公差 " + difference + " の等差数列の初項から第" + n + "項までの和を求めよ。",
+      answers: [String(answer)],
+      explanation: "第" + n + "項は " + last + "。和は " + n + "×(" + first + "+" + last + ")÷2 = " + answer + "。",
+      unit: "数列｜等差数列の和",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "geometric-ratio") {
+    const first = r(1, 6), ratio = r(2, 5), second = first * ratio;
+    return {
+      prompt: "初項 " + first + "、第2項 " + second + " の等比数列の公比を求めよ。",
+      answers: [String(ratio)],
+      explanation: "公比は第2項÷第1項なので、" + second + "÷" + first + " = " + ratio + "。",
+      unit: "数列｜等比数列",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "geometric-term") {
+    const first = r(1, 4), ratio = r(2, 3), n = r(3, 6);
+    const answer = first * Math.pow(ratio, n - 1);
+    return {
+      prompt: "初項 " + first + "、公比 " + ratio + " の等比数列の第" + n + "項を求めよ。",
+      answers: [String(answer)],
+      explanation: "一般項は aₙ = a₁r^(n−1)。よって " + first + "×" + ratio + "^(" + n + "−1) = " + answer + "。",
+      unit: "数列｜等比数列",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "geometric-sum") {
+    const first = r(1, 3), ratio = r(2, 3), n = r(3, 5);
+    const answer = first * (Math.pow(ratio, n) - 1) / (ratio - 1);
+    return {
+      prompt: "初項 " + first + "、公比 " + ratio + " の等比数列の初項から第" + n + "項までの和を求めよ。",
+      answers: [String(answer)],
+      explanation: "等比数列の和は Sₙ = a₁(r^n−1)/(r−1)。よって " + first + "×(" + ratio + "^" + n + "−1)/(" + ratio + "−1) = " + answer + "。",
+      unit: "数列｜等比数列の和",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "arithmetic-recurrence") {
+    const first = r(1, 8), difference = r(2, 5), n = r(3, 7);
+    const answer = first + (n - 1) * difference;
+    return {
+      prompt: "数列 {aₙ} が a₁ = " + first + "、aₙ₊₁ = aₙ + " + difference + " を満たすとき、a_" + n + " を求めよ。",
+      answers: [String(answer)],
+      explanation: "各項で " + difference + " ずつ増えるので、a_" + n + " = " + first + " + (" + n + "−1)×" + difference + " = " + answer + "。",
+      unit: "数列｜漸化式",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "geometric-recurrence") {
+    const first = r(1, 3), ratio = r(2, 3), n = r(3, 5);
+    const answer = first * Math.pow(ratio, n - 1);
+    return {
+      prompt: "数列 {aₙ} が a₁ = " + first + "、aₙ₊₁ = " + ratio + "aₙ を満たすとき、a_" + n + " を求めよ。",
+      answers: [String(answer)],
+      explanation: "各項に " + ratio + " を掛けるので、a_" + n + " = " + first + "×" + ratio + "^(" + n + "−1) = " + answer + "。",
+      unit: "数列｜漸化式",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "sigma-natural") {
+    const n = r(5, 12);
+    const answer = n * (n + 1) / 2;
+    return {
+      prompt: "Σ(k=1から" + n + ") k の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "1から" + n + "までの和は n(n+1)/2。よって " + n + "×(" + n + "+1)÷2 = " + answer + "。",
+      unit: "数列｜和の計算",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const n = r(3, 8);
+  const answer = n * n;
+  return {
+    prompt: "Σ(k=1から" + n + ") (2k−1) の値を求めよ。",
+    answers: [String(answer)],
+    explanation: "初項1、公差2の等差数列の和であり、奇数を" + n + "個足した値は " + n + "^2 = " + answer + "。",
+    unit: "数列｜和の計算",
+    type: "sigma-odd",
+    mixedEligible: true
+  };
+}
+
