@@ -1058,3 +1058,118 @@ function mathBuildMath3FunctionsQuestion(difficulty, index, mode) {
     mixedEligible: true
   };
 }
+
+
+// ===================================
+// 数学Ⅲ：極限（初期実装）
+// 数列の極限・無限級数・関数の極限の短答問題。
+// ===================================
+
+function mathBuildMath3LimitsQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const basicTypes = ["sequence-zero", "sequence-ratio", "series-sum", "function-substitution"];
+  const otherTypes = [
+    "sequence-zero", "sequence-ratio", "sequence-diverge",
+    "series-sum", "series-diverge",
+    "function-substitution", "function-cancel", "function-infinity"
+  ];
+  const types = level === 0 ? basicTypes : otherTypes;
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "sequence-zero") {
+    const a = r(2, 9), b = r(1, 5);
+    return {
+      prompt: "数列 aₙ = " + a + " / (n + " + b + ") の極限 lim(n→∞) aₙ を求めよ。",
+      answers: ["0"],
+      explanation: "分母は n→∞ で限りなく大きくなるため、aₙ は 0 に収束する。",
+      unit: "極限｜数列の極限",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "sequence-ratio") {
+    const a = r(2, 8), b = r(1, 6);
+    return {
+      prompt: "数列 aₙ = (" + a + "n + " + b + ") / (n + " + r(2, 7) + ") の極限 lim(n→∞) aₙ を求めよ。",
+      answers: [String(a)],
+      explanation: "分子・分母を n で割ると、定数項を含む n の逆数の項は 0 に近づく。よって極限は " + a + "。",
+      unit: "極限｜数列の極限",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "sequence-diverge") {
+    const a = r(2, 7), b = r(1, 5);
+    return {
+      prompt: "数列 aₙ = " + a + "n + " + b + " の n→∞ における極限について、収束するか発散するか答えよ。",
+      answers: ["発散"],
+      explanation: "n が大きくなると aₙ は限りなく大きくなるため、有限の値には収束せず発散する。",
+      unit: "極限｜数列の極限",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "series-sum") {
+    const a = r(2, 8), ratio = [2, 3, 4, 5][r(0, 3)];
+    const sum = a * ratio / (ratio - 1);
+    return {
+      prompt: "初項 " + a + "、公比 1/" + ratio + " の無限等比級数の和を求めよ。",
+      answers: [String(sum)],
+      explanation: "公比の絶対値が1未満なので収束する。和は a₁/(1−r) = " + a + "/(1−1/" + ratio + ") = " + sum + "。",
+      unit: "極限｜無限級数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "series-diverge") {
+    const a = r(1, 6), ratio = r(2, 4);
+    return {
+      prompt: "初項 " + a + "、公比 " + ratio + " の無限等比級数は収束するか発散するか答えよ。",
+      answers: ["発散"],
+      explanation: "無限等比級数は公比の絶対値が1未満のときに限り収束する。今回は |r| > 1 なので発散する。",
+      unit: "極限｜無限級数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "function-cancel") {
+    const a = r(-5, 5);
+    return {
+      prompt: "lim(x→" + a + ") (x² − " + (a * a) + ") / (x − (" + a + ")) を求めよ。",
+      answers: [String(2 * a)],
+      explanation: "x²−" + (a * a) + " = (x−" + a + ")(x+" + a + ") と因数分解できる。約分後の極限は " + a + "+" + a + " = " + (2 * a) + "。",
+      unit: "極限｜関数の極限",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "function-infinity") {
+    const a = r(2, 8), b = r(1, 7);
+    return {
+      prompt: "lim(x→∞) (" + a + "x + " + b + ") / (x + " + r(2, 8) + ") を求めよ。",
+      answers: [String(a)],
+      explanation: "分子・分母を x で割ると、x→∞ で定数項を含む項は0に近づく。極限は最高次の係数の比 " + a + "。",
+      unit: "極限｜関数の極限",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const a = r(-5, 5), b = r(1, 6);
+  const value = a * a + b * a + 1;
+  return {
+    prompt: "関数 f(x) = x² + " + b + "x + 1 について、lim(x→" + a + ") f(x) を求めよ。",
+    answers: [String(value)],
+    explanation: "多項式関数は連続なので、x = " + a + " を代入すればよい。極限は " + value + "。",
+    unit: "極限｜関数の極限",
+    type: "function-substitution",
+    mixedEligible: true
+  };
+}
