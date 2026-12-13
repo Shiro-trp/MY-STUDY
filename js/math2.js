@@ -1490,3 +1490,166 @@ function mathBuildMath3IntegrationQuestion(difficulty, index, mode) {
     mixedEligible: true
   };
 }
+
+
+// ===================================
+// 数学C：平面ベクトル（初期実装）
+// ===================================
+
+function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const basicTypes = ["component-add", "scalar-multiply", "magnitude-square", "dot-product"];
+  const allTypes = [
+    "component-add", "scalar-multiply", "magnitude-square", "dot-product",
+    "distance-square", "midpoint", "position-vector", "perpendicular-condition",
+    "linear-combination", "division-point", "vector-parameter", "inner-product-angle"
+  ];
+  const types = level === 0 ? basicTypes : allTypes;
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "component-add") {
+    const ax = r(-5, 5), ay = r(-5, 5), bx = r(-5, 5), by = r(-5, 5);
+    return {
+      prompt: "ベクトル a = (" + ax + ", " + ay + ")、ベクトル b = (" + bx + ", " + by + ") とする。ベクトル a + b の x 成分を求めよ。",
+      answers: [String(ax + bx)],
+      explanation: "x 成分どうしを加えて " + ax + " + " + bx + " = " + (ax + bx) + "。",
+      unit: "平面ベクトル｜ベクトルの演算",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "scalar-multiply") {
+    const x = r(-5, 5), y = r(-5, 5);
+    return {
+      prompt: "ベクトル a = (" + x + ", " + y + ") とする。2a の y 成分を求めよ。",
+      answers: [String(2 * y)],
+      explanation: "各成分を2倍するので、y成分は 2 × " + y + " = " + (2 * y) + "。",
+      unit: "平面ベクトル｜ベクトルの演算",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "magnitude-square") {
+    const x = r(-5, 5), y = r(-5, 5);
+    return {
+      prompt: "ベクトル a = (" + x + ", " + y + ") の大きさ |a| の2乗を求めよ。",
+      answers: [String(x * x + y * y)],
+      explanation: "|a|² = " + x + "² + " + y + "² = " + (x * x + y * y) + "。",
+      unit: "平面ベクトル｜ベクトルの成分",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "dot-product") {
+    const ax = r(-4, 4), ay = r(-4, 4), bx = r(-4, 4), by = r(-4, 4);
+    return {
+      prompt: "ベクトル a = (" + ax + ", " + ay + ")、b = (" + bx + ", " + by + ") の内積 a・b を求めよ。",
+      answers: [String(ax * bx + ay * by)],
+      explanation: "a・b = " + ax + "×" + bx + " + " + ay + "×" + by + " = " + (ax * bx + ay * by) + "。",
+      unit: "平面ベクトル｜ベクトルの内積",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "distance-square") {
+    const ax = r(-4, 4), ay = r(-4, 4), bx = r(-4, 4), by = r(-4, 4);
+    const dx = bx - ax, dy = by - ay;
+    return {
+      prompt: "2点 A(" + ax + ", " + ay + ")、B(" + bx + ", " + by + ") 間の距離 AB の2乗を求めよ。",
+      answers: [String(dx * dx + dy * dy)],
+      explanation: "AB² = (" + bx + "−" + ax + ")² + (" + by + "−" + ay + ")² = " + (dx * dx + dy * dy) + "。",
+      unit: "平面ベクトル｜ベクトルと図形",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "midpoint") {
+    const ax = r(-5, 5), ay = r(-5, 5), bx = r(-5, 5), by = r(-5, 5);
+    return {
+      prompt: "2点 A(" + ax + ", " + ay + ")、B(" + bx + ", " + by + ") の中点の x 座標を求めよ。",
+      answers: [String((ax + bx) / 2)],
+      explanation: "中点のx座標は (" + ax + " + " + bx + ")/2 = " + ((ax + bx) / 2) + "。",
+      unit: "平面ベクトル｜位置ベクトル",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "position-vector") {
+    const ax = r(-4, 4), ay = r(-4, 4), bx = r(-4, 4), by = r(-4, 4);
+    return {
+      prompt: "点 A(" + ax + ", " + ay + ")、B(" + bx + ", " + by + ") に対し、ベクトル AB の y 成分を求めよ。",
+      answers: [String(by - ay)],
+      explanation: "AB = OB − OA なので、y成分は " + by + " − (" + ay + ") = " + (by - ay) + "。",
+      unit: "平面ベクトル｜位置ベクトル",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "perpendicular-condition") {
+    const ax = r(1, 5), ay = r(1, 5), bx = r(-5, 5);
+    return {
+      prompt: "ベクトル a = (" + ax + ", " + ay + ")、b = (x, " + bx + ") が垂直であるとき、x の値を求めよ。",
+      answers: [String((-ay * bx) / ax)],
+      explanation: "垂直条件 a・b = 0 より " + ax + "x + " + ay * bx + " = 0。x = " + ((-ay * bx) / ax) + "。",
+      unit: "平面ベクトル｜ベクトルの内積",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "linear-combination") {
+    const p = r(1, 4), q = r(1, 4), x = r(-4, 4);
+    const target = p * x;
+    return {
+      prompt: "ベクトル a = (" + x + ", " + y + ")、b = (1, 0) とする。ベクトル " + p + "a + " + q + "b の x 成分を求めよ。",
+      answers: [String(target + q)],
+      explanation: "x成分は " + p + "×" + x + " + " + q + "×1 = " + (target + q) + "。",
+      unit: "平面ベクトル｜ベクトルの演算",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "division-point") {
+    const ax = r(-4, 4), ay = r(-4, 4), bx = r(-4, 4), by = r(-4, 4), m = r(1, 3), n = r(1, 3);
+    const x = (n * ax + m * bx) / (m + n);
+    return {
+      prompt: "点 A(" + ax + ", " + ay + ")、B(" + bx + ", " + by + ") を m:n = " + m + ":" + n + " に内分する点 P の x 座標を求めよ。",
+      answers: [String(x)],
+      explanation: "内分点のx座標は (n×" + ax + " + m×" + bx + ")/(" + m + "+" + n + ") = " + x + "。",
+      unit: "平面ベクトル｜位置ベクトル",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "vector-parameter") {
+    const ax = r(-4, 4), ay = r(-4, 4), bx = r(-4, 4), by = r(-4, 4), t = r(1, 3);
+    return {
+      prompt: "点 P は A(" + ax + ", " + ay + ") を始点、B(" + bx + ", " + by + ") を終点とする線分上にあり、AP = " + t + "/4 AB である。P の x 座標を求めよ。",
+      answers: [String(ax + (bx - ax) * t / 4)],
+      explanation: "P = A + (" + t + "/4)AB より、x座標は " + ax + " + (" + t + "/4)×(" + bx + "−(" + ax + ")) = " + (ax + (bx - ax) * t / 4) + "。",
+      unit: "平面ベクトル｜ベクトルと図形",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const ax = r(1, 4), ay = r(1, 4), bx = r(1, 4), by = r(1, 4);
+  return {
+    prompt: "ベクトル a = (" + ax + ", " + ay + ")、b = (" + bx + ", " + by + ") の内積を求めよ。",
+    answers: [String(ax * bx + ay * by)],
+    explanation: "内積は " + ax + "×" + bx + " + " + ay + "×" + by + " = " + (ax * bx + ay * by) + "。",
+    unit: "平面ベクトル｜ベクトルの内積",
+    type: "inner-product-angle",
+    mixedEligible: true
+  };
+}
