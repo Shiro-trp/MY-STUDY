@@ -1745,3 +1745,130 @@ function mathBuildMathCSpaceVectorsQuestion(difficulty, index, mode) {
     answers: [String(a[0])], explanation: `x成分は ${a[0]}。`,
     unit: "空間ベクトル｜空間ベクトルの成分", type: "projection-component", mixedEligible: true };
 }
+
+
+// ===================================
+// 数学C：複素数平面（初期実装）
+// 短時間で数値採点できる基本問題を収録。
+// ===================================
+
+function mathBuildMathCComplexPlaneQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const basicTypes = ["real-part", "imaginary-part", "conjugate-imaginary", "modulus-square"];
+  const allTypes = [
+    ...basicTypes, "conjugate-real", "argument-axis", "polar-modulus",
+    "polar-angle", "multiply-real", "multiply-imaginary",
+    "de-moivre-real", "distance-square"
+  ];
+  const types = level === 0 ? basicTypes : allTypes;
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "real-part" || type === "imaginary-part" ||
+      type === "conjugate-real" || type === "conjugate-imaginary") {
+    const a = r(-8, 8), b = r(-8, 8);
+    const conjugate = type.startsWith("conjugate");
+    const imaginary = type.includes("imaginary");
+    const answer = imaginary ? (conjugate ? -b : b) : a;
+    const label = imaginary ? "虚部" : "実部";
+    const shown = conjugate ? (a + (b < 0 ? " − " + Math.abs(b) : " + " + b) + "i の共役複素数") :
+      (a + (b < 0 ? " − " + Math.abs(b) : " + " + b) + "i");
+    return {
+      prompt: shown + " の" + label + "を求めよ。",
+      answers: [String(answer)],
+      explanation: conjugate
+        ? "共役複素数は " + a + (b < 0 ? " + " + Math.abs(b) : " − " + b) + "i。よって" + label + "は " + answer + "。"
+        : "a + bi の実部は a、虚部は b。よって " + label + "は " + answer + "。",
+      unit: "複素数平面｜複素数平面",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "modulus-square") {
+    const a = r(-7, 7), b = r(-7, 7), value = a * a + b * b;
+    return {
+      prompt: "複素数 z = " + a + (b < 0 ? " − " + Math.abs(b) : " + " + b) +
+        "i について、|z|² の値を求めよ。",
+      answers: [String(value)],
+      explanation: "|z|² = a² + b² = " + a + "² + " + b + "² = " + value + "。",
+      unit: "複素数平面｜複素数平面",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "argument-axis" || type === "polar-angle") {
+    const angles = [0, 90, 180, 270];
+    const angle = angles[r(0, angles.length - 1)];
+    const prompt = type === "argument-axis"
+      ? "複素数 z = " + (angle === 0 ? "3" : angle === 90 ? "3i" : angle === 180 ? "−3" : "−3i") +
+        " の偏角 θ を 0°以上360°未満で求めよ。"
+      : "z = 2(cos " + angle + "° + i sin " + angle + "°) の偏角 θ を求めよ。";
+    return {
+      prompt,
+      answers: [String(angle)],
+      explanation: "複素数平面上の点の方向から、偏角は " + angle + "°。",
+      unit: "複素数平面｜複素数の極形式",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "polar-modulus") {
+    const modulus = r(1, 9);
+    const angle = [0, 90, 180, 270][r(0, 3)];
+    return {
+      prompt: "複素数 z = " + modulus + "(cos " + angle + "° + i sin " + angle +
+        "°) の絶対値 |z| を求めよ。",
+      answers: [String(modulus)],
+      explanation: "極形式 z = r(cosθ+i sinθ) の絶対値は r。したがって " + modulus + "。",
+      unit: "複素数平面｜複素数の極形式",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "multiply-real" || type === "multiply-imaginary") {
+    const a = r(-5, 5), b = r(-5, 5), c = r(-5, 5), d = r(-5, 5);
+    const value = type === "multiply-real" ? a * c - b * d : a * d + b * c;
+    const label = type === "multiply-real" ? "実部" : "虚部";
+    return {
+      prompt: "(" + a + (b < 0 ? " − " + Math.abs(b) : " + " + b) + "i)(" +
+        c + (d < 0 ? " − " + Math.abs(d) : " + " + d) + "i) の" + label + "を求めよ。",
+      answers: [String(value)],
+      explanation: "(a+bi)(c+di) = (ac−bd) + (ad+bc)i より、" + label + "は " + value + "。",
+      unit: "複素数平面｜複素数と図形",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "de-moivre-real") {
+    const angle = [0, 90, 180, 270][r(0, 3)];
+    const exponent = r(2, 5);
+    const resultAngle = (angle * exponent) % 360;
+    const value = [1, 0, -1, 0][resultAngle / 90];
+    return {
+      prompt: "ド・モアブルの定理を用いて、(cos " + angle + "° + i sin " +
+        angle + "°)^" + exponent + " の実部を求めよ。",
+      answers: [String(value)],
+      explanation: "(cosθ+i sinθ)^n = cos(nθ)+i sin(nθ)。実部は cos(" +
+        angle + "°×" + exponent + ") = " + value + "。",
+      unit: "複素数平面｜ド・モアブルの定理",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const a = r(-5, 5), b = r(-5, 5);
+  const value = a * a + b * b;
+  return {
+    prompt: "複素数平面上の点 A(" + a + ", " + b + ") と原点 O の距離 OA の2乗を求めよ。",
+    answers: [String(value)],
+    explanation: "OA² = " + a + "² + " + b + "² = " + value + "。",
+    unit: "複素数平面｜複素数と図形",
+    type: "distance-square",
+    mixedEligible: true
+  };
+}
