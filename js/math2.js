@@ -223,3 +223,59 @@ function mathBuildMath2ComplexEquationsQuestion(difficulty, index, mode) {
     mixedEligible: true
   };
 }
+
+// ===================================
+// 数学Ⅱ：図形と方程式（初期実装）
+// 数値で短時間採点できる基本計算を収録。
+// ===================================
+
+function mathBuildMath2CoordinateGeometryQuestion(difficulty, index, mode) {
+  const level = difficulty === 'basic' ? 0 : difficulty === 'standard' ? 1 : 2;
+  const types = level === 0
+    ? ['distance-squared', 'midpoint-x', 'midpoint-y', 'slope', 'circle-radius-squared']
+    : ['distance-squared', 'midpoint-x', 'midpoint-y', 'slope', 'line-y-intercept', 'line-x-intercept', 'circle-radius-squared', 'point-line-distance-numerator'];
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === 'distance-squared') {
+    const x1 = r(-5, 5), y1 = r(-5, 5);
+    const dx = r(1, 5) * (r(0, 1) ? 1 : -1);
+    const dy = r(1, 5) * (r(0, 1) ? 1 : -1);
+    const x2 = x1 + dx, y2 = y1 + dy;
+    const answer = dx * dx + dy * dy;
+    return { prompt: '2点 A(' + x1 + ', ' + y1 + ')、B(' + x2 + ', ' + y2 + ') 間の距離の2乗を求めよ。', answers: [String(answer)], explanation: '距離の2乗は (' + x2 + '−' + x1 + ')² + (' + y2 + '−' + y1 + ')² = ' + answer + '。', unit: '図形と方程式｜平面上の点', type, mixedEligible: true };
+  }
+
+  if (type === 'midpoint-x' || type === 'midpoint-y') {
+    const x1 = r(-8, 8), y1 = r(-8, 8), x2 = r(-8, 8), y2 = r(-8, 8);
+    const sum = type === 'midpoint-x' ? x1 + x2 : y1 + y2;
+    const answer = sum / 2;
+    return { prompt: '2点 A(' + x1 + ', ' + y1 + ')、B(' + x2 + ', ' + y2 + ') の中点の' + (type === 'midpoint-x' ? 'x座標' : 'y座標') + 'を求めよ。', answers: [String(answer)], explanation: '中点の座標は各座標の平均。' + sum + ' ÷ 2 = ' + answer + '。', unit: '図形と方程式｜平面上の点', type, mixedEligible: true };
+  }
+
+  if (type === 'slope') {
+    let x1 = r(-6, 6), x2 = r(-6, 6);
+    while (x1 === x2) x2 = r(-6, 6);
+    const y1 = r(-6, 6), y2 = y1 + (x2 - x1) * r(-4, 4);
+    const answer = (y2 - y1) / (x2 - x1);
+    return { prompt: '2点 A(' + x1 + ', ' + y1 + ')、B(' + x2 + ', ' + y2 + ') を通る直線の傾きを求めよ。', answers: [String(answer)], explanation: '傾きは (' + y2 + '−' + y1 + ') ÷ (' + x2 + '−' + x1 + ') = ' + answer + '。', unit: '図形と方程式｜直線の方程式', type, mixedEligible: true };
+  }
+
+  if (type === 'line-y-intercept' || type === 'line-x-intercept') {
+    const a = r(1, 5), b = r(-6, 6), c = r(-8, 8);
+    const answer = type === 'line-y-intercept' ? -c / b : -c / a;
+    if (!Number.isFinite(answer)) return mathBuildMath2CoordinateGeometryQuestion(difficulty, index + 1, mode);
+    return { prompt: '直線 ' + a + 'x' + (b < 0 ? ' − ' + Math.abs(b) : ' + ' + b) + 'y' + (c < 0 ? ' − ' + Math.abs(c) : ' + ' + c) + ' = 0 の' + (type === 'line-y-intercept' ? 'y切片' : 'x切片') + 'を求めよ。', answers: [String(answer)], explanation: (type === 'line-y-intercept' ? 'x=0' : 'y=0') + ' を代入して解くと ' + answer + '。', unit: '図形と方程式｜直線の方程式', type, mixedEligible: true };
+  }
+
+  if (type === 'circle-radius-squared') {
+    const h = r(-5, 5), k = r(-5, 5), radius = r(1, 6);
+    const answer = radius * radius;
+    return { prompt: '円 (x' + (h < 0 ? ' + ' + Math.abs(h) : ' − ' + h) + ')² + (y' + (k < 0 ? ' + ' + Math.abs(k) : ' − ' + k) + ')² = ' + answer + ' の半径の2乗を求めよ。', answers: [String(answer)], explanation: '円の標準形では右辺が半径の2乗なので ' + answer + '。', unit: '図形と方程式｜円の方程式', type, mixedEligible: true };
+  }
+
+  const a = r(1, 5), b = r(-5, 5), c = r(-5, 5), x = r(-4, 4), y = r(-4, 4);
+  const numerator = a * x + b * y + c;
+  const answer = numerator * numerator;
+  return { prompt: '点 (' + x + ', ' + y + ') と直線 ' + a + 'x' + (b < 0 ? ' − ' + Math.abs(b) : ' + ' + b) + 'y' + (c < 0 ? ' − ' + Math.abs(c) : ' + ' + c) + ' = 0 について、点と直線の距離の公式の分子 (ax₁+by₁+c) の2乗を求めよ。', answers: [String(answer)], explanation: '分子は (' + a + '×' + x + ' + ' + b + '×' + y + ' + ' + c + ')² = ' + answer + '。', unit: '図形と方程式｜円と直線', type: 'point-line-distance-numerator', mixedEligible: true };
+}
