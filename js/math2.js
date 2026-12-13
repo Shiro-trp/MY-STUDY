@@ -1174,3 +1174,163 @@ function mathBuildMath3LimitsQuestion(difficulty, index, mode) {
     mixedEligible: true
   };
 }
+
+
+// ===================================
+// 数学Ⅲ：微分法（初期実装）
+// 導関数・接線法線・増減・応用の短答問題。
+// ===================================
+
+function mathBuildMath3DifferentiationQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const basicTypes = ["power-derivative", "polynomial-derivative", "trig-derivative", "exp-log-derivative"];
+  const allTypes = [
+    "power-derivative", "polynomial-derivative", "trig-derivative", "exp-log-derivative",
+    "tangent-slope", "normal-slope", "stationary-point", "quadratic-extreme",
+    "equation-root-count", "velocity", "linear-approximation"
+  ];
+  const types = level === 0 ? basicTypes : allTypes;
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "power-derivative") {
+    const n = r(2, 6), a = r(-4, 4), x = r(-3, 3);
+    const value = n * a * Math.pow(x, n - 1);
+    return {
+      prompt: "関数 f(x) = " + a + "x^" + n + " の導関数を f'(x) とする。f'(" + x + ") の値を求めよ。",
+      answers: [String(value)],
+      explanation: "f'(x) = " + (a * n) + "x^" + (n - 1) + " より、f'(" + x + ") = " + value + "。",
+      unit: "微分法｜導関数の計算",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "polynomial-derivative") {
+    const a = r(1, 5), b = r(-5, 5), x = r(-3, 3);
+    const value = 2 * a * x + b;
+    return {
+      prompt: "関数 f(x) = " + a + "x² " + (b < 0 ? "− " + Math.abs(b) : "+ " + b) + "x + 3 の導関数について、f'(" + x + ") を求めよ。",
+      answers: [String(value)],
+      explanation: "f'(x) = " + 2 * a + "x " + (b < 0 ? "− " + Math.abs(b) : "+ " + b) + "。x = " + x + " を代入して " + value + "。",
+      unit: "微分法｜多項式の導関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "trig-derivative") {
+    const choices = [
+      { name: "sin x", value: 1, detail: "cos x" },
+      { name: "cos x", value: 0, detail: "−sin x" }
+    ];
+    const c = choices[r(0, 1)];
+    return {
+      prompt: "f(x) = " + c.name + " とする。f'(0) の値を求めよ。",
+      answers: [String(c.value)],
+      explanation: "f'(x) = " + c.detail + "。したがって f'(0) = " + c.value + "。",
+      unit: "微分法｜三角関数の導関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "exp-log-derivative") {
+    const c = r(0, 1);
+    return {
+      prompt: c === 0
+        ? "f(x) = e^x とする。f'(0) の値を求めよ。"
+        : "f(x) = ln x とする。f'(1) の値を求めよ。",
+      answers: ["1"],
+      explanation: c === 0
+        ? "e^x の導関数は e^x なので、f'(0) = e⁰ = 1。"
+        : "ln x の導関数は 1/x なので、f'(1) = 1。",
+      unit: "微分法｜指数・対数関数の導関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "tangent-slope") {
+    const a = r(1, 5), x = r(-3, 3), slope = 2 * a * x;
+    return {
+      prompt: "曲線 y = " + a + "x² 上の x = " + x + " における接線の傾きを求めよ。",
+      answers: [String(slope)],
+      explanation: "導関数は y' = " + 2 * a + "x。x = " + x + " での傾きは " + slope + "。",
+      unit: "微分法｜接線の傾き",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "normal-slope") {
+    const x = r(1, 4), tangent = 2 * x, normal = -1 / tangent;
+    return {
+      prompt: "曲線 y = x² 上の点 x = " + x + " における法線の傾きを求めよ。分数の場合は a/b の形で答えよ。",
+      answers: [String(normal), (-1) + "/" + tangent],
+      explanation: "接線の傾きは 2x = " + tangent + "。法線の傾きはその負の逆数なので −1/" + tangent + "。",
+      unit: "微分法｜接線と法線",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "stationary-point") {
+    const a = r(1, 5), b = r(-8, 8), x = -b / (2 * a);
+    return {
+      prompt: "関数 f(x) = " + a + "x² " + (b < 0 ? "− " + Math.abs(b) : "+ " + b) + "x + 2 の導関数が0となる x の値を求めよ。",
+      answers: [String(x)],
+      explanation: "f'(x) = " + 2 * a + "x " + (b < 0 ? "− " + Math.abs(b) : "+ " + b) + "。これを0とおくと x = " + x + "。",
+      unit: "微分法｜関数の値の変化",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "quadratic-extreme") {
+    const a = r(1, 4), h = r(-4, 4), k = r(-6, 6);
+    return {
+      prompt: "関数 f(x) = " + a + "(x " + (h < 0 ? "+ " + Math.abs(h) : "− " + h) + ")² " + (k < 0 ? "− " + Math.abs(k) : "+ " + k) + " の最小値を求めよ。",
+      answers: [String(k)],
+      explanation: "a は正なので、平方部分が0となるとき最小。最小値は " + k + "。",
+      unit: "微分法｜最大値と最小値",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "equation-root-count") {
+    const a = r(1, 5), c = r(1, 5);
+    return {
+      prompt: "関数 f(x) = x³ − " + (3 * a * a) + "x + " + (2 * a * a * a) + " の極大値と極小値を調べる。方程式 f'(x) = 0 の異なる実数解の個数を求めよ。",
+      answers: ["2"],
+      explanation: "f'(x) = 3x² − " + (3 * a * a) + " = 0 より x = ±" + a + "。異なる実数解は2個。",
+      unit: "微分法｜方程式への応用",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "velocity") {
+    const a = r(1, 5), t = r(1, 4);
+    const velocity = 2 * a * t;
+    return {
+      prompt: "時刻 t における位置が s(t) = " + a + "t² + 2t で表される。時刻 t = " + t + " における速度を求めよ。",
+      answers: [String(velocity + 2)],
+      explanation: "速度は位置の導関数 v(t) = s'(t) = " + 2 * a + "t + 2。t = " + t + " で " + (velocity + 2) + "。",
+      unit: "微分法｜速度",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const a = r(1, 5), h = r(1, 4);
+  return {
+    prompt: "f(x) = x² とする。x = 2 の近くでの一次近似を用いて f(2 + " + h + ") を近似せよ。",
+    answers: [String(4 + 4 * h)],
+    explanation: "f(2) = 4、f'(2) = 4 より、f(2+h) ≈ f(2)+f'(2)h = 4+4×" + h + " = " + (4 + 4 * h) + "。",
+    unit: "微分法｜近似式",
+    type: "linear-approximation",
+    mixedEligible: true
+  };
+}
