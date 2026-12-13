@@ -1444,7 +1444,7 @@ function mathBuildMath3IntegrationQuestion(difficulty, index, mode) {
   }
 
   if (type === "volume-integral") {
-    const b = r(1, 3);
+    const b = 3;
     const coefficient = b * b * b / 3;
     return {
       prompt: "曲線 y = x を x軸のまわりに x = 0 から x = " + b + " まで回転させてできる立体の体積を V = kπ と表す。k の値を求めよ。",
