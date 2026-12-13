@@ -614,7 +614,7 @@ async function renderReviewScheduleManagement() {
   if (!schedules.length) {
     const empty = document.createElement("p");
     empty.className = "review-schedule-empty";
-    empty.textContent = "現在、復習待ちの問題はありません。演習を進めると、ここに復習予定が登録されます。";
+    empty.textContent = "現在、復習期限を迎えた問題はありません。次回の予定日は保持されています。";
     list.appendChild(empty);
     return;
   }
@@ -716,7 +716,10 @@ async function renderIncorrectReviewLibrary() {
 
   list.replaceChildren();
   const schedules = (await getAllRecords("reviewSchedules"))
-    .filter(record => (record.incorrectCount || 0) > 0)
+    .filter(record =>
+      (record.incorrectCount || 0) > 0 &&
+      record.lastResult !== "correct"
+    )
     .sort((a, b) =>
       (b.incorrectCount || 0) - (a.incorrectCount || 0) ||
       String(a.lastTouchedDate || "").localeCompare(String(b.lastTouchedDate || ""))
@@ -764,6 +767,9 @@ async function renderIncorrectReviewLibrary() {
 }
 
 async function startDailySpacedReviewItem(record) {
+  // 今日の復習・復習スケジュール・間違えた問題の各一覧から開始した演習は、
+  // 種類や途中の正誤記録にかかわらず復習メニューへ戻す。
+  exerciseReturnView = "review-view";
   if (!record) return;
 
   if (record.id.startsWith("math:")) {

@@ -2492,15 +2492,10 @@ document.getElementById("retry-incorrect-button").hidden =
 // もう一度演習
 document.getElementById("redo-instant-button")
   .addEventListener("click", () => {
-    if (instantSpacedReviewMode) {
-      // 復習から開始した場合は教材条件を再取得せず、同じ問題・同じ出題形式で再開する。
-      instantAccuracyExcluded = true;
-      displayInstantQuestions();
-      return;
-    }
-
-    // 通常演習は従来どおり、前回の条件で問題を再抽出する。
-    generateInstantQuestions();
+    if (!currentQuestions.length) return;
+    // 直前に解いた問題セット・出題形式をそのまま再利用する。
+    instantAccuracyExcluded = true;
+    displayInstantQuestions();
   });
 
 // 間違えた問題だけ復習
