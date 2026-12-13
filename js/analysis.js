@@ -62,7 +62,8 @@ function analyzeStudyData(sessions, materials = []) {
     "数学と人間の活動",
     "式と証明",
     "複素数と方程式",
-    "図形と方程式"
+    "図形と方程式",
+    "三角関数"
   ];
 
   subjects["数学"] = {};
@@ -542,7 +543,11 @@ function getReviewGroupInfo(item) {
     const unitParts = String(item.unit || "").split("｜");
     const unitName = unitParts[0] || "数学";
     const course = ["場合の数と確率", "図形の性質", "数学と人間の活動"]
-      .some(name => unitName.startsWith(name)) ? "数学A" : "数学Ⅰ";
+      .some(name => unitName.startsWith(name)) ? "数学A"
+      : ["式と証明", "複素数と方程式", "図形と方程式", "三角関数", "指数関数と対数関数", "微分法と積分法"].some(name => unitName.startsWith(name)) ? "数学Ⅱ"
+      : ["数列", "統計的な推測"].some(name => unitName.startsWith(name)) ? "数学B"
+      : ["関数", "極限", "微分法", "積分法"].some(name => unitName.startsWith(name)) ? "数学Ⅲ"
+      : ["平面ベクトル", "空間ベクトル", "複素数平面", "式と曲線"].some(name => unitName.startsWith(name)) ? "数学C" : "数学Ⅰ";
     return {
       type: "math",
       subject: "数学",
