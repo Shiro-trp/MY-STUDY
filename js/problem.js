@@ -1668,6 +1668,7 @@ function displayInstantQuestions() {
 // ===================================
 
 function openExerciseInterrupt() {
+  stopVocabularySpeech();
   if (!activeExerciseView) return;
 
   exerciseInterruptStartedAt = Date.now();
@@ -1796,7 +1797,54 @@ function createVocabularyReviewItem(question, isJapaneseToEnglish = false) {
   };
 }
 
+// 英単語の問題文だけを自動読み上げする。選択肢は対象外。
+const VOCABULARY_AUDIO_SETTINGS_KEY = "myStudyVocabularyAudioEnabled";
+let vocabularySpeechSequence = 0;
+function isVocabularyAudioEnabled() {
+  const saved = localStorage.getItem(VOCABULARY_AUDIO_SETTINGS_KEY);
+  return saved === null ? true : saved === "true";
+}
+function updateVocabularyAudioToggle() {
+  const button = document.getElementById("instant-audio-toggle");
+  if (!button) return;
+  const enabled = isVocabularyAudioEnabled();
+  button.innerHTML = '<img src="./assets/icons/' + (enabled ? 'sound-on.png' : 'sound-off.png') + '" alt="" width="22" height="22">';
+  button.setAttribute("aria-label", enabled ? "音声ON（タップでOFF）" : "音声OFF（タップでON）");
+  button.setAttribute("aria-pressed", String(enabled));
+}
+function stopVocabularySpeech() {
+  vocabularySpeechSequence++;
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+function speakVocabularyPrompt(text, language) {
+  stopVocabularySpeech();
+  if (!isVocabularyAudioEnabled() || !("speechSynthesis" in window) || !text) return;
+  const sequence = vocabularySpeechSequence;
+  const utterance = new SpeechSynthesisUtterance(String(text));
+  utterance.lang = language;
+  utterance.rate = 0.9;
+  utterance.onstart = () => {
+    if (sequence !== vocabularySpeechSequence) window.speechSynthesis.cancel();
+  };
+  try { window.speechSynthesis.speak(utterance); }
+  catch (error) { console.warn("問題文の音声再生を開始できませんでした。", error); }
+}
+const instantAudioToggle = document.getElementById("instant-audio-toggle");
+if (instantAudioToggle) {
+  instantAudioToggle.addEventListener("click", () => {
+    localStorage.setItem(VOCABULARY_AUDIO_SETTINGS_KEY, String(!isVocabularyAudioEnabled()));
+    stopVocabularySpeech();
+    updateVocabularyAudioToggle();
+    if (isVocabularyAudioEnabled() && currentQuestions[currentQuestionIndex]) {
+      const jaToEn = document.querySelector('input[name="instant-direction"]:checked')?.value === "ja-en";
+      const q = currentQuestions[currentQuestionIndex];
+      speakVocabularyPrompt(jaToEn ? q.meaning : q.word, jaToEn ? "ja-JP" : "en-US");
+    }
+  });
+}
+
 function showInstantQuestion() {
+  stopVocabularySpeech();
 
   const question = currentQuestions[currentQuestionIndex];
   const choices = currentQuestionChoices[currentQuestionIndex];
@@ -1842,6 +1890,9 @@ if (timeLimitGroup) {
   ).textContent = isJapaneseToEnglish
     ? question.meaning
     : question.word;
+
+  updateVocabularyAudioToggle();
+  speakVocabularyPrompt(isJapaneseToEnglish ? question.meaning : question.word, isJapaneseToEnglish ? "ja-JP" : "en-US");
 
   // 説明文
   document.getElementById(
