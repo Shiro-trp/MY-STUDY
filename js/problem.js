@@ -1335,13 +1335,9 @@ let exerciseReturnView = "instant-settings-view";
 let activeExerciseView = null;
 
 function getExerciseReturnView() {
-  if (
-    instantSpacedReviewMode ||
-    (typeof mathSpacedReviewMode !== "undefined" && mathSpacedReviewMode)
-  ) {
-    return "review-view";
-  }
-  return exerciseReturnView;
+  // 復帰先は演習開始時に記録した画面を優先する。
+  // 正誤記録後に復習モードの判定フラグが解除されても戻り先を変えない。
+  return exerciseReturnView || "instant-settings-view";
 }
 let exerciseInterruptStartedAt = null;
 let pausedInstantTimerMs = null;
