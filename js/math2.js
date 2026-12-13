@@ -573,7 +573,7 @@ function mathBuildMath2DifferentiationIntegrationQuestion(difficulty, index, mod
     return {
       prompt: "関数 f(x) = x^2 − " + (2 * p) + "x + 3 の導関数が 0 となる x の値を求めよ。",
       answers: [String(p)],
-      explanation: "f'(x) = 2x − " + (2 * p)。これが0となるのは x = " + p + "。",
+      explanation: "f'(x) = 2x − " + (2 * p) + "。これが0となるのは x = " + p + "。",
       unit: "微分法と積分法｜関数の値の変化",
       type,
       mixedEligible: true
