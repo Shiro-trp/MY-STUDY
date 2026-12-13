@@ -1167,6 +1167,7 @@ function startSimilarMathReview(item) {
     ["場合の数と確率", "mathA-counting-probability"],
     ["図形の性質", "mathA-geometry"],
     ["数学と人間の活動", "mathA-human-activities"],
+    ["式と証明", "math2-expression-proof"],
     ["数と式", "math1-expression"]
   ];
   const selectedUnit = unitMap.find(entry => unitName.startsWith(entry[0]))?.[1];
@@ -1495,7 +1496,7 @@ document.getElementById("math-select-all-units")?.addEventListener("click", () =
   const mixedMode = document.getElementById("math-mode-mixed");
   if (mixedMode) mixedMode.checked = true;
   document.querySelectorAll('input[name="math-unit"]').forEach(input => {
-    input.checked = true;
+    if (!input.disabled) input.checked = true;
   });
 });
 
