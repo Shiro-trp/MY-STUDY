@@ -66,7 +66,8 @@ function analyzeStudyData(sessions, materials = []) {
     "三角関数",
     "指数関数と対数関数",
     "微分法と積分法",
-    "数列"
+    "数列",
+    "統計的な推測"
   ];
 
   subjects["数学"] = {};

@@ -781,3 +781,159 @@ function mathBuildMathBSequencesQuestion(difficulty, index, mode) {
   };
 }
 
+// ===================================
+// 数学B：統計的な推測（初期実装）
+// 確率分布・二項分布・正規分布・標本・推定・検定の短答問題。
+// ===================================
+
+function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const basicTypes = ["expectation", "binomial-mean", "normal-z", "sample-mean"];
+  const standardTypes = [
+    "expectation", "variance", "binomial-mean", "binomial-probability",
+    "normal-z", "normal-range", "sample-mean", "standard-error"
+  ];
+  const advancedTypes = [
+    "variance", "binomial-probability", "normal-z", "normal-range",
+    "standard-error", "confidence-width", "hypothesis-critical"
+  ];
+  const types = level === 0 ? basicTypes : level === 1 ? standardTypes : advancedTypes;
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+  const fmt = value => String(Number(value.toFixed(4)));
+
+  if (type === "expectation") {
+    const x1 = r(0, 2), x2 = x1 + 2, x3 = x2 + 2;
+    const p1 = 0.2, p2 = 0.5, p3 = 0.3;
+    const answer = x1 * p1 + x2 * p2 + x3 * p3;
+    return {
+      prompt: "確率変数Xが " + x1 + ", " + x2 + ", " + x3 + " をそれぞれ確率0.2, 0.5, 0.3でとるとき、期待値E(X)を求めよ。",
+      answers: [fmt(answer)],
+      explanation: "E(X) = " + x1 + "×0.2 + " + x2 + "×0.5 + " + x3 + "×0.3 = " + fmt(answer) + "。",
+      unit: "統計的な推測｜確率変数と期待値",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "variance") {
+    const low = r(0, 2), high = low + 2;
+    const p = 0.5;
+    const mean = (low + high) / 2;
+    const answer = p * Math.pow(low - mean, 2) + p * Math.pow(high - mean, 2);
+    return {
+      prompt: "確率変数Xは " + low + " と " + high + " をそれぞれ確率1/2でとる。Xの分散V(X)を求めよ。",
+      answers: [fmt(answer)],
+      explanation: "期待値は " + mean + "。分散は (( " + low + "−" + mean + ")² + (" + high + "−" + mean + ")²)÷2 = " + fmt(answer) + "。",
+      unit: "統計的な推測｜分散と標準偏差",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "binomial-mean") {
+    const n = r(4, 12), p = [0.25, 0.5][r(0, 1)];
+    const answer = n * p;
+    return {
+      prompt: "成功確率 " + p + " の独立な試行を " + n + " 回行う。成功回数Xの期待値E(X)を求めよ。",
+      answers: [fmt(answer)],
+      explanation: "二項分布B(n,p)の期待値はnp。よって " + n + "×" + p + " = " + fmt(answer) + "。",
+      unit: "統計的な推測｜二項分布",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "binomial-probability") {
+    const n = 4, k = r(0, 4);
+    const choose = (a, b) => {
+      let value = 1;
+      for (let i = 1; i <= b; i++) value = value * (a - i + 1) / i;
+      return value;
+    };
+    const answer = choose(n, k) / Math.pow(2, n);
+    return {
+      prompt: "成功確率1/2の独立な試行を4回行う。成功回数Xがちょうど" + k + "回となる確率P(X=" + k + ")を求めよ（小数で答えよ）。",
+      answers: [fmt(answer)],
+      explanation: "二項分布より P(X=" + k + ") = ₄C" + k + " × (1/2)^4 = " + fmt(answer) + "。",
+      unit: "統計的な推測｜二項分布",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "normal-z") {
+    const mean = r(40, 60) * 2, sd = r(2, 6) * 2, z = [-2, -1, 1, 2][r(0, 3)];
+    const value = mean + z * sd;
+    return {
+      prompt: "平均 " + mean + "、標準偏差 " + sd + " の正規分布に従う確率変数Xについて、X = " + value + " のとき標準化した値zを求めよ。",
+      answers: [String(z)],
+      explanation: "z = (x−μ)/σ = (" + value + "−" + mean + ")÷" + sd + " = " + z + "。",
+      unit: "統計的な推測｜正規分布と標準化",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "normal-range") {
+    const z = [1, 2][r(0, 1)];
+    const percentage = z === 1 ? 68 : 95;
+    return {
+      prompt: "正規分布において、平均から標準偏差の " + z + " 倍以内にデータが含まれる割合は約何％か（経験則による近似値）。",
+      answers: [String(percentage)],
+      explanation: "正規分布の経験則より、平均±1σには約68％、平均±2σには約95％が含まれる。",
+      unit: "統計的な推測｜正規分布の性質",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "sample-mean") {
+    const populationMean = r(10, 30) * 5, n = [4, 9, 16, 25][r(0, 3)];
+    return {
+      prompt: "母平均が " + populationMean + " の母集団から大きさ " + n + " の無作為標本を抽出する。標本平均の期待値を求めよ。",
+      answers: [String(populationMean)],
+      explanation: "標本平均の期待値は母平均に等しいため、" + populationMean + "。",
+      unit: "統計的な推測｜標本平均",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "standard-error") {
+    const sigma = [4, 6, 8, 10][r(0, 3)], rootN = [2, 3, 4, 5][r(0, 3)];
+    const n = rootN * rootN, answer = sigma / rootN;
+    return {
+      prompt: "母標準偏差が " + sigma + "、標本の大きさが " + n + " のとき、標本平均の標準偏差を求めよ。",
+      answers: [fmt(answer)],
+      explanation: "標本平均の標準偏差は σ/√n。よって " + sigma + "÷√" + n + " = " + fmt(answer) + "。",
+      unit: "統計的な推測｜標本平均の分布",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "confidence-width") {
+    const sigma = [4, 6, 8, 10][r(0, 3)], rootN = [2, 4, 5][r(0, 2)];
+    const n = rootN * rootN, answer = 2 * sigma / rootN;
+    return {
+      prompt: "母標準偏差 " + sigma + "、標本の大きさ " + n + " とする。信頼係数約95％の母平均の信頼区間を正規分布で近似するとき、標本平均から上下にとる幅を求めよ（1.96を2とする）。",
+      answers: [fmt(answer)],
+      explanation: "誤差の幅は約2σ/√n。よって 2×" + sigma + "÷" + rootN + " = " + fmt(answer) + "。",
+      unit: "統計的な推測｜母平均の推定",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const critical = 1.96;
+  return {
+    prompt: "母平均に関する両側検定を有意水準5％で行う。標準正規分布を用いるとき、棄却域の境界となる標準化統計量の絶対値（小数第2位まで）を求めよ。",
+    answers: [String(critical)],
+    explanation: "標準正規分布の両側5％点は約±1.96。したがって境界値の絶対値は1.96。",
+    unit: "統計的な推測｜仮説検定",
+    type: "hypothesis-critical",
+    mixedEligible: true
+  };
+}
+
