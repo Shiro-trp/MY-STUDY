@@ -1768,7 +1768,7 @@ function mathBuildMathCComplexPlaneQuestion(difficulty, index, mode) {
       type === "conjugate-real" || type === "conjugate-imaginary") {
     const a = r(-8, 8), b = r(-8, 8);
     const conjugate = type.startsWith("conjugate");
-    const imaginary = type.endsWith("imaginary-part") || type === "imaginary-part";
+    const imaginary = type.includes("imaginary");
     const answer = imaginary ? (conjugate ? -b : b) : a;
     const label = imaginary ? "虚部" : "実部";
     const shown = conjugate ? (a + (b < 0 ? " − " + Math.abs(b) : " + " + b) + "i の共役複素数") :
