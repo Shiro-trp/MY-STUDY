@@ -28,3 +28,5 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+      - name: Test math question generators and answer checking
+        run: node tests/math-generators.test.cjs
