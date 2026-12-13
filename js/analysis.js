@@ -63,7 +63,8 @@ function analyzeStudyData(sessions, materials = []) {
     "式と証明",
     "複素数と方程式",
     "図形と方程式",
-    "三角関数"
+    "三角関数",
+    "指数関数と対数関数"
   ];
 
   subjects["数学"] = {};
