@@ -68,7 +68,8 @@ function analyzeStudyData(sessions, materials = []) {
     "微分法と積分法",
     "数列",
     "統計的な推測",
-    "関数"
+    "関数",
+    "極限"
   ];
 
   subjects["数学"] = {};
