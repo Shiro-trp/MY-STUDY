@@ -866,7 +866,7 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
     const mean = r(40, 60) * 2, sd = r(2, 6) * 2, z = [-2, -1, 1, 2][r(0, 3)];
     const value = mean + z * sd;
     return {
-      prompt: "平均 " + mean +、"標準偏差 " + sd + " の正規分布に従う確率変数Xについて、X = " + value + " のとき標準化した値zを求めよ。",
+      prompt: "平均 " + mean + "、標準偏差 " + sd + " の正規分布に従う確率変数Xについて、X = " + value + " のとき標準化した値zを求めよ。",
       answers: [String(z)],
       explanation: "z = (x−μ)/σ = (" + value + "−" + mean + ")÷" + sd + " = " + z + "。",
       unit: "統計的な推測｜正規分布と標準化",
@@ -917,7 +917,7 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
     const sigma = [4, 6, 8, 10][r(0, 3)], rootN = [2, 4, 5][r(0, 2)];
     const n = rootN * rootN, answer = 2 * sigma / rootN;
     return {
-      prompt: "母標準偏差 " + sigma +、"標本の大きさ " + n + " とする。信頼係数約95％の母平均の信頼区間を正規分布で近似するとき、標本平均から上下にとる幅を求めよ（1.96を2とする）。",
+      prompt: "母標準偏差 " + sigma + "、標本の大きさ " + n + " とする。信頼係数約95％の母平均の信頼区間を正規分布で近似するとき、標本平均から上下にとる幅を求めよ（1.96を2とする）。",
       answers: [fmt(answer)],
       explanation: "誤差の幅は約2σ/√n。よって 2×" + sigma + "÷" + rootN + " = " + fmt(answer) + "。",
       unit: "統計的な推測｜母平均の推定",
