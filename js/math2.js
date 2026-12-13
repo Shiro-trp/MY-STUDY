@@ -289,7 +289,7 @@ function mathBuildMath2TrigonometryQuestion(difficulty, index, mode) {
   const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
   const types = level === 0
     ? ["sin-cardinal", "cos-cardinal", "period", "amplitude"]
-    : ["sin-cardinal", "cos-cardinal", "tan-cardinal", "period", "amplitude", "coterminal-angle"];
+    : ["sin-cardinal", "cos-cardinal", "tan-cardinal", "period", "amplitude", "coterminal-angle", "addition-formula"];
   const type = types[index % types.length];
   const r = mathRandomInt;
 
@@ -321,6 +321,22 @@ function mathBuildMath2TrigonometryQuestion(difficulty, index, mode) {
       answers: [String(answer)],
       explanation: "tanθ = sinθ/cosθ より、tan" + angle + "° = " + answer + "。",
       unit: "三角関数｜一般角と三角関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "addition-formula") {
+    const a = r(0, 3) * 90;
+    const b = r(0, 3) * 90;
+    const angle = (a + b) % 360;
+    const values = [0, 1, 0, -1];
+    const answer = values[angle / 90];
+    return {
+      prompt: "加法定理を利用して sin(" + a + "° + " + b + "°) の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "sin(α+β) = sinαcosβ + cosαsinβ。与えられた角を代入すると sin" + angle + "° = " + answer + "。",
+      unit: "三角関数｜加法定理",
       type,
       mixedEligible: true
     };
