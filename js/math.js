@@ -1064,6 +1064,7 @@ function startMathExercise() {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
+  // 小問集合では対象外単元だけを外し、残りの選択単元で指定問数を確保する。
   const selectedUnitsForMode = mode === "mixed"
     ? selectedUnits.filter(unit => unit !== "mathA-geometry")
     : selectedUnits;
