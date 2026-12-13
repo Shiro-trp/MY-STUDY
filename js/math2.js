@@ -1511,7 +1511,7 @@ function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
   if (type === "component-add") {
     const ax = r(-5, 5), ay = r(-5, 5), bx = r(-5, 5), by = r(-5, 5);
     return {
-      prompt: ベクトル a = (" + ax + ", " + ay + ")、ベクトル b = (" + bx + ", " + by + ") とする。ベクトル a + b の x 成分を求めよ。",
+      prompt: "ベクトル a = (" + ax + ", " + ay + ")、ベクトル b = (" + bx + ", " + by + ") とする。ベクトル a + b の x 成分を求めよ。",
       answers: [String(ax + bx)],
       explanation: "x 成分どうしを加えて " + ax + " + " + bx + " = " + (ax + bx) + "。",
       unit: "平面ベクトル｜ベクトルの演算",
@@ -1521,7 +1521,7 @@ function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
   }
 
   if (type === "scalar-multiply") {
-    const x = r(-5, 5), y = r(-5, 5), k = r(-4, 4) || 2;
+    const x = r(-5, 5), y = r(-5, 5);
     return {
       prompt: "ベクトル a = (" + x + ", " + y + ") とする。2a の y 成分を求めよ。",
       answers: [String(2 * y)],
@@ -1584,7 +1584,7 @@ function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
   if (type === "position-vector") {
     const ax = r(-4, 4), ay = r(-4, 4), bx = r(-4, 4), by = r(-4, 4);
     return {
-      prompt: "点 A(" + ax + ", " + ay +)、B(" + bx + ", " + by +) に対し、ベクトル AB の y 成分を求めよ。",
+      prompt: "点 A(" + ax + ", " + ay + ")、B(" + bx + ", " + by + ") に対し、ベクトル AB の y 成分を求めよ。",
       answers: [String(by - ay)],
       explanation: "AB = OB − OA なので、y成分は " + by + " − (" + ay + ") = " + (by - ay) + "。",
       unit: "平面ベクトル｜位置ベクトル",
@@ -1596,7 +1596,7 @@ function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
   if (type === "perpendicular-condition") {
     const ax = r(1, 5), ay = r(1, 5), bx = r(-5, 5);
     return {
-      prompt: "ベクトル a = (" + ax + ", " + ay +)、b = (x, " + bx + ") が垂直であるとき、x の値を求めよ。",
+      prompt: "ベクトル a = (" + ax + ", " + ay + ")、b = (x, " + bx + ") が垂直であるとき、x の値を求めよ。",
       answers: [String((-ay * bx) / ax)],
       explanation: "垂直条件 a・b = 0 より " + ax + "x + " + ay * bx + " = 0。x = " + ((-ay * bx) / ax) + "。",
       unit: "平面ベクトル｜ベクトルの内積",
@@ -1607,9 +1607,9 @@ function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
 
   if (type === "linear-combination") {
     const p = r(1, 4), q = r(1, 4), x = r(-4, 4);
-    const y = r(-4, 4), target = p * x + q * y;
+    const target = p * x;
     return {
-      prompt: "ベクトル a = (" + x + ", " + y +)、b = (1, 0) とする。ベクトル " + p + "a + " + q + "b の x 成分を求めよ。",
+      prompt: "ベクトル a = (" + x + ", " + y + ")、b = (1, 0) とする。ベクトル " + p + "a + " + q + "b の x 成分を求めよ。",
       answers: [String(target + q)],
       explanation: "x成分は " + p + "×" + x + " + " + q + "×1 = " + (target + q) + "。",
       unit: "平面ベクトル｜ベクトルの演算",
@@ -1622,7 +1622,7 @@ function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
     const ax = r(-4, 4), ay = r(-4, 4), bx = r(-4, 4), by = r(-4, 4), m = r(1, 3), n = r(1, 3);
     const x = (n * ax + m * bx) / (m + n);
     return {
-      prompt: "点 A(" + ax + ", " + ay +)、B(" + bx + ", " + by +) を m:n = " + m + ":" + n + に内分する点 P の x 座標を求めよ。",
+      prompt: "点 A(" + ax + ", " + ay + ")、B(" + bx + ", " + by + ") を m:n = " + m + ":" + n + " に内分する点 P の x 座標を求めよ。",
       answers: [String(x)],
       explanation: "内分点のx座標は (n×" + ax + " + m×" + bx + ")/(" + m + "+" + n + ") = " + x + "。",
       unit: "平面ベクトル｜位置ベクトル",
@@ -1634,7 +1634,7 @@ function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
   if (type === "vector-parameter") {
     const ax = r(-4, 4), ay = r(-4, 4), bx = r(-4, 4), by = r(-4, 4), t = r(1, 3);
     return {
-      prompt: "点 P は A(" + ax + ", " + ay +) を始点、B(" + bx + ", " + by +) を終点とする線分上にあり、AP = " + t + "/4 AB である。P の x 座標を求めよ。",
+      prompt: "点 P は A(" + ax + ", " + ay + ") を始点、B(" + bx + ", " + by + ") を終点とする線分上にあり、AP = " + t + "/4 AB である。P の x 座標を求めよ。",
       answers: [String(ax + (bx - ax) * t / 4)],
       explanation: "P = A + (" + t + "/4)AB より、x座標は " + ax + " + (" + t + "/4)×(" + bx + "−(" + ax + ")) = " + (ax + (bx - ax) * t / 4) + "。",
       unit: "平面ベクトル｜ベクトルと図形",
