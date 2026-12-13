@@ -1708,7 +1708,7 @@ function mathBuildMathCSpaceVectorsQuestion(difficulty, index, mode) {
   }
   if (type === "position-vector") {
     const a = [r(-3, 3), r(-3, 3), r(-3, 3)], b = [r(-3, 3), r(-3, 3), r(-3, 3)];
-    return { prompt: `A(${a.join(", "})、B(${b.join(", ")}) に対し、ベクトル AB の x 成分を求めよ。`,
+    return { prompt: `A(${a.join(", ")})、B(${b.join(", ")}) に対し、ベクトル AB の x 成分を求めよ。`,
       answers: [String(b[0] - a[0])], explanation: `AB = OB − OA より、x成分は ${b[0]} − (${a[0]}) = ${b[0] - a[0]}。`,
       unit: "空間ベクトル｜位置ベクトル", type, mixedEligible: true };
   }
