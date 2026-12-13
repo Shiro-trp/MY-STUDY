@@ -279,3 +279,88 @@ function mathBuildMath2CoordinateGeometryQuestion(difficulty, index, mode) {
   const answer = numerator * numerator;
   return { prompt: '点 (' + x + ', ' + y + ') と直線 ' + a + 'x' + (b < 0 ? ' − ' + Math.abs(b) : ' + ' + b) + 'y' + (c < 0 ? ' − ' + Math.abs(c) : ' + ' + c) + ' = 0 について、点と直線の距離の公式の分子 (ax₁+by₁+c) の2乗を求めよ。', answers: [String(answer)], explanation: '分子は (' + a + '×' + x + ' + ' + b + '×' + y + ' + ' + c + ')² = ' + answer + '。', unit: '図形と方程式｜円と直線', type: 'point-line-distance-numerator', mixedEligible: true };
 }
+
+// ===================================
+// 数学Ⅱ：三角関数（初期実装）
+// 正確な整数で採点できる短問を中心に収録。
+// ===================================
+
+function mathBuildMath2TrigonometryQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const types = level === 0
+    ? ["sin-cardinal", "cos-cardinal", "period", "amplitude"]
+    : ["sin-cardinal", "cos-cardinal", "tan-cardinal", "period", "amplitude", "coterminal-angle"];
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "sin-cardinal" || type === "cos-cardinal") {
+    const angles = [0, 90, 180, 270, 360];
+    const angle = angles[r(0, angles.length - 1)];
+    const values = type === "sin-cardinal"
+      ? [0, 1, 0, -1, 0]
+      : [1, 0, -1, 0, 1];
+    const answer = values[angles.indexOf(angle)];
+    const fn = type === "sin-cardinal" ? "sin" : "cos";
+    return {
+      prompt: fn + angle + "° の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "単位円より " + fn + angle + "° = " + answer + "。",
+      unit: "三角関数｜一般角と三角関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "tan-cardinal") {
+    const angles = [0, 45, 135, 180, 225, 315];
+    const angle = angles[r(0, angles.length - 1)];
+    const values = [0, 1, -1, 0, 1, -1];
+    const answer = values[angles.indexOf(angle)];
+    return {
+      prompt: "tan" + angle + "° の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "tanθ = sinθ/cosθ より、tan" + angle + "° = " + answer + "。",
+      unit: "三角関数｜一般角と三角関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "period") {
+    const k = r(1, level === 0 ? 4 : 6);
+    const answer = 360 / k;
+    return {
+      prompt: "y = sin(" + k + "x) の周期を度数法で求めよ。",
+      answers: [String(answer)],
+      explanation: "sin(kx) の周期は 360°/k。したがって 360°/" + k + " = " + answer + "°。",
+      unit: "三角関数｜三角関数のグラフと応用",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "amplitude") {
+    const coefficient = r(-5, 5) || 1;
+    const answer = Math.abs(coefficient);
+    return {
+      prompt: "y = " + coefficient + "sin x の振幅を求めよ。",
+      answers: [String(answer)],
+      explanation: "y = a sin x の振幅は |a|。よって |" + coefficient + "| = " + answer + "。",
+      unit: "三角関数｜三角関数のグラフと応用",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const angle = r(-8, 8) * 90 + r(-1, 1) * 30;
+  const answer = ((angle % 360) + 360) % 360;
+  return {
+    prompt: angle + "° と同じ終辺をもつ、0°以上360°未満の角を求めよ。",
+    answers: [String(answer)],
+    explanation: "360°を足し引きして範囲に直すと " + answer + "°。",
+    unit: "三角関数｜一般角と三角関数",
+    type,
+    mixedEligible: true
+  };
+}
+
