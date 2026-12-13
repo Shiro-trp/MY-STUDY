@@ -1334,3 +1334,159 @@ function mathBuildMath3DifferentiationQuestion(difficulty, index, mode) {
     mixedEligible: true
   };
 }
+
+
+// ===================================
+// 数学Ⅲ：積分法（初期実装）
+// 自動採点可能な短答問題を中心に構成。
+// ===================================
+
+function mathBuildMath3IntegrationQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const basicTypes = ["power-integral", "definite-integral", "trig-integral", "exponential-integral"];
+  const allTypes = [
+    "power-integral", "definite-integral", "trig-integral", "exponential-integral",
+    "substitution-integral", "parts-integral", "area-integral",
+    "volume-integral", "integral-limit", "differential-equation", "integral-function"
+  ];
+  const types = level === 0 ? basicTypes : allTypes;
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "power-integral") {
+    const n = r(1, 4), k = r(1, 5), c = (n + 1) * k;
+    return {
+      prompt: "∫ " + c + "x^" + n + " dx の不定積分を求める。x^" + (n + 1) + " の係数を答えよ。",
+      answers: [String(k)],
+      explanation: "∫ " + c + "x^" + n + " dx = " + k + "x^" + (n + 1) + " + C。係数は " + k + "。",
+      unit: "積分法｜不定積分",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "definite-integral") {
+    const n = r(1, 3), k = r(1, 4), c = (n + 1) * k, b = r(1, 3);
+    const value = k * Math.pow(b, n + 1);
+    return {
+      prompt: "定積分 ∫[0," + b + "] " + c + "x^" + n + " dx の値を求めよ。",
+      answers: [String(value)],
+      explanation: "原始関数は " + k + "x^" + (n + 1) + "。上端と下端を代入すると " + value + "。",
+      unit: "積分法｜定積分",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "trig-integral") {
+    const c = r(0, 1);
+    return {
+      prompt: c === 0
+        ? "∫ cos x dx の不定積分を F(x) とする。F(x) = sin x + C と表せるとき、sin x の係数を答えよ。"
+        : "∫ sin x dx の不定積分を F(x) とする。F(x) = −cos x + C と表せるとき、−cos x の係数を答えよ。",
+      answers: ["1"],
+      explanation: c === 0 ? "∫ cos x dx = sin x + C。" : "∫ sin x dx = −cos x + C。",
+      unit: "積分法｜三角関数の積分",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "exponential-integral") {
+    const c = r(0, 1);
+    return {
+      prompt: c === 0
+        ? "∫ e^x dx = A e^x + C と表す。定数 A を求めよ。"
+        : "∫ (1/x) dx = ln x + C (x>0) と表す。ln x の係数を求めよ。",
+      answers: ["1"],
+      explanation: c === 0 ? "e^x の原始関数は e^x + C。" : "∫(1/x)dx = ln x + C。",
+      unit: "積分法｜指数・対数関数の積分",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "substitution-integral") {
+    const n = r(1, 3), k = r(1, 4), a = r(1, 5);
+    const c = 2 * k * (n + 1);
+    return {
+      prompt: "∫ " + c + "x(x² + " + a + ")^" + n + " dx を置換積分する。u = x² + " + a + " とおいたとき、u^" + (n + 1) + " の係数を答えよ。",
+      answers: [String(k)],
+      explanation: "u = x² + " + a + " とおくと du = 2x dx。積分は " + k + "u^" + (n + 1) + " + C となる。",
+      unit: "積分法｜置換積分法",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "parts-integral") {
+    return {
+      prompt: "部分積分を用いる。∫ x e^x dx = e^x(ax − 1) + C と表すとき、定数 a を求めよ。",
+      answers: ["1"],
+      explanation: "部分積分より ∫xe^x dx = xe^x − ∫e^x dx = e^x(x−1)+C。したがって a = 1。",
+      unit: "積分法｜部分積分法",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "area-integral") {
+    const a = r(1, 4), b = r(1, 3);
+    const area = a * b * b;
+    return {
+      prompt: "曲線 y = " + (2 * a) + "x と x軸、および直線 x = 0、x = " + b + " で囲まれた部分の面積を求めよ。",
+      answers: [String(area)],
+      explanation: "面積は ∫[0," + b + "] " + (2 * a) + "x dx = " + a + "x²｜[0," + b + "] = " + area + "。",
+      unit: "積分法｜面積",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "volume-integral") {
+    const b = 3;
+    const coefficient = b * b * b / 3;
+    return {
+      prompt: "曲線 y = x を x軸のまわりに x = 0 から x = " + b + " まで回転させてできる立体の体積を V = kπ と表す。k の値を求めよ。",
+      answers: [String(coefficient)],
+      explanation: "V = π∫[0," + b + "] x² dx = π[x³/3]_[0," + b + "] = " + coefficient + "π。よって k = " + coefficient + "。",
+      unit: "積分法｜体積",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "integral-limit") {
+    const n = r(1, 4), c = r(1, 5);
+    return {
+      prompt: "lim(h→0) (1/h)∫[0,h] " + c + "x^" + n + " dx の値を求めよ。",
+      answers: ["0"],
+      explanation: "積分すると c h^(" + (n + 1) + ")/(" + (n + 1) + ")。これを h で割って h→0 とすると0。",
+      unit: "積分法｜定積分と極限",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "differential-equation") {
+    const k = r(1, 5), c = r(-4, 4), value = c + k;
+    return {
+      prompt: "微分方程式 y' = " + k + " を満たし、y(0) = " + c + " である関数について、y(1) の値を求めよ。",
+      answers: [String(value)],
+      explanation: "積分して y = " + k + "x + C。y(0) = " + c + " より C = " + c + "。したがって y(1) = " + value + "。",
+      unit: "積分法｜微分方程式",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const a = r(1, 4), b = r(1, 4);
+  return {
+    prompt: "F(x) = ∫[0,x] " + (2 * a) + "t dt とする。F(" + b + ") の値を求めよ。",
+    answers: [String(a * b * b)],
+    explanation: "F(x) = [ " + a + "t² ]_[0,x] = " + a + "x²。よって F(" + b + ") = " + (a * b * b) + "。",
+    unit: "積分法｜定積分で表された関数",
+    type: "integral-function",
+    mixedEligible: true
+  };
+}
