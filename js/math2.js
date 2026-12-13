@@ -326,6 +326,22 @@ function mathBuildMath2TrigonometryQuestion(difficulty, index, mode) {
     };
   }
 
+  if (type === "addition-formula") {
+    const a = r(0, 3) * 90;
+    const b = r(0, 3) * 90;
+    const angle = (a + b) % 360;
+    const values = [0, 1, 0, -1];
+    const answer = values[angle / 90];
+    return {
+      prompt: "加法定理を利用して sin(" + a + "° + " + b + "°) の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "sin(α+β) = sinαcosβ + cosαsinβ。与えられた角を代入すると sin" + angle + "° = " + answer + "。",
+      unit: "三角関数｜加法定理",
+      type,
+      mixedEligible: true
+    };
+  }
+
   if (type === "period") {
     const k = r(1, level === 0 ? 4 : 6);
     const answer = 360 / k;
