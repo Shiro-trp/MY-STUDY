@@ -1662,167 +1662,86 @@ function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
 function mathBuildMathCSpaceVectorsQuestion(difficulty, index, mode) {
   const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
   const basicTypes = ["component-add", "scalar-multiply", "magnitude-square", "dot-product"];
-  const allTypes = [
-    "component-add", "scalar-multiply", "magnitude-square", "dot-product",
-    "distance-square", "midpoint", "position-vector", "perpendicular-condition",
-    "linear-combination", "division-point", "vector-parameter", "projection-component"
-  ];
-  const types = level === 0 ? basicTypes : allTypes;
-  const type = types[index % types.length];
+  const allTypes = [...basicTypes, "distance-square", "midpoint", "position-vector", "perpendicular-condition", "linear-combination", "division-point", "vector-parameter", "projection-component"];
+  const type = (level === 0 ? basicTypes : allTypes)[index % (level === 0 ? basicTypes : allTypes).length];
   const r = mathRandomInt;
 
   if (type === "component-add") {
-    const ax = r(-4, 4), ay = r(-4, 4), az = r(-4, 4);
-    const bx = r(-4, 4), by = r(-4, 4), bz = r(-4, 4);
-    return {
-      prompt: "空間ベクトル a = (" + ax + ", " + ay + ", " + az +)、b = (" + bx + ", " + by + ", " + bz +) とする。a + b の z 成分を求めよ。",
-      answers: [String(az + bz)],
-      explanation: "z成分どうしを加えて " + az + " + " + bz + " = " + (az + bz) + "。",
-      unit: "空間ベクトル｜空間ベクトルの成分",
-      type,
-      mixedEligible: true
-    };
+    const a = [r(-4, 4), r(-4, 4), r(-4, 4)];
+    const b = [r(-4, 4), r(-4, 4), r(-4, 4)];
+    return { prompt: `空間ベクトル a = (${a.join(", ")})、b = (${b.join(", ")}) とする。a + b の z 成分を求めよ。`,
+      answers: [String(a[2] + b[2])], explanation: `z成分は ${a[2]} + ${b[2]} = ${a[2] + b[2]}。`,
+      unit: "空間ベクトル｜空間ベクトルの成分", type, mixedEligible: true };
   }
-
   if (type === "scalar-multiply") {
-    const x = r(-4, 4), y = r(-4, 4), z = r(-4, 4), k = r(2, 4);
-    return {
-      prompt: "空間ベクトル a = (" + x + ", " + y + ", " + z +) とする。" + k + "a の x 成分を求めよ。",
-      answers: [String(k * x)],
-      explanation: "x成分を" + k + "倍して " + k + "×" + x + " = " + (k * x) + "。",
-      unit: "空間ベクトル｜空間ベクトルの成分",
-      type,
-      mixedEligible: true
-    };
+    const a = [r(-4, 4), r(-4, 4), r(-4, 4)], k = r(2, 4);
+    return { prompt: `空間ベクトル a = (${a.join(", ")}) とする。${k}a の x 成分を求めよ。`,
+      answers: [String(k * a[0])], explanation: `${k}×${a[0]} = ${k * a[0]}。`,
+      unit: "空間ベクトル｜空間ベクトルの成分", type, mixedEligible: true };
   }
-
   if (type === "magnitude-square") {
-    const x = r(-4, 4), y = r(-4, 4), z = r(-4, 4);
-    return {
-      prompt: "空間ベクトル a = (" + x + ", " + y + ", " + z +) の大きさ |a| の2乗を求めよ。",
-      answers: [String(x * x + y * y + z * z)],
-      explanation: "|a|² = " + x + "² + " + y + "² + " + z + "² = " + (x * x + y * y + z * z) + "。",
-      unit: "空間ベクトル｜空間ベクトルの成分",
-      type,
-      mixedEligible: true
-    };
+    const a = [r(-4, 4), r(-4, 4), r(-4, 4)], value = a.reduce((sum, v) => sum + v * v, 0);
+    return { prompt: `空間ベクトル a = (${a.join(", ")}) の大きさ |a| の2乗を求めよ。`,
+      answers: [String(value)], explanation: `|a|² = ${a[0]}² + ${a[1]}² + ${a[2]}² = ${value}。`,
+      unit: "空間ベクトル｜空間ベクトルの成分", type, mixedEligible: true };
   }
-
   if (type === "dot-product") {
-    const ax = r(-3, 3), ay = r(-3, 3), az = r(-3, 3);
-    const bx = r(-3, 3), by = r(-3, 3), bz = r(-3, 3);
-    return {
-      prompt: "a = (" + ax + ", " + ay + ", " + az +)、b = (" + bx + ", " + by + ", " + bz +) の内積 a・b を求めよ。",
-      answers: [String(ax * bx + ay * by + az * bz)],
-      explanation: "a・b = " + ax + "×" + bx + " + " + ay + "×" + by + " + " + az + "×" + bz + " = " + (ax * bx + ay * by + az * bz) + "。",
-      unit: "空間ベクトル｜空間ベクトルの内積",
-      type,
-      mixedEligible: true
-    };
+    const a = [r(-3, 3), r(-3, 3), r(-3, 3)], b = [r(-3, 3), r(-3, 3), r(-3, 3)];
+    const value = a.reduce((sum, v, i) => sum + v * b[i], 0);
+    return { prompt: `a = (${a.join(", ")})、b = (${b.join(", ")}) の内積 a・b を求めよ。`,
+      answers: [String(value)], explanation: `a・b = ${a[0]}×${b[0]} + ${a[1]}×${b[1]} + ${a[2]}×${b[2]} = ${value}。`,
+      unit: "空間ベクトル｜空間ベクトルの内積", type, mixedEligible: true };
   }
-
   if (type === "distance-square") {
-    const ax = r(-3, 3), ay = r(-3, 3), az = r(-3, 3);
-    const bx = r(-3, 3), by = r(-3, 3), bz = r(-3, 3);
-    const dx = bx - ax, dy = by - ay, dz = bz - az;
-    return {
-      prompt: "2点 A(" + ax + ", " + ay + ", " + az +)、B(" + bx + ", " + by + ", " + bz +) 間の距離 AB の2乗を求めよ。",
-      answers: [String(dx * dx + dy * dy + dz * dz)],
-      explanation: "AB² = (" + dx + ")² + (" + dy + ")² + (" + dz + ")² = " + (dx * dx + dy * dy + dz * dz) + "。",
-      unit: "空間ベクトル｜空間の座標",
-      type,
-      mixedEligible: true
-    };
+    const a = [r(-3, 3), r(-3, 3), r(-3, 3)], b = [r(-3, 3), r(-3, 3), r(-3, 3)];
+    const d = b.map((v, i) => v - a[i]), value = d.reduce((sum, v) => sum + v * v, 0);
+    return { prompt: `2点 A(${a.join(", ")})、B(${b.join(", ")}) 間の距離 AB の2乗を求めよ。`,
+      answers: [String(value)], explanation: `AB² = ${d.map(v => `(${v})²`).join(" + ")} = ${value}。`,
+      unit: "空間ベクトル｜空間の座標", type, mixedEligible: true };
   }
-
   if (type === "midpoint") {
-    const ax = r(-4, 4), ay = r(-4, 4), az = r(-4, 4);
-    const bx = r(-4, 4), by = r(-4, 4), bz = r(-4, 4);
-    return {
-      prompt: "A(" + ax + ", " + ay + ", " + az +)、B(" + bx + ", " + by + ", " + bz +) の中点の z 座標を求めよ。",
-      answers: [String((az + bz) / 2)],
-      explanation: "中点のz座標は (" + az + " + " + bz + ")/2 = " + ((az + bz) / 2) + "。",
-      unit: "空間ベクトル｜位置ベクトル",
-      type,
-      mixedEligible: true
-    };
+    const a = [r(-4, 4), r(-4, 4), r(-4, 4)], b = [r(-4, 4), r(-4, 4), r(-4, 4)];
+    const value = (a[2] + b[2]) / 2;
+    return { prompt: `A(${a.join(", ")})、B(${b.join(", ")}) の中点の z 座標を求めよ。`,
+      answers: [String(value)], explanation: `(${a[2]} + ${b[2]})/2 = ${value}。`,
+      unit: "空間ベクトル｜位置ベクトル", type, mixedEligible: true };
   }
-
   if (type === "position-vector") {
-    const ax = r(-3, 3), ay = r(-3, 3), az = r(-3, 3);
-    const bx = r(-3, 3), by = r(-3, 3), bz = r(-3, 3);
-    return {
-      prompt: "A(" + ax + ", " + ay + ", " + az +)、B(" + bx + ", " + by + ", " + bz +) に対し、ベクトル AB の x 成分を求めよ。",
-      answers: [String(bx - ax)],
-      explanation: "AB = OB − OA より、x成分は " + bx + " − (" + ax + ") = " + (bx - ax) + "。",
-      unit: "空間ベクトル｜位置ベクトル",
-      type,
-      mixedEligible: true
-    };
+    const a = [r(-3, 3), r(-3, 3), r(-3, 3)], b = [r(-3, 3), r(-3, 3), r(-3, 3)];
+    return { prompt: `A(${a.join(", "})、B(${b.join(", ")}) に対し、ベクトル AB の x 成分を求めよ。`,
+      answers: [String(b[0] - a[0])], explanation: `AB = OB − OA より、x成分は ${b[0]} − (${a[0]}) = ${b[0] - a[0]}。`,
+      unit: "空間ベクトル｜位置ベクトル", type, mixedEligible: true };
   }
-
   if (type === "perpendicular-condition") {
-    const ax = r(1, 4), ay = r(1, 4), az = r(1, 4);
-    const by = r(-3, 3), bz = r(-3, 3);
-    return {
-      prompt: "a = (" + ax + ", " + ay + ", " + az +)、b = (x, " + by + ", " + bz +) が垂直であるとき、x を求めよ。",
-      answers: [String((-ay * by - az * bz) / ax)],
-      explanation: "垂直条件 a・b = 0 より " + ax + "x + " + (ay * by + az * bz) + " = 0。x = " + ((-ay * by - az * bz) / ax) + "。",
-      unit: "空間ベクトル｜空間ベクトルの内積",
-      type,
-      mixedEligible: true
-    };
+    const ax = r(1, 4), ay = r(-3, 3), az = r(-3, 3), by = r(-3, 3), bz = r(-3, 3);
+    const value = -ay * by - az * bz;
+    return { prompt: `a = (${ax}, ${ay}, ${az})、b = (x, ${by}, ${bz}) が垂直であるとき、x を求めよ。`,
+      answers: [String(value / ax)], explanation: `a・b = 0 より ${ax}x + ${ay * by + az * bz} = 0。x = ${value / ax}。`,
+      unit: "空間ベクトル｜空間ベクトルの内積", type, mixedEligible: true };
   }
-
   if (type === "linear-combination") {
-    const ax = r(-3, 3), ay = r(-3, 3), az = r(-3, 3);
-    const bx = r(-3, 3), by = r(-3, 3), bz = r(-3, 3);
-    const p = r(1, 3), q = r(1, 3);
-    return {
-      prompt: "a = (" + ax + ", " + ay + ", " + az +)、b = (" + bx + ", " + by + ", " + bz +) とする。" + p + "a + " + q + "b の y 成分を求めよ。",
-      answers: [String(p * ay + q * by)],
-      explanation: "y成分は " + p + "×" + ay + " + " + q + "×" + by + " = " + (p * ay + q * by) + "。",
-      unit: "空間ベクトル｜空間ベクトルの成分",
-      type,
-      mixedEligible: true
-    };
+    const a = [r(-3, 3), r(-3, 3), r(-3, 3)], b = [r(-3, 3), r(-3, 3), r(-3, 3)];
+    const p = r(1, 3), q = r(1, 3), value = p * a[1] + q * b[1];
+    return { prompt: `a = (${a.join(", "})、b = (${b.join(", ")}) とする。${p}a + ${q}b の y 成分を求めよ。`,
+      answers: [String(value)], explanation: `y成分は ${p}×${a[1]} + ${q}×${b[1]} = ${value}。`,
+      unit: "空間ベクトル｜空間ベクトルの成分", type, mixedEligible: true };
   }
-
   if (type === "division-point") {
     const az = r(-4, 4), bz = r(-4, 4), m = r(1, 3), n = r(1, 3);
-    const numerator = n * az + m * bz;
-    const z = numerator / (m + n);
-    return {
-      prompt: "A の z 座標が " + az +、B の z 座標が " + bz + である。点 P が AB を m:n = " + m + ":" + n + に内分するとき、P の z 座標を求めよ。",
-      answers: [String(z)],
-      explanation: "内分点のz座標は (n×" + az + " + m×" + bz + ")/(" + m + "+" + n + ") = " + z + "。",
-      unit: "空間ベクトル｜位置ベクトル",
-      type,
-      mixedEligible: true
-    };
+    const value = (n * az + m * bz) / (m + n);
+    return { prompt: `A の z 座標が ${az}、B の z 座標が ${bz} である。P が AB を ${m}:${n} に内分するとき、P の z 座標を求めよ。`,
+      answers: [String(value)], explanation: `(${n}×${az} + ${m}×${bz})/(${m}+${n}) = ${value}。`,
+      unit: "空間ベクトル｜位置ベクトル", type, mixedEligible: true };
   }
-
   if (type === "vector-parameter") {
-    const ax = r(-3, 3), ay = r(-3, 3), az = r(-3, 3);
-    const bx = r(-3, 3), by = r(-3, 3), bz = r(-3, 3);
-    const t = 2;
-    return {
-      prompt: "P = A + (1/2)AB とする。A(" + ax + ", " + ay + ", " + az +)、B(" + bx + ", " + by + ", " + bz +) のとき、P の y 座標を求めよ。",
-      answers: [String((ay + by) / 2)],
-      explanation: "PはABの中点なので、y座標は (" + ay + " + " + by + ")/2 = " + ((ay + by) / 2) + "。",
-      unit: "空間ベクトル｜ベクトルと図形",
-      type,
-      mixedEligible: true
-    };
+    const a = [r(-3, 3), r(-3, 3), r(-3, 3)], b = [r(-3, 3), r(-3, 3), r(-3, 3)];
+    const value = (a[1] + b[1]) / 2;
+    return { prompt: `P = A + (1/2)AB とする。A(${a.join(", ")})、B(${b.join(", ")}) のとき、P の y 座標を求めよ。`,
+      answers: [String(value)], explanation: `PはABの中点なので、y座標は (${a[1]} + ${b[1]})/2 = ${value}。`,
+      unit: "空間ベクトル｜ベクトルと図形", type, mixedEligible: true };
   }
-
-  const x = r(-3, 3), y = r(-3, 3), z = r(-3, 3);
-  return {
-    prompt: "空間ベクトル a = (" + x + ", " + y + ", " + z +) の x 成分を答えよ。",
-    answers: [String(x)],
-    explanation: "x成分は " + x + "。",
-    unit: "空間ベクトル｜空間ベクトルの成分",
-    type: "projection-component",
-    mixedEligible: true
-  };
+  const a = [r(-3, 3), r(-3, 3), r(-3, 3)];
+  return { prompt: `空間ベクトル a = (${a.join(", ")}) の x 成分を答えよ。`,
+    answers: [String(a[0])], explanation: `x成分は ${a[0]}。`,
+    unit: "空間ベクトル｜空間ベクトルの成分", type: "projection-component", mixedEligible: true };
 }
