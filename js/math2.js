@@ -517,3 +517,117 @@ function mathBuildMath2ExponentialLogarithmsQuestion(difficulty, index, mode) {
   };
 }
 
+// ===================================
+// 数学Ⅱ：微分法と積分法（初期実装）
+// 整数で採点できる短時間の計算問題を中心に収録。
+// ===================================
+
+function mathBuildMath2DifferentiationIntegrationQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const basicTypes = ["power-derivative-value", "quadratic-derivative-value", "tangent-slope", "indefinite-integral-coefficient"];
+  const standardTypes = [
+    "power-derivative-value", "quadratic-derivative-value", "tangent-slope",
+    "stationary-point", "indefinite-integral-coefficient", "definite-integral-linear",
+    "definite-integral-quadratic"
+  ];
+  const advancedTypes = [
+    "quadratic-derivative-value", "tangent-slope", "stationary-point",
+    "indefinite-integral-coefficient", "definite-integral-linear",
+    "definite-integral-quadratic", "cubic-derivative-value"
+  ];
+  const types = level === 0 ? basicTypes : level === 1 ? standardTypes : advancedTypes;
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "power-derivative-value") {
+    const n = r(2, 5), a = r(1, 4);
+    const answer = n * Math.pow(a, n - 1);
+    return {
+      prompt: "関数 f(x) = x^" + n + " について、f'(" + a + ") の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "f'(x) = " + n + "x^" + (n - 1) + " より、f'(" + a + ") = " + n + "×" + a + "^" + (n - 1) + " = " + answer + "。",
+      unit: "微分法と積分法｜導関数と微分係数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "quadratic-derivative-value" || type === "tangent-slope") {
+    const a = r(1, 4), b = r(-4, 4), c = r(-5, 5), x = r(-2, 3);
+    const answer = 2 * a * x + b;
+    const label = type === "tangent-slope"
+      ? "曲線 y = " + a + "x^2 " + (b < 0 ? "− " + Math.abs(b) : "+ " + b) + "x " + (c < 0 ? "− " + Math.abs(c) : "+ " + c) + " 上の x = " + x + " における接線の傾きを求めよ。"
+      : "関数 f(x) = " + a + "x^2 " + (b < 0 ? "− " + Math.abs(b) : "+ " + b) + "x " + (c < 0 ? "− " + Math.abs(c) : "+ " + c) + " について、f'(" + x + ") を求めよ。";
+    return {
+      prompt: label,
+      answers: [String(answer)],
+      explanation: "導関数は f'(x) = " + (2 * a) + "x " + (b < 0 ? "− " + Math.abs(b) : "+ " + b) + "。x = " + x + " を代入すると " + answer + "。",
+      unit: "微分法と積分法｜導関数と微分係数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "stationary-point") {
+    const p = r(1, 6);
+    return {
+      prompt: "関数 f(x) = x^2 − " + (2 * p) + "x + 3 の導関数が 0 となる x の値を求めよ。",
+      answers: [String(p)],
+      explanation: "f'(x) = 2x − " + (2 * p) + "。これが0となるのは x = " + p + "。",
+      unit: "微分法と積分法｜関数の値の変化",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "indefinite-integral-coefficient") {
+    const n = r(1, 4), coefficient = n * (n + 1);
+    return {
+      prompt: "∫ " + coefficient + "x^" + n + " dx の不定積分を " + "Cx^" + (n + 1) + " + C₀ と表すとき、係数 C を求めよ。",
+      answers: [String(n)],
+      explanation: "∫ " + coefficient + "x^" + n + " dx = (" + coefficient + "/" + (n + 1) + ")x^" + (n + 1) + " + C₀ = " + n + "x^" + (n + 1) + " + C₀。",
+      unit: "微分法と積分法｜不定積分",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "definite-integral-linear") {
+    const a = r(1, 5);
+    const upper = r(2, 5);
+    const answer = a * upper * upper;
+    return {
+      prompt: "定積分 ∫₀^" + upper + " " + (2 * a) + "x dx の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "∫ " + (2 * a) + "x dx = " + a + "x^2。よって [" + a + "x^2]₀^" + upper + " = " + answer + "。",
+      unit: "微分法と積分法｜定積分",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "definite-integral-quadratic") {
+    const a = r(1, 4), upper = r(1, 4);
+    const answer = a * upper * upper * upper;
+    return {
+      prompt: "定積分 ∫₀^" + upper + " " + (3 * a) + "x^2 dx の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "∫ " + (3 * a) + "x^2 dx = " + a + "x^3。よって [" + a + "x^3]₀^" + upper + " = " + answer + "。",
+      unit: "微分法と積分法｜定積分",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const a = r(1, 3), b = r(1, 3), x = r(1, 3);
+  const answer = 3 * a * x * x + 2 * b * x;
+  return {
+    prompt: "関数 f(x) = " + a + "x^3 + " + b + "x^2 について、f'(" + x + ") の値を求めよ。",
+    answers: [String(answer)],
+    explanation: "f'(x) = " + (3 * a) + "x^2 + " + (2 * b) + "x。x = " + x + " を代入すると " + answer + "。",
+    unit: "微分法と積分法｜導関数と微分係数",
+    type: "cubic-derivative-value",
+    mixedEligible: true
+  };
+}
+
