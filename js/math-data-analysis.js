@@ -42,7 +42,9 @@ function mathBuildDataAnalysisQuestion(level, index, mode) {
   }
   if (type === "variance" || type === "standardDeviation") {
     const k=r(1,4),c=r(8,16),data=sort([c-2*k,c-2*k,c+2*k,c+2*k]),variance=4*k*k,answer=type==="standardDeviation"?2*k:variance;
-    return {prompt:"次の4個のデータの"+(type==="standardDeviation"?"標準偏差":"分散")+"を求めよ。\n"+list(data)+"\n（分散は偏差の2乗の平均とする。）",answers:[String(answer)],explanation:"平均値は"+c+"、分散は"+variance+"。標準偏差は分散の正の平方根なので"+(2*k)+"。",unit:base+"分散・標準偏差",type};
+    return {prompt:"次の4個のデータの"+(type==="standardDeviation"?"標準偏差":"分散")+"を求めよ。\n"+list(data)+"\n（分散は偏差の2乗の平均とする。）",answers:[String(answer)],explanation:type==="standardDeviation"
+      ? "平均値は"+c+"、分散は"+variance+"。標準偏差は分散の正の平方根なので"+(2*k)+"。"
+      : "平均値は"+c+"。偏差の2乗の平均は"+variance+"なので、分散は"+variance+"。",unit:base+"分散・標準偏差",type};
   }
   if (type === "relativeFrequency") {
     const f=r(2,8)*2,answer=f/20;

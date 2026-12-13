@@ -1606,7 +1606,7 @@ function mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode) {
   }
 
   if (type === "linear-combination") {
-    const p = r(1, 4), q = r(1, 4), x = r(-4, 4);
+    const p = r(1, 4), q = r(1, 4), x = r(-4, 4), y = r(-4, 4);
     const target = p * x;
     return {
       prompt: "ベクトル a = (" + x + ", " + y + ")、b = (1, 0) とする。ベクトル " + p + "a + " + q + "b の x 成分を求めよ。",

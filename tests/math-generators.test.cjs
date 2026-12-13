@@ -1,0 +1,107 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..");
+const contextMath = Object.create(Math);
+let randomState = 1;
+contextMath.random = () => {
+  randomState = (randomState * 1664525 + 1013904223) >>> 0;
+  return randomState / 0x100000000;
+};
+
+const documentStub = {
+  querySelectorAll: () => [],
+  getElementById: () => ({ addEventListener() {} })
+};
+const context = vm.createContext({
+  Math: contextMath,
+  console,
+  document: documentStub,
+  returnToExerciseSettings() {},
+  submitMathAnswers() {},
+  exitMathExercise() {},
+  returnFromExerciseResult() {},
+  renderMathQuestions() {}
+});
+const sourceFiles = [
+  "js/math.js",
+  "js/math2.js",
+  "js/math-counting-probability.js",
+  "js/math-data-analysis.js",
+  "js/mathA-geometry-human-activities.js"
+];
+
+for (const file of sourceFiles) {
+  const source = fs.readFileSync(path.join(root, file), "utf8");
+  vm.runInContext(source, context, { filename: file });
+}
+
+const units = [
+  "math1-expression",
+  "math1-sets",
+  "math1-quadratic",
+  "math1-trigonometry",
+  "math1-data-analysis",
+  "mathA-counting-probability",
+  "mathA-geometry",
+  "mathA-human-activities",
+  "math2-expression-proof",
+  "math2-complex-equations",
+  "math2-coordinate-geometry",
+  "math2-trigonometry",
+  "math2-exponential-logarithms",
+  "math2-differentiation-integration",
+  "mathB-sequences",
+  "mathB-statistics",
+  "math3-functions",
+  "math3-limits",
+  "math3-differentiation",
+  "math3-integration",
+  "mathC-plane-vectors",
+  "mathC-space-vectors",
+  "mathC-complex-plane",
+  "mathC-equations-curves"
+];
+
+const difficulties = ["basic", "standard", "advanced"];
+let checked = 0;
+
+for (let seed = 1; seed <= 4; seed++) {
+  randomState = seed;
+  for (const unit of units) {
+    for (const difficulty of difficulties) {
+      for (let index = 0; index < 36; index++) {
+        const question = context.mathBuildQuestion(difficulty, index, unit, "unit");
+        const label = `${unit}/${difficulty}/index=${index}/seed=${seed}`;
+
+        assert.ok(question && typeof question === "object", `${label}: 問題が生成される`);
+        assert.equal(typeof question.prompt, "string", `${label}: 問題文が文字列`);
+        assert.ok(question.prompt.trim().length > 0, `${label}: 問題文が空でない`);
+        assert.ok(Array.isArray(question.answers) && question.answers.length > 0,
+          `${label}: 正答配列がある`);
+        assert.ok(String(question.answers[0]).length > 0, `${label}: 正答が空でない`);
+        assert.equal(typeof question.explanation, "string", `${label}: 解説がある`);
+        assert.ok(question.explanation.trim().length > 0, `${label}: 解説が空でない`);
+        assert.equal(typeof question.mixedEligible, "boolean",
+          `${label}: 小問集合の適格性が明示されている`);
+        assert.equal(
+          context.mathIsCorrect(question.answers[0], question.answers, question),
+          true,
+          `${label}: 生成された正答を自動採点が正解と判定する`
+        );
+        assert.equal(
+          context.mathIsCorrect("__invalid_answer__", question.answers, question),
+          false,
+          `${label}: 明らかな誤答を自動採点が不正解と判定する`
+        );
+        checked++;
+      }
+    }
+  }
+}
+
+console.log(`数学問題の生成・正答・自動採点テスト成功: ${checked}問`);
