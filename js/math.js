@@ -687,6 +687,7 @@ function mathBuildQuestion(difficulty, index, unit, mode) {
   if (unit === "math3-integration") return mathBuildMath3IntegrationQuestion(difficulty, index, mode);
   if (unit === "mathC-plane-vectors") return mathBuildMathCPlaneVectorsQuestion(difficulty, index, mode);
   if (unit === "mathC-space-vectors") return mathBuildMathCSpaceVectorsQuestion(difficulty, index, mode);
+  if (unit === "mathC-complex-plane") return mathBuildMathCComplexPlaneQuestion(difficulty, index, mode);
   if (unit === "math1-sets") return mathBuildSetQuestionV2(difficulty, index, mode);
   if (unit === "math1-quadratic") return mathBuildQuadraticQuestion(difficulty, index, mode);
   if (unit === "math1-trigonometry") return mathBuildTrigonometryQuestion(difficulty, index, mode);
@@ -1040,7 +1041,7 @@ function startMathExercise() {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
-  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities", "math2-expression-proof", "math2-complex-equations", "math2-coordinate-geometry", "math2-trigonometry", "math2-exponential-logarithms", "math2-differentiation-integration", "mathB-sequences", "mathB-statistics", "math3-functions", "math3-limits", "math3-differentiation", "math3-integration", "mathC-plane-vectors", "mathC-space-vectors"].includes(unit))) {
+  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities", "math2-expression-proof", "math2-complex-equations", "math2-coordinate-geometry", "math2-trigonometry", "math2-exponential-logarithms", "math2-differentiation-integration", "mathB-sequences", "mathB-statistics", "math3-functions", "math3-limits", "math3-differentiation", "math3-integration", "mathC-plane-vectors", "mathC-space-vectors", "mathC-complex-plane"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
     return;
   }
@@ -1194,6 +1195,7 @@ function startSimilarMathReview(item) {
     ["積分法", "math3-integration"],
     ["平面ベクトル", "mathC-plane-vectors"],
     ["空間ベクトル", "mathC-space-vectors"],
+    ["複素数平面", "mathC-complex-plane"],
     ["数と式", "math1-expression"]
   ];
   const selectedUnit = unitMap.find(entry => unitName.startsWith(entry[0]))?.[1];
