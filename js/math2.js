@@ -937,3 +937,124 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
   };
 }
 
+
+
+// ===================================
+// 数学Ⅲ：関数（初期実装）
+// 分数関数・無理関数・逆関数・合成関数の短答問題。
+// ===================================
+
+function mathBuildMath3FunctionsQuestion(difficulty, index, mode) {
+  const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
+  const types = level === 0
+    ? ["fraction-value", "irrational-value", "inverse-value", "composite-value"]
+    : ["fraction-value", "fraction-asymptote", "irrational-value", "irrational-domain", "inverse-value", "inverse-intercept", "composite-value", "composite-reverse"];
+  const type = types[index % types.length];
+  const r = mathRandomInt;
+
+  if (type === "fraction-value") {
+    const a = r(1, 6), b = r(-5, 5), x = b + 1;
+    const answer = x + a;
+    return {
+      prompt: "分数関数 f(x) = (x + " + a + ") / (x − (" + b + ")) について、f(" + x + ") の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "x = " + x + " を代入すると、(" + x + " + " + a + ") ÷ (" + x + " − (" + b + ")) = " + answer + "。",
+      unit: "関数｜分数関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "fraction-asymptote") {
+    const a = r(1, 5), b = r(-6, 6);
+    return {
+      prompt: "分数関数 f(x) = (" + a + "x + " + r(1, 8) + ") / (x − (" + b + ")) のグラフの垂直漸近線を x = k とする。k の値を求めよ。",
+      answers: [String(b)],
+      explanation: "分母が0となる x = " + b + " が垂直漸近線なので、k = " + b + "。",
+      unit: "関数｜分数関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "irrational-value") {
+    const root = r(2, 9), x = r(-4, 4), a = root * root - x;
+    return {
+      prompt: "無理関数 f(x) = √(x + (" + a + ")) について、f(" + x + ") の値を求めよ。",
+      answers: [String(root)],
+      explanation: "√(" + x + " + (" + a + ")) = √" + (root * root) + " = " + root + "。",
+      unit: "関数｜無理関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "irrational-domain") {
+    const a = r(-8, 8);
+    return {
+      prompt: "無理関数 f(x) = √(x − (" + a + ")) の定義域を x ≥ k と表す。k の値を求めよ。",
+      answers: [String(a)],
+      explanation: "根号内が0以上である必要があるため、x − (" + a + ") ≥ 0。よって x ≥ " + a + "。",
+      unit: "関数｜無理関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "inverse-value") {
+    const a = r(2, 5), b = r(-6, 6), targetX = r(-4, 4);
+    const y = a * targetX + b;
+    return {
+      prompt: "一次関数 f(x) = " + a + "x " + (b < 0 ? "− " + Math.abs(b) : "+ " + b) +
+        " の逆関数を f⁻¹ とする。f⁻¹(" + y + ") の値を求めよ。",
+      answers: [String(targetX)],
+      explanation: "f(" + targetX + ") = " + a + "×" + targetX + (b < 0 ? "−" + Math.abs(b) : "+" + b) +
+        " = " + y "。したがって f⁻¹(" + y + ") = " + targetX + "。",
+      unit: "関数｜逆関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "inverse-intercept") {
+    const a = [-1, 1][r(0, 1)], b = r(-7, 7);
+    const intercept = -b / a;
+    return {
+      prompt: "一次関数 f(x) = " + (a === 1 ? "x" : "−x") + (b < 0 ? " − " + Math.abs(b) : " + " + b) +
+        " の逆関数 y = f⁻¹(x) の y切片を求めよ。",
+      answers: [String(intercept)],
+      explanation: "x と y を入れ替えて解くと y = " + (a === 1 ? "x" : "−x") +
+        (b < 0 ? " − " + Math.abs(b) : " + " + b) + "。y切片は " + intercept + "。",
+      unit: "関数｜逆関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  if (type === "composite-reverse") {
+    const a = r(1, 4), b = r(-4, 4), x = r(-3, 3);
+    const inner = 2 * x + b, answer = inner * inner + a;
+    return {
+      prompt: "f(x) = x² + " + a + "、g(x) = 2x " + (b < 0 ? "− " + Math.abs(b) : "+ " + b) +
+        " とする。合成関数 (f∘g)(" + x + ") の値を求めよ。",
+      answers: [String(answer)],
+      explanation: "g(" + x + ") = " + inner + "。したがって f(g(" + x + ")) = " +
+        inner + "² + " + a + " = " + answer + "。",
+      unit: "関数｜合成関数",
+      type,
+      mixedEligible: true
+    };
+  }
+
+  const a = r(1, 5), b = r(-5, 5), x = r(-3, 3);
+  const inner = x * x + b, answer = inner + a;
+  return {
+    prompt: "f(x) = x + " + a + "、g(x) = x² " + (b < 0 ? "− " + Math.abs(b) : "+ " + b) +
+      " とする。合成関数 (f∘g)(" + x + ") の値を求めよ。",
+    answers: [String(answer)],
+    explanation: "g(" + x + ") = " + inner + "。f(g(" + x + ")) = " + inner + " + " + a + " = " + answer + "。",
+    unit: "関数｜合成関数",
+    type: "composite-value",
+    mixedEligible: true
+  };
+}
