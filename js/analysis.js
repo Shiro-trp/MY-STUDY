@@ -46,6 +46,25 @@ function getRecentSessions(sessions) {
 // ③ 教科・教材・UNIT別に集計
 // ===================================
 
+function getAnalysisQuestionFormat(question, subject) {
+  if (["計算", "記述", "4択"].includes(question?.questionFormat)) {
+    return question.questionFormat;
+  }
+  const answerMode = question?.answerMode || question?.mode;
+  if (answerMode === "choice" || answerMode === "4択") return "4択";
+  if (answerMode === "written" || answerMode === "記述") return "記述";
+  if (subject === "数学") {
+    const answerType = String(question?.answerType || "").toLowerCase();
+    const type = String(question?.type || "").toLowerCase();
+    if (["set", "truth", "proof", "text"].includes(answerType) ||
+        /proof|reason|statement|explain/.test(type)) return "記述";
+    // 旧数学セッションには形式情報が保存されていないため、
+    // 数学の問題を「単語」等の教材分類へ誤混入させない。
+    return "計算";
+  }
+  return null;
+}
+
 function analyzeStudyData(sessions, materials = []) {
   const materialsById = new Map(materials.map(material => [material.id, material]));
   const materialsByTitle = new Map(materials.map(material => [material.title, material]));
@@ -126,16 +145,11 @@ function analyzeStudyData(sessions, materials = []) {
       if (subject === "数学") {
         rawUnit = rawUnit.replace(/^二次関数(?=｜|$)/, "2次関数");
       }
-      let category = defaultCategory;
+      const questionFormat = getAnalysisQuestionFormat(question, subject);
+      let category = questionFormat || defaultCategory;
+      // 数学は問題形式を分類名にし、単元名はカード内に保持する。
+      // 旧データでも数学を「単語」などの教材分類へ振り分けない。
       let unit = rawUnit;
-
-      // 数学は「単元｜分野」の形式で保存されているため、
-      // 教科カード直下に単元カード、その中に分野カードを作る。
-      if (subject === "数学" && rawUnit.includes("｜")) {
-        const parts = rawUnit.split("｜");
-        category = parts.shift() || "単元不明";
-        unit = parts.join("｜") || "分野未分類";
-      }
 
       if (!subjects[subject][category]) {
         subjects[subject][category] = {};
