@@ -140,9 +140,10 @@ self.addEventListener("push", event => {
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
+  // アプリの配置先（GitHub Pagesのサブパスを含む）を基準にURLを解決する。
   const targetUrl = new URL(
-    event.notification.data?.url || "./problem.html?view=review-view",
-    self.location.origin
+    event.notification.data?.url || "problem.html?view=review-view",
+    self.registration.scope
   ).href;
 
   event.waitUntil((async () => {
