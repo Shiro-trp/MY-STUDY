@@ -858,7 +858,7 @@ function mathBuildAdvancedChallenge(index, unit) {
         "P(x)=x³+ax²+bx+6 が x−" + u + " と x−" + v + " の両方で割り切れる。a,b の積 ab を求めよ。",
         answer,
         "剰余の定理より P(" + u + ")=0、P(" + v + ")=0。"
-          + "2つの根を使って因数分解し、残る根は定数項から " + third。"
+          + "2つの根を使って因数分解し、残る根は定数項から " + third + "。"
           + "解と係数の関係より a=" + a + "、b=" + b + "。したがって ab=" + answer + "。",
         "式と証明｜剰余の定理と因数定理"
       );
@@ -1052,7 +1052,7 @@ function mathBuildAdvancedChallenge(index, unit) {
         "楕円 x²/" + (a*a) + "+y²/" + (b*b)
           + "=1 の焦点を通り、長軸に垂直な弦（通径）の長さを求めよ。",
         answer,
-        "長半径a=" + a +、短半径b=" + b +。通径の長さは 2b²/a="
+        "長半径a=" + a + "、短半径b=" + b + "。通径の長さは 2b²/a="
           + "2×" + (b*b) + "/" + a + "=" + answer + "。",
         "式と曲線｜楕円の通径"
       );
