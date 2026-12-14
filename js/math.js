@@ -163,14 +163,11 @@ function mathBuildSetQuestion(difficulty, index) {
       }
     }
     return {
-      prompt: "全体集合 U = " + setText(universe) + "、
-A = " + setText(A) +
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) +
         "、B = " + setText(B) + "、C = " + setText(C) +
-        " のとき、次の集合を求めよ。
-" + expression,
+        " のとき、次の集合を求めよ。\n" + expression,
       answers: [setText(answer)], answerType: "set",
-      explanation: "かっこの内側から順に集合の演算を行う。
-" +
+      explanation: "かっこの内側から順に集合の演算を行う。\n" +
         expression + " = " + setText(answer) + "。",
       unit: "集合と命題｜複合的な集合の演算", type: "set-composite"
     };
@@ -179,48 +176,40 @@ A = " + setText(A) +
   if (type === 0) {
     const answer = union(A, B);
     return {
-      prompt: "全体集合 U = " + setText(universe) + "、
-A = " + setText(A) + "、B = " + setText(B) +
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) + "、B = " + setText(B) +
         " のとき、A ∪ B を求めよ。",
       answers: [setText(answer)], answerType: "set",
-      explanation: "和集合は、AまたはBの少なくとも一方に属する要素全体。
-A ∪ B = " + setText(answer) + "。",
+      explanation: "和集合は、AまたはBの少なくとも一方に属する要素全体。\nA ∪ B = " + setText(answer) + "。",
       unit: "集合と命題｜集合の演算", type: "set-union"
     };
   }
   if (type === 1) {
     const answer = intersection(A, B);
     return {
-      prompt: "全体集合 U = " + setText(universe) + "、
-A = " + setText(A) + "、B = " + setText(B) +
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) + "、B = " + setText(B) +
         " のとき、A ∩ B を求めよ。",
       answers: [setText(answer)], answerType: "set",
-      explanation: "共通部分は、AとBの両方に属する要素全体。
-A ∩ B = " + setText(answer) + "。",
+      explanation: "共通部分は、AとBの両方に属する要素全体。\nA ∩ B = " + setText(answer) + "。",
       unit: "集合と命題｜集合の演算", type: "set-intersection"
     };
   }
   if (type === 2) {
     const answer = difference(A, B);
     return {
-      prompt: "全体集合 U = " + setText(universe) + "、
-A = " + setText(A) + "、B = " + setText(B) +
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) + "、B = " + setText(B) +
         " のとき、A \\ B を求めよ。",
       answers: [setText(answer)], answerType: "set",
-      explanation: "A \\ B は、Aに属しBには属さない要素全体。
-A \\ B = " + setText(answer) + "。",
+      explanation: "A \\ B は、Aに属しBには属さない要素全体。\nA \\ B = " + setText(answer) + "。",
       unit: "集合と命題｜集合の演算", type: "set-difference"
     };
   }
   if (type === 3) {
     const answer = complement(A);
     return {
-      prompt: "全体集合 U = " + setText(universe) + "、
-A = " + setText(A) +
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) +
         " のとき、A の補集合を求めよ。",
       answers: [setText(answer)], answerType: "set",
-      explanation: "補集合は、全体集合Uに属しAには属さない要素全体。
-Aの補集合 = " + setText(answer) + "。",
+      explanation: "補集合は、全体集合Uに属しAには属さない要素全体。\nAの補集合 = " + setText(answer) + "。",
       unit: "集合と命題｜集合の演算", type: "set-complement"
     };
   }
@@ -228,12 +217,10 @@ Aの補集合 = " + setText(answer) + "。",
     const answer = type === 4 ? complement(union(A, B)) : complement(intersection(A, B));
     const expression = type === 4 ? "(A ∪ B) の補集合" : "(A ∩ B) の補集合";
     return {
-      prompt: "全体集合 U = " + setText(universe) + "、
-A = " + setText(A) + "、B = " + setText(B) +
+      prompt: "全体集合 U = " + setText(universe) + "、\nA = " + setText(A) + "、B = " + setText(B) +
         " のとき、" + expression + "を求めよ。",
       answers: [setText(answer)], answerType: "set",
-      explanation: "全体集合Uの要素から、指定された集合に属する要素を除く。
-答えは " + setText(answer) + "。",
+      explanation: "全体集合Uの要素から、指定された集合に属する要素を除く。\n答えは " + setText(answer) + "。",
       unit: "集合と命題｜ド・モルガンの法則", type: "set-de-morgan"
     };
   }
@@ -277,11 +264,8 @@ A = " + setText(A) + "、B = " + setText(B) +
   const selected = variants[propositionType];
   return {
     prompt: propositionType >= 4
-      ? "P：nが" + multiple + "の倍数である、Q：nが" + divisor + "の倍数である。
-次の記述は正しいか。
-" + selected.statement
-      : "命題「" + base + "」について、次の命題は真か偽か。
-" +
+      ? "P：nが" + multiple + "の倍数である、Q：nが" + divisor + "の倍数である。\n次の記述は正しいか。\n" + selected.statement
+      : "命題「" + base + "」について、次の命題は真か偽か。\n" +
         selected.name + "：「" + selected.statement + "」",
     answers: [selected.truth ? "真" : "偽"], answerType: "truth",
     explanation: selected.explanation,
@@ -357,8 +341,7 @@ function mathBuildSetQuestionV2(level,index,mode){
   if(type==="subset"){const yes=Math.random()<.5,left=yes?[2,4]:[2,7];return {prompt:"A = "+fmt(left)+"、B = {2, 4, 6, 8} とする。A ⊆ B は真か偽か。",answers:[yes?"真":"偽"],answerType:"truth",explanation:yes?"Aのすべての要素がBに含まれる。":"7はBに含まれない。",unit:"集合と命題｜部分集合",type:type};}
   if(type==="cardinality"){const both=inter(A,B).length,ans=A.length+B.length-both;return {prompt:"n(A) = "+A.length+"、n(B) = "+B.length+"、n(A ∩ B) = "+both+" のとき、n(A ∪ B) を求めよ。",answers:[String(ans)],explanation:"n(A ∪ B) = n(A) + n(B) − n(A ∩ B) = "+ans+"。",unit:"集合と命題｜集合の要素数",type:type};}
   if(type==="venn"||type==="venn-total"){const a=mathRandomInt(14,30),b=mathRandomInt(12,28),both=mathRandomInt(3,Math.min(a,b)-1),none=mathRandomInt(2,9),ans=a+b-both+(type==="venn-total"?none:0);return {prompt:type==="venn"?"Aに該当する人は"+a+"人、Bに該当する人は"+b+"人、両方に該当する人は"+both+"人。少なくとも一方に該当する人は何人か。":"Aに該当する人は"+a+"人、Bに該当する人は"+b+"人、両方に該当する人は"+both+"人、どちらにも該当しない人は"+none+"人。全体は何人か。",answers:[String(ans)],explanation:"包除原理より "+a+" + "+b+" − "+both+" = "+(a+b-both)+"人。"+(type==="venn-total"?"該当しない人を加える。":""),unit:"集合と命題｜ベン図",type:type};}
-  if(type==="de-morgan"){const e=Math.random()<.5?"(A ∪ B) の補集合 = A の補集合 ∩ B の補集合":"(A ∩ B) の補集合 = A の補集合 ∪ B の補集合";return {prompt:"次の等式は常に成り立つか。真か偽か。
-"+e,answers:["真"],answerType:"truth",explanation:"ド・モルガンの法則より常に成り立つ。",unit:"集合と命題｜ド・モルガンの法則",type:type};}
+  if(type==="de-morgan"){const e=Math.random()<.5?"(A ∪ B) の補集合 = A の補集合 ∩ B の補集合":"(A ∩ B) の補集合 = A の補集合 ∪ B の補集合";return {prompt:"次の等式は常に成り立つか。真か偽か。\n"+e,answers:["真"],answerType:"truth",explanation:"ド・モルガンの法則より常に成り立つ。",unit:"集合と命題｜ド・モルガンの法則",type:type};}
   if(type==="composite"){const ans=diff(uni(A,B),inter(B,C));return {prompt:"A = "+fmt(A)+"、B = "+fmt(B)+"、C = "+fmt(C)+" とする。(A ∪ B) \\ (B ∩ C) を求めよ。",answers:[fmt(ans)],answerType:"set",explanation:"先にB ∩ Cを求め、その集合をA ∪ Bから除く。答えは "+fmt(ans)+"。",unit:"集合と命題｜複合的な集合の演算",type:type};}
   if(type==="converse"||type==="negation"||type==="counterexample"||type==="proposition"){
     let prompt,answer,explanation;
@@ -415,22 +398,19 @@ function mathBuildQuadraticQuestion(level, index, mode) {
     const a = level === "basic" ? r(1, 3) : (Math.random() < 0.5 ? -1 : 1) * r(1, 3);
     const p = r(-6, 6), q = r(-8, 8), form = vertexForm(a, p, q);
     if (type === "axis") return {
-      prompt: "次の2次関数の軸の方程式を求めよ。
-y = " + form,
+      prompt: "次の2次関数の軸の方程式を求めよ。\ny = " + form,
       answers: ["x=" + p, String(p)],
       explanation: "頂点形式 y = a(x − p)² + q の軸は x = p。したがって x = " + p + "。",
       unit: base + "グラフと軸", type
     };
     if (type === "extreme") return {
-      prompt: "次の2次関数の頂点のy座標を求めよ。
-y = " + form,
+      prompt: "次の2次関数の頂点のy座標を求めよ。\ny = " + form,
       answers: [String(q)],
       explanation: "頂点形式から頂点は (" + p + ", " + q + ")。y座標は " + q + "。",
       unit: base + "最大・最小", type
     };
     return {
-      prompt: "次の2次関数の頂点の座標を答えよ。x座標、y座標の順にコンマで区切ること。
-y = " + form,
+      prompt: "次の2次関数の頂点の座標を答えよ。x座標、y座標の順にコンマで区切ること。\ny = " + form,
       answers: [p + "," + q], answerType: "roots",
       explanation: "頂点形式から頂点は (" + p + ", " + q + ")。",
       unit: base + "グラフと頂点", type
@@ -453,8 +433,7 @@ y = " + form,
     const b = -a * (x1 + x2), c = a * x1 * x2;
     const expression = mathFormatPolynomial(a, b, c);
     return {
-      prompt: "次の2次方程式を解け。解は小さい順に2つ答えること。
-" + expression + " = 0",
+      prompt: "次の2次方程式を解け。解は小さい順に2つ答えること。\n" + expression + " = 0",
       answers: [[x1, x2].sort((m, n) => m - n).join(",")],
       answerType: "roots",
       explanation: "左辺を " + a + mathFormatRootFactor(x1) + mathFormatRootFactor(x2) + " と因数分解できる。よって x = " + x1 + ", " + x2 + "。",
@@ -477,8 +456,7 @@ y = " + form,
     const x1 = r(-7, 1), x2 = r(x1 + 2, 8);
     const expression = mathFormatPolynomial(1, -(x1 + x2), x1 * x2);
     return {
-      prompt: "次の2次不等式を解け。
-" + expression + " < 0",
+      prompt: "次の2次不等式を解け。\n" + expression + " < 0",
       answers: [x1 + "<x<" + x2],
       explanation: "左辺は " + mathFormatRootFactor(x1) + mathFormatRootFactor(x2) + "。上に開く放物線がx軸より下にある範囲は2つの解の間。",
       unit: base + "2次不等式", type
@@ -524,8 +502,7 @@ y = " + form,
   const b = 2 * r(-5, 5), c = r(-8, 8), p = -b / 2, q = c - p * p;
   const vertex = "(x" + (p < 0 ? "+" + Math.abs(p) : p > 0 ? "-" + p : "") + ")²" + signed(q);
   return {
-    prompt: "次の2次関数を平方完成せよ。
-y = x²" + signed(b) + "x" + signed(c),
+    prompt: "次の2次関数を平方完成せよ。\ny = x²" + signed(b) + "x" + signed(c),
     answers: [vertex],
     explanation: "平方完成すると y = " + vertex + "。",
     unit: base + "平方完成", type: "complete"
@@ -1161,11 +1138,9 @@ function mathBuildExpressionQuestion(difficulty, index) {
     const leftFactor = (a === 1 ? "x" : a + "x") + " " + signed(b);
     const rightFactor = (c === 1 ? "x" : c + "x") + " " + signed(d);
     return {
-      prompt: "次の式を展開せよ。
-(" + leftFactor + ")(" + rightFactor + ")",
+      prompt: "次の式を展開せよ。\n(" + leftFactor + ")(" + rightFactor + ")",
       answers: [answer],
-      explanation: "分配法則で各項を掛ける。
-" + A + "x² + (" + B + ")x + (" + C + ") = " + answer + "。",
+      explanation: "分配法則で各項を掛ける。\n" + A + "x² + (" + B + ")x + (" + C + ") = " + answer + "。",
       unit: "数と式｜展開・因数分解", type
     };
   }
@@ -1186,11 +1161,9 @@ function mathBuildExpressionQuestion(difficulty, index) {
     const factor = makeFactor(a, b) + makeFactor(c, d);
     const reverseFactor = makeFactor(c, d) + makeFactor(a, b);
     return {
-      prompt: "次の式を因数分解せよ。
-" + expression,
+      prompt: "次の式を因数分解せよ。\n" + expression,
       answers: [factor, reverseFactor],
-      explanation: "展開したときに " + expression + " となる2つの一次式を見つける。
-" + expression + " = " + factor + "。",
+      explanation: "展開したときに " + expression + " となる2つの一次式を見つける。\n" + expression + " = " + factor + "。",
       unit: "数と式｜展開・因数分解", type
     };
   }
@@ -1211,15 +1184,11 @@ function mathBuildExpressionQuestion(difficulty, index) {
       (secondRoot < 0 ? "+" + Math.abs(secondRoot) : secondRoot > 0 ? "-" + secondRoot : "");
     const factor = "(" + firstFactor + ")(" + secondFactor + ")";
     return {
-      prompt: "次の二次方程式を解け。
-" + expression + " = 0
-解は小さい順に2つ答えること。",
+      prompt: "次の二次方程式を解け。\n" + expression + " = 0\n解は小さい順に2つ答えること。",
       answers: [answer, "x=" + answer],
       answerType: "roots",
-      explanation: "左辺を因数分解すると、
-" + expression + " = " + factor +
-        " = 0。
-よって x = " + roots[0] + ", " + roots[1] + "。",
+      explanation: "左辺を因数分解すると、\n" + expression + " = " + factor +
+        " = 0。\nよって x = " + roots[0] + ", " + roots[1] + "。",
       unit: "数と式｜二次方程式", type
     };
   }
@@ -1235,11 +1204,9 @@ function mathBuildExpressionQuestion(difficulty, index) {
       const coefficient = firstOutside + secondOutside;
       const answer = coefficient + "√" + inside;
       return {
-        prompt: "次の式を簡単にせよ。
-√" + firstRadicand + " + √" + secondRadicand,
+        prompt: "次の式を簡単にせよ。\n√" + firstRadicand + " + √" + secondRadicand,
         answers: [answer, coefficient + "√(" + inside + ")", coefficient + "sqrt(" + inside + ")"],
-        explanation: "それぞれの平方根から平方因子を取り出して同類項をまとめる。
-" +
+        explanation: "それぞれの平方根から平方因子を取り出して同類項をまとめる。\n" +
           firstOutside + "√" + inside + " + " + secondOutside + "√" + inside + " = " + answer + "。",
         unit: "数と式｜実数・平方根", type
       };
@@ -1248,11 +1215,9 @@ function mathBuildExpressionQuestion(difficulty, index) {
     const radicand = outside * outside * inside;
     const answer = outside + "√" + inside;
     return {
-      prompt: "次の平方根を簡単にせよ。
-√" + radicand,
+      prompt: "次の平方根を簡単にせよ。\n√" + radicand,
       answers: [answer, outside + "√(" + inside + ")", outside + "sqrt(" + inside + ")"],
-      explanation: "平方因子を取り出す。
-√" + radicand + " = √(" + outside + "²×" + inside + ") = " + answer + "。",
+      explanation: "平方因子を取り出す。\n√" + radicand + " = √(" + outside + "²×" + inside + ") = " + answer + "。",
       unit: "数と式｜実数・平方根", type
     };
   }
@@ -1267,12 +1232,10 @@ function mathBuildExpressionQuestion(difficulty, index) {
     const expression = (multiplier === 1 ? "" : multiplier) + "x" +
       (offset < 0 ? "-" : "+") + Math.abs(offset);
     return {
-      prompt: "方程式 |" + expression + "| = " + distance + " を解け。
-解は小さい順に2つ答えること。",
+      prompt: "方程式 |" + expression + "| = " + distance + " を解け。\n解は小さい順に2つ答えること。",
       answers: ["x=" + left + "," + right, left + "," + right],
       explanation: "絶対値の定義より " + expression + " = " + distance +
-        " または " + expression + " = -" + distance + "。
-x = " + left + ", " + right + "。",
+        " または " + expression + " = -" + distance + "。\nx = " + left + ", " + right + "。",
       unit: "数と式｜絶対値", type
     };
   }
@@ -1292,11 +1255,9 @@ x = " + left + ", " + right + "。",
     actualCoefficient === -1 ? "-x" : actualCoefficient + "x";
   const answer = "x" + relation + solution;
   return {
-    prompt: "次の不等式を解け。
-" + coefficientText + " " + term + " " + actualRelation + " " + actualRight,
+    prompt: "次の不等式を解け。\n" + coefficientText + " " + term + " " + actualRelation + " " + actualRight,
     answers: [answer],
-    explanation: "両辺から定数項を移項し、x の係数で割る。
-係数が" +
+    explanation: "両辺から定数項を移項し、x の係数で割る。\n係数が" +
       (actualCoefficient < 0 ? "負" : "正") + "なので、不等号の向き" +
       (actualCoefficient < 0 ? "を逆にして" : "は変えずに") + "、" + answer + "。",
     unit: "数と式｜一次不等式", type
@@ -1426,111 +1387,6 @@ function mathIsCorrect(input, acceptedAnswers, question = null) {
       Math.abs(value - expected[index]) < 1e-8
     );
   });
-}
-
-
-// 解答を3段階で評価する。表記差は許容し、数学的な誤りと不足を区別する。
-function mathRemoveRedundantOuterParentheses(value) {
-  let source = mathNormalizeAnswer(value);
-  while (source.startsWith("(") && source.endsWith(")")) {
-    let depth = 0;
-    let wrapsAll = true;
-    for (let index = 0; index < source.length; index++) {
-      if (source[index] === "(") depth++;
-      if (source[index] === ")") depth--;
-      if (depth === 0 && index < source.length - 1) {
-        wrapsAll = false;
-        break;
-      }
-      if (depth < 0) {
-        wrapsAll = false;
-        break;
-      }
-    }
-    if (!wrapsAll || depth !== 0) break;
-    source = source.slice(1, -1);
-  }
-  return source;
-}
-
-function mathGetExpectedUnit(question, acceptedAnswers) {
-  const answerUnit = String(acceptedAnswers?.[0] || "").match(/(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)\s*$/i);
-  if (answerUnit) return answerUnit[1].toLowerCase();
-  const prompt = String(question?.prompt || "");
-  const explicit = prompt.match(/何\s*(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)/i);
-  if (explicit) return explicit[1].toLowerCase();
-  if (/単位を(?:つけて|付けて|含めて)/.test(prompt)) {
-    const units = [...prompt.matchAll(/(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)/gi)];
-    if (units.length) return units[units.length - 1][1].toLowerCase();
-  }
-  const asksMeasurement = /(長さ|距離|面積|体積|重さ|質量|速さ|速度|角度|時間).{0,12}(求め|答え|いくら|何)/.test(prompt);
-  if (asksMeasurement) {
-    const units = [...prompt.matchAll(/(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°)/gi)];
-    if (units.length) return units[units.length - 1][1].toLowerCase();
-  }
-  return "";
-}
-
-function mathSplitAnswerUnit(value) {
-  const source = String(value ?? "").normalize("NFKC").trim();
-  const match = source.match(/^(.*?)(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)\s*$/i);
-  return match ? { value: match[1].trim(), unit: match[2].toLowerCase() } : { value: source, unit: "" };
-}
-
-function mathAnswersNumericallyEquivalent(left, right) {
-  const normalize = value => mathRemoveRedundantOuterParentheses(value);
-  const a = normalize(left);
-  const b = normalize(right);
-  if (a === b) return true;
-  const rational = value => {
-    const match = value.match(/^([+-]?\d+(?:\.\d+)?)(?:\/([+-]?\d+(?:\.\d+)?))?$/);
-    if (!match) return null;
-    const numerator = Number(match[1]);
-    const denominator = match[2] === undefined ? 1 : Number(match[2]);
-    if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator === 0) return null;
-    return numerator / denominator;
-  };
-  const numberA = rational(a);
-  const numberB = rational(b);
-  return numberA !== null && numberB !== null &&
-    Math.abs(numberA - numberB) <= 1e-10 * Math.max(1, Math.abs(numberA), Math.abs(numberB));
-}
-
-function mathEvaluateAnswer(input, acceptedAnswers, question = null) {
-  const raw = String(input ?? "").normalize("NFKC").trim();
-  if (!raw) return { status: "unanswered", reason: "未入力です。" };
-  if (mathIsCorrect(raw, acceptedAnswers, question)) {
-    return { status: "correct", reason: "正解です。" };
-  }
-
-  const entered = mathSplitAnswerUnit(raw);
-  const expectedUnit = mathGetExpectedUnit(question, acceptedAnswers);
-  const acceptedWithoutUnits = (acceptedAnswers || []).map(answer => mathSplitAnswerUnit(answer).value);
-
-  const valueMatches = acceptedWithoutUnits.some(answer =>
-    mathAnswersNumericallyEquivalent(entered.value, answer) ||
-    mathIsCorrect(entered.value, [answer], question)
-  );
-  if (valueMatches) {
-    if (entered.unit) {
-      if (expectedUnit && entered.unit !== expectedUnit) {
-        return { status: "incorrect", reason: `単位が違います。正しい単位は「${expectedUnit}」です。` };
-      }
-      return { status: "correct", reason: "正解です。" };
-    }
-    if (expectedUnit) {
-      return { status: "review", reason: `答えは合っていますが、単位「${expectedUnit}」が抜けています。` };
-    }
-    return { status: "correct", reason: "正解です。" };
-  }
-
-  // 数式全体を括弧で囲んだだけの表記差を許容する。
-  if (acceptedAnswers.some(answer =>
-    mathRemoveRedundantOuterParentheses(raw) === mathRemoveRedundantOuterParentheses(answer)
-  )) {
-    return { status: "correct", reason: "正解です。" };
-  }
-  return { status: "incorrect", reason: "数値または式が一致しません。" };
 }
 
 function startMathExercise() {
@@ -1885,18 +1741,20 @@ async function submitMathAnswers(event) {
 
   const inputs = [...document.querySelectorAll("#math-question-list input")];
   let correctCount = 0;
-  let reviewCount = 0;
   let unansweredCount = 0;
 
   mathCurrentQuestions.forEach((question, index) => {
     const input = inputs[index];
     question.userAnswer = input.value.trim();
-    const evaluation = mathEvaluateAnswer(question.userAnswer, question.answers, question);
-    question.result = evaluation.status;
-    question.resultReason = evaluation.reason;
-    if (question.result === "correct") correctCount++;
-    else if (question.result === "review") reviewCount++;
-    else if (question.result === "unanswered") unansweredCount++;
+    if (!question.userAnswer) {
+      question.result = "unanswered";
+      unansweredCount++;
+    } else if (mathIsCorrect(question.userAnswer, question.answers, question)) {
+      question.result = "correct";
+      correctCount++;
+    } else {
+      question.result = "incorrect";
+    }
   });
 
   // すべての数学問題について、最終接触日と復習状況を記録する。
@@ -1947,7 +1805,7 @@ async function submitMathAnswers(event) {
   mathCurrentQuestions.forEach(question => {
     question.answerDurationSeconds = Math.round((question.answerDurationMs || 0) / 100) / 10;
   });
-  const incorrectCount = mathCurrentQuestions.filter(question => question.result === "incorrect").length;
+  const incorrectCount = mathCurrentQuestions.length - correctCount - unansweredCount;
   const endedAt = new Date().toISOString();
 
   const unitNames = [...new Set(mathCurrentQuestions.map(mathGetUnitTitle))];
@@ -1966,7 +1824,6 @@ async function submitMathAnswers(event) {
     excludeFromAccuracy: mathReviewMode,
     questionCount: mathCurrentQuestions.length,
     correctCount,
-    reviewCount,
     incorrectCount,
     timeoutCount: unansweredCount,
     questions: mathCurrentQuestions.map((question, index) => ({
@@ -1978,7 +1835,6 @@ async function submitMathAnswers(event) {
       answerType: question.answerType || "expression",
       questionFormat: mathGetQuestionFormat(question),
       result: question.result === "unanswered" ? "timeout" : question.result,
-      resultReason: question.resultReason || "",
       userAnswer: question.userAnswer,
       difficulty: question.difficulty,
       answerDurationSeconds: question.answerDurationSeconds || 0
@@ -1993,10 +1849,10 @@ async function submitMathAnswers(event) {
     alert("採点は完了しましたが、学習履歴を保存できませんでした。");
   }
 
-  displayMathResults(correctCount, reviewCount, unansweredCount, elapsedSeconds);
+  displayMathResults(correctCount, unansweredCount, elapsedSeconds);
 }
 
-function displayMathResults(correctCount, reviewCount, unansweredCount, elapsedSeconds) {
+function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
   const form = document.getElementById("math-answer-form");
   form.hidden = true;
   const area = document.getElementById("math-result-area");
@@ -2005,7 +1861,7 @@ function displayMathResults(correctCount, reviewCount, unansweredCount, elapsedS
   const total = mathCurrentQuestions.length;
   const percent = Math.round(correctCount / total * 100);
   document.getElementById("math-result-score").textContent =
-    `○ ${correctCount}問　△ ${reviewCount}問　× ${total - correctCount - reviewCount - unansweredCount}問（正解率 ${percent}%）`;
+    `${correctCount} / ${total}問正解（正答率 ${percent}%）`;
   document.getElementById("math-result-time").textContent =
     `解答時間：${Math.floor(elapsedSeconds / 60)}分${elapsedSeconds % 60}秒｜未回答：${unansweredCount}問`;
   document.getElementById("math-elapsed-time").textContent = "採点完了";
@@ -2020,7 +1876,7 @@ function displayMathResults(correctCount, reviewCount, unansweredCount, elapsedS
     card.className = `math-result-card ${question.result}`;
 
     const title = document.createElement("h3");
-    title.textContent = `問 ${index + 1}｜${question.result === "correct" ? "○ 正解" : question.result === "review" ? "△ 要確認" : question.result === "unanswered" ? "未回答" : "× 不正解"}`;
+    title.textContent = `問 ${index + 1}｜${question.result === "correct" ? "正解" : question.result === "unanswered" ? "未回答" : "不正解"}`;
 
     const prompt = document.createElement("p");
     setMathText(prompt, question.prompt);
@@ -2046,10 +1902,7 @@ function displayMathResults(correctCount, reviewCount, unansweredCount, elapsedS
       createMathReviewItem(question, index)
     );
 
-    const reason = document.createElement("p");
-    reason.className = "math-result-reason";
-    reason.textContent = question.resultReason || "";
-    card.append(title, prompt, answerTime, user, answer, explanation, reason, bookmark);
+    card.append(title, prompt, answerTime, user, answer, explanation, bookmark);
     list.appendChild(card);
   });
 
