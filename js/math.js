@@ -1389,6 +1389,111 @@ function mathIsCorrect(input, acceptedAnswers, question = null) {
   });
 }
 
+
+// 解答を3段階で評価する。表記差は許容し、数学的な誤りと不足を区別する。
+function mathRemoveRedundantOuterParentheses(value) {
+  let source = mathNormalizeAnswer(value);
+  while (source.startsWith("(") && source.endsWith(")")) {
+    let depth = 0;
+    let wrapsAll = true;
+    for (let index = 0; index < source.length; index++) {
+      if (source[index] === "(") depth++;
+      if (source[index] === ")") depth--;
+      if (depth === 0 && index < source.length - 1) {
+        wrapsAll = false;
+        break;
+      }
+      if (depth < 0) {
+        wrapsAll = false;
+        break;
+      }
+    }
+    if (!wrapsAll || depth !== 0) break;
+    source = source.slice(1, -1);
+  }
+  return source;
+}
+
+function mathGetExpectedUnit(question, acceptedAnswers) {
+  const answerUnit = String(acceptedAnswers?.[0] || "").match(/(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)\s*$/i);
+  if (answerUnit) return answerUnit[1].toLowerCase();
+  const prompt = String(question?.prompt || "");
+  const explicit = prompt.match(/何\s*(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)\b?/i);
+  if (explicit) return explicit[1].toLowerCase();
+  if (/単位を(?:つけて|付けて|含めて)/.test(prompt)) {
+    const units = [...prompt.matchAll(/(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)/gi)];
+    if (units.length) return units[units.length - 1][1].toLowerCase();
+  }
+  const asksMeasurement = /(長さ|距離|面積|体積|重さ|質量|速さ|速度|角度|時間).{0,12}(求め|答え|いくら|何)/.test(prompt);
+  if (asksMeasurement) {
+    const units = [...prompt.matchAll(/(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°)/gi)];
+    if (units.length) return units[units.length - 1][1].toLowerCase();
+  }
+  return "";
+}
+
+function mathSplitAnswerUnit(value) {
+  const source = String(value ?? "").normalize("NFKC").trim();
+  const match = source.match(/^(.*?)(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)\s*$/i);
+  return match ? { value: match[1].trim(), unit: match[2].toLowerCase() } : { value: source, unit: "" };
+}
+
+function mathAnswersNumericallyEquivalent(left, right) {
+  const normalize = value => mathRemoveRedundantOuterParentheses(value);
+  const a = normalize(left);
+  const b = normalize(right);
+  if (a === b) return true;
+  const rational = value => {
+    const match = value.match(/^([+-]?\d+(?:\.\d+)?)(?:\/([+-]?\d+(?:\.\d+)?))?$/);
+    if (!match) return null;
+    const numerator = Number(match[1]);
+    const denominator = match[2] === undefined ? 1 : Number(match[2]);
+    if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator === 0) return null;
+    return numerator / denominator;
+  };
+  const numberA = rational(a);
+  const numberB = rational(b);
+  return numberA !== null && numberB !== null &&
+    Math.abs(numberA - numberB) <= 1e-10 * Math.max(1, Math.abs(numberA), Math.abs(numberB));
+}
+
+function mathEvaluateAnswer(input, acceptedAnswers, question = null) {
+  const raw = String(input ?? "").normalize("NFKC").trim();
+  if (!raw) return { status: "unanswered", reason: "未入力です。" };
+  if (mathIsCorrect(raw, acceptedAnswers, question)) {
+    return { status: "correct", reason: "正解です。" };
+  }
+
+  const entered = mathSplitAnswerUnit(raw);
+  const expectedUnit = mathGetExpectedUnit(question, acceptedAnswers);
+  const acceptedWithoutUnits = (acceptedAnswers || []).map(answer => mathSplitAnswerUnit(answer).value);
+
+  const valueMatches = acceptedWithoutUnits.some(answer =>
+    mathAnswersNumericallyEquivalent(entered.value, answer) ||
+    mathIsCorrect(entered.value, [answer], question)
+  );
+  if (valueMatches) {
+    if (entered.unit) {
+      if (expectedUnit && entered.unit !== expectedUnit) {
+        return { status: "incorrect", reason: `単位が違います。正しい単位は「${expectedUnit}」です。` };
+      }
+      return { status: "correct", reason: "正解です。" };
+    }
+    if (expectedUnit) {
+      return { status: "review", reason: `答えは合っていますが、単位「${expectedUnit}」が抜けています。` };
+    }
+    return { status: "correct", reason: "正解です。" };
+  }
+
+  // 数式全体を括弧で囲んだだけの表記差を許容する。
+  if (acceptedAnswers.some(answer =>
+    mathRemoveRedundantOuterParentheses(raw) === mathRemoveRedundantOuterParentheses(answer)
+  )) {
+    return { status: "correct", reason: "正解です。" };
+  }
+  return { status: "incorrect", reason: "数値または式が一致しません。" };
+}
+
 function startMathExercise() {
   exerciseReturnView = "instant-settings-view";
   const selectedUnits = [...document.querySelectorAll('input[name="math-unit"]:checked')]
@@ -1741,20 +1846,18 @@ async function submitMathAnswers(event) {
 
   const inputs = [...document.querySelectorAll("#math-question-list input")];
   let correctCount = 0;
+  let reviewCount = 0;
   let unansweredCount = 0;
 
   mathCurrentQuestions.forEach((question, index) => {
     const input = inputs[index];
     question.userAnswer = input.value.trim();
-    if (!question.userAnswer) {
-      question.result = "unanswered";
-      unansweredCount++;
-    } else if (mathIsCorrect(question.userAnswer, question.answers, question)) {
-      question.result = "correct";
-      correctCount++;
-    } else {
-      question.result = "incorrect";
-    }
+    const evaluation = mathEvaluateAnswer(question.userAnswer, question.answers, question);
+    question.result = evaluation.status;
+    question.resultReason = evaluation.reason;
+    if (question.result === "correct") correctCount++;
+    else if (question.result === "review") reviewCount++;
+    else if (question.result === "unanswered") unansweredCount++;
   });
 
   // すべての数学問題について、最終接触日と復習状況を記録する。
@@ -1805,7 +1908,7 @@ async function submitMathAnswers(event) {
   mathCurrentQuestions.forEach(question => {
     question.answerDurationSeconds = Math.round((question.answerDurationMs || 0) / 100) / 10;
   });
-  const incorrectCount = mathCurrentQuestions.length - correctCount - unansweredCount;
+  const incorrectCount = mathCurrentQuestions.filter(question => question.result === "incorrect").length;
   const endedAt = new Date().toISOString();
 
   const unitNames = [...new Set(mathCurrentQuestions.map(mathGetUnitTitle))];
@@ -1834,7 +1937,7 @@ async function submitMathAnswers(event) {
       type: question.type || "",
       answerType: question.answerType || "expression",
       questionFormat: mathGetQuestionFormat(question),
-      result: question.result === "unanswered" ? "timeout" : question.result,
+      result: question.result === "unanswered" ? "timeout" : question.result,\n      resultReason: question.resultReason || "",
       userAnswer: question.userAnswer,
       difficulty: question.difficulty,
       answerDurationSeconds: question.answerDurationSeconds || 0
@@ -1849,10 +1952,10 @@ async function submitMathAnswers(event) {
     alert("採点は完了しましたが、学習履歴を保存できませんでした。");
   }
 
-  displayMathResults(correctCount, unansweredCount, elapsedSeconds);
+  displayMathResults(correctCount, reviewCount, unansweredCount, elapsedSeconds);
 }
 
-function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
+function displayMathResults(correctCount, reviewCount, unansweredCount, elapsedSeconds) {
   const form = document.getElementById("math-answer-form");
   form.hidden = true;
   const area = document.getElementById("math-result-area");
@@ -1876,7 +1979,7 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
     card.className = `math-result-card ${question.result}`;
 
     const title = document.createElement("h3");
-    title.textContent = `問 ${index + 1}｜${question.result === "correct" ? "正解" : question.result === "unanswered" ? "未回答" : "不正解"}`;
+    title.textContent = `問 ${index + 1}｜${question.result === "correct" ? "○ 正解" : question.result === "review" ? "△ 要確認" : question.result === "unanswered" ? "未回答" : "× 不正解"}`;
 
     const prompt = document.createElement("p");
     setMathText(prompt, question.prompt);
@@ -1902,7 +2005,7 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
       createMathReviewItem(question, index)
     );
 
-    card.append(title, prompt, answerTime, user, answer, explanation, bookmark);
+    const reason = document.createElement("p");\n    reason.className = "math-result-reason";\n    reason.textContent = question.resultReason || "";\n    card.append(title, prompt, answerTime, user, answer, explanation, reason, bookmark);
     list.appendChild(card);
   });
 
