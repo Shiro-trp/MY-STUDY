@@ -160,7 +160,6 @@ function analyzeStudyData(sessions, materials = []) {
           attempts: 0,
           correct: 0,
           incorrect: 0,
-          review: 0,
           timeout: 0,
           answerTimeTotalSeconds: 0,
           timedAttempts: 0
@@ -186,8 +185,6 @@ function analyzeStudyData(sessions, materials = []) {
           stats.attempts++;
           stats.incorrect++;
         }
-      } else if (question.result === "review") {
-        stats.review = (stats.review || 0) + 1;
       } else if (question.result === "timeout") {
         stats.timeout++;
       }
@@ -682,8 +679,7 @@ async function initializeAnalysis() {
     const message = document.createElement("p");
     const detail = error?.message || String(error);
     message.textContent =
-      "分析データを読み込めませんでした。
-" +
+      "分析データを読み込めませんでした。\n" +
       "エラー詳細: " + detail;
 
     if (topReview) topReview.replaceChildren(message.cloneNode(true));
