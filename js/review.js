@@ -290,7 +290,6 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
   const today = getReviewLocalDate();
   const existing = await getRecord("reviewSchedules", item.id);
   const isIncorrect = result === "incorrect" || result === "timeout" || result === "unanswered";
-  const isNeedsReview = result === "review";
   const isCorrect = result === "correct";
 
   const record = {
@@ -319,7 +318,6 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
     totalAttempts: (existing?.totalAttempts || 0) + 1,
     incorrectCount: (existing?.incorrectCount || 0) + (isIncorrect ? 1 : 0),
     correctCount: (existing?.correctCount || 0) + (isCorrect ? 1 : 0),
-    needsReviewCount: (existing?.needsReviewCount || 0) + (isNeedsReview ? 1 : 0),
     updatedAt: new Date().toISOString()
   };
 
@@ -334,7 +332,7 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
     record.nextReviewDate = getReviewDateStringAfter(today, 1);
     record.mastered = false;
     record.lastStageChangeDate = today;
-  } else if (mode === "spaced-review" && existing.lastStageChangeDate !== today && !isNeedsReview) {
+  } else if (mode === "spaced-review" && existing.lastStageChangeDate !== today) {
     if (isCorrect) {
       const nextStage = Math.min((existing.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length);
       record.stage = nextStage;
@@ -665,9 +663,8 @@ async function renderReviewScheduleManagement() {
       : `${index + 1}. ${record.prompt || "問題"}`;
 
     const resultLabel = {
-      correct: "○ 正解",
-      review: "△ 要確認",
-      incorrect: "× 不正解",
+      correct: "正解",
+      incorrect: "不正解",
       timeout: "時間切れ",
       unanswered: "未解答"
     }[record.lastResult] || "記録なし";
