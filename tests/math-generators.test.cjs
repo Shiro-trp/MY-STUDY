@@ -123,13 +123,6 @@ assert.equal(
 );
 
 const unitQuestion = { prompt: "辺の長さをcmで求めよ。", answers: ["5"] };
-assert.equal(context.mathEvaluateAnswer("5", unitQuestion.answers, unitQuestion).status, "review");
-assert.equal(context.mathEvaluateAnswer("5 cm", unitQuestion.answers, unitQuestion).status, "correct");
-assert.equal(context.mathEvaluateAnswer("5 m", unitQuestion.answers, unitQuestion).status, "incorrect");
-assert.equal(context.mathEvaluateAnswer("(5)", ["5"], {}).status, "correct");
-assert.equal(context.mathEvaluateAnswer("7", ["5"], {}).status, "incorrect");
-
-const unitQuestion = { prompt: "辺の長さをcmで求めよ。", answers: ["5"] };
 assert.equal(context.mathEvaluateAnswer("5", unitQuestion.answers, unitQuestion).status, "review",
   "必要な単位が抜けている場合は要確認");
 assert.equal(context.mathEvaluateAnswer("5 cm", unitQuestion.answers, unitQuestion).status, "correct",
