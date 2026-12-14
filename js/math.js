@@ -1937,7 +1937,8 @@ async function submitMathAnswers(event) {
       type: question.type || "",
       answerType: question.answerType || "expression",
       questionFormat: mathGetQuestionFormat(question),
-      result: question.result === "unanswered" ? "timeout" : question.result,\n      resultReason: question.resultReason || "",
+      result: question.result === "unanswered" ? "timeout" : question.result,
+      resultReason: question.resultReason || "",
       userAnswer: question.userAnswer,
       difficulty: question.difficulty,
       answerDurationSeconds: question.answerDurationSeconds || 0
@@ -1964,7 +1965,7 @@ function displayMathResults(correctCount, reviewCount, unansweredCount, elapsedS
   const total = mathCurrentQuestions.length;
   const percent = Math.round(correctCount / total * 100);
   document.getElementById("math-result-score").textContent =
-    `${correctCount} / ${total}問正解（正答率 ${percent}%）`;
+    `○ ${correctCount}問　△ ${reviewCount}問　× ${total - correctCount - reviewCount - unansweredCount}問（正解率 ${percent}%）`;
   document.getElementById("math-result-time").textContent =
     `解答時間：${Math.floor(elapsedSeconds / 60)}分${elapsedSeconds % 60}秒｜未回答：${unansweredCount}問`;
   document.getElementById("math-elapsed-time").textContent = "採点完了";
@@ -2005,7 +2006,10 @@ function displayMathResults(correctCount, reviewCount, unansweredCount, elapsedS
       createMathReviewItem(question, index)
     );
 
-    const reason = document.createElement("p");\n    reason.className = "math-result-reason";\n    reason.textContent = question.resultReason || "";\n    card.append(title, prompt, answerTime, user, answer, explanation, reason, bookmark);
+    const reason = document.createElement("p");
+    reason.className = "math-result-reason";
+    reason.textContent = question.resultReason || "";
+    card.append(title, prompt, answerTime, user, answer, explanation, reason, bookmark);
     list.appendChild(card);
   });
 
