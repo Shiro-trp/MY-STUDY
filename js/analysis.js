@@ -160,6 +160,7 @@ function analyzeStudyData(sessions, materials = []) {
           attempts: 0,
           correct: 0,
           incorrect: 0,
+          review: 0,
           timeout: 0,
           answerTimeTotalSeconds: 0,
           timedAttempts: 0
@@ -185,6 +186,8 @@ function analyzeStudyData(sessions, materials = []) {
           stats.attempts++;
           stats.incorrect++;
         }
+      } else if (question.result === "review") {
+        stats.review++;
       } else if (question.result === "timeout") {
         stats.timeout++;
       }
@@ -366,7 +369,7 @@ function createCategoryElement(category, unitData, subject) {
 
     const detailsText = document.createElement("p");
     detailsText.className = "unit-details";
-    detailsText.textContent = `回答数：${stats.attempts}問${stats.timeout ? `（時間切れ ${stats.timeout}問）` : ""}`;
+    detailsText.textContent = `回答数：${stats.attempts}問${stats.review ? `（△ 要確認 ${stats.review}問）` : ""}${stats.timeout ? `（時間切れ ${stats.timeout}問）` : ""}`;
 
     const averageTime = document.createElement("p");
     averageTime.className = "unit-details";
