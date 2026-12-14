@@ -743,7 +743,7 @@ function mathBuildAdvancedChallenge(index, unit) {
       );
     }
     case "math1-sets": {
-      const a = 18, b = 17, c = 15, ab = 8, bc = 6, ca = 7, abc = 3;
+      const ab = 8, bc = 6, ca = 7, abc = 3;
       const answer = ab + bc + ca - 3 * abc;
       return make(
         "有限集合 A, B, C について、|A∩B|=8、|B∩C|=6、|C∩A|=7、|A∩B∩C|=3 である。"
@@ -755,14 +755,14 @@ function mathBuildAdvancedChallenge(index, unit) {
       );
     }
     case "math1-quadratic": {
-      const a = 2, h = 2, k = 3, left = 1, right = 4;
-      const f = x => -a * (x - h) ** 2 + k;
-      const answer = Math.max(f(left), f(right), k);
+      const answer = 5;
       return make(
-        "関数 y = −2(x−2)²+3 の 1≦x≦4 における最大値を求めよ。",
+        "放物線 y=−2x²+8x+k と直線 y=2x+1 が、0≦x≦3 の範囲で少なくとも1つの共有点をもつような整数kの個数を求めよ。",
         answer,
-        "頂点のx座標2は区間内にある。下に凸ではなく上に凸の放物線なので、頂点で最大となり、最大値は3。",
-        "2次関数｜定義域つき最大・最小"
+        "共有点条件は −2x²+6x+k−1=0 が区間内に解をもつこと。"
+          + "左辺は端点でk−1、頂点x=3/2で最大値k+7/2。"
+          + "0をまたぐ条件は −7/2≦k≦1。整数kは−3,−2,−1,0,1の5個。",
+        "2次関数｜パラメータと共有点"
       );
     }
     case "math1-trigonometry": {
@@ -776,7 +776,7 @@ function mathBuildAdvancedChallenge(index, unit) {
       );
     }
     case "math1-data-analysis": {
-      const values = [1, 2, 3], frequencies = [2, 3, 5], n = 10;
+      const n = 10;
       const mean = (1*2 + 2*3 + 3*5) / n;
       const meanSquare = (1*1*2 + 2*2*3 + 3*3*5) / n;
       const answer = Math.round((meanSquare - mean * mean) * 100) / 100;
@@ -795,7 +795,7 @@ function mathBuildAdvancedChallenge(index, unit) {
           + "2個のうち赤玉がちょうど1個である確率を求めよ。",
         answer,
         "赤→青または青→赤なので、(4/7)(3/6)+(3/7)(4/6)=24/42=4/7。",
-        "場合の数と確率｜反復試行と余事象"
+        "場合の数と確率｜非復元抽出"
       );
     }
     case "mathA-geometry": {
@@ -881,10 +881,11 @@ function mathBuildAdvancedChallenge(index, unit) {
     }
     case "mathB-statistics": {
       return make(
-        "データ 4, 8, 10, 12, 16 の分散を求めよ。",
-        16,
-        "平均は10。偏差平方の平均は (36+4+0+4+36)/5=16。",
-        "統計的な推測｜平均と分散"
+        "母標準偏差6の正規母集団から大きさ36の標本を抽出し、標本平均が12であった。"
+          + "標準正規分布の上側2.5%点を1.96とするとき、母平均の95%信頼区間の下端と上端を求めよ（小数第2位まで）。",
+        "10.04,13.96",
+        "信頼区間は 12±1.96×6/√36 = 12±1.96。したがって下端10.04、上端13.96。",
+        "統計的な推測｜母平均の信頼区間"
       );
     }
     case "math3-functions": {
