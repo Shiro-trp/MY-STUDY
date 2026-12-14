@@ -185,7 +185,7 @@ function analyzeStudyData(sessions, materials = []) {
           stats.attempts++;
           stats.incorrect++;
         }
-      } else if (question.result === "timeout") {
+      } else if (question.result === "review") {\n        stats.review = (stats.review || 0) + 1;\n      } else if (question.result === "timeout") {
         stats.timeout++;
       }
     });
