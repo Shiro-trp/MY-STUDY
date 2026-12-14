@@ -5,7 +5,7 @@
 // ===================================
 
 // キャッシュ名を変更すると、新しいキャッシュを作成してアプリを更新する
-const CACHE_NAME = "my-study-v89";
+const CACHE_NAME = "my-study-v90";
 const CACHE_PREFIX = "my-study-";
 
 // アプリの基本ファイル
@@ -140,9 +140,10 @@ self.addEventListener("push", event => {
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
+  // アプリの配置先（GitHub Pagesのサブパスを含む）を基準にURLを解決する。
   const targetUrl = new URL(
-    event.notification.data?.url || "./problem.html?view=review-view",
-    self.location.origin
+    event.notification.data?.url || "problem.html?view=review-view",
+    self.registration.scope
   ).href;
 
   event.waitUntil((async () => {

@@ -715,8 +715,358 @@ function mathIsMixedEligible(question) {
 }
 
 // 旧数学ⅠA生成器にも属性を付与し、既存の明示属性は尊重する。
+
+function mathBuildAdvancedChallenge(index, unit) {
+  const r = mathRandomInt;
+  const make = (prompt, answer, explanation, topic, type = "advanced-composite") => ({
+    prompt,
+    answers: [String(answer)],
+    explanation,
+    unit: topic,
+    type,
+    answerType: "expression",
+    mixedEligible: unit !== "mathA-geometry",
+    advancedChallenge: true
+  });
+
+  switch (unit) {
+    case "math1-expression": {
+      const value = r(2, 5);
+      const sum = value + " + 1/" + value;
+      const answer = `${value ** 6 + 1}/${value ** 3}`;
+      return make(
+        "x + 1/x = " + sum + " のとき、x³ + 1/x³ の値を求めよ。",
+        answer,
+        "恒等式 x³ + 1/x³ = (x + 1/x)³ − 3(x + 1/x) を用いる。"
+          + "x + 1/x = " + sum + " を代入すると " + answer + "。",
+        "数と式｜対称式の値"
+      );
+    }
+    case "math1-sets": {
+      const ab = r(6, 10), bc = r(5, 9), ca = r(6, 10), abc = r(1, 3);
+      const answer = ab + bc + ca - 3 * abc;
+      return make(
+        "有限集合 A, B, C について、|A∩B|=" + ab + "、|B∩C|=" + bc
+          + "、|C∩A|=" + ca + "、|A∩B∩C|=" + abc + " である。"
+          + "A, B, C のうち、ちょうど2つに属する要素の個数を求めよ。",
+        answer,
+        "各2集合の共通部分の個数を合計すると、3集合すべてに属する要素は3回数えられる。"
+          + "ちょうど2つに属する個数は " + ab + "+" + bc + "+" + ca + "−3×" + abc + " = " + answer + "。",
+        "集合と命題｜3集合の共通部分"
+      );
+    }
+    case "math1-quadratic": {
+      const c = r(1, 6), answer = 5;
+      return make(
+        "放物線 y=−2x²+8x+k と直線 y=2x+" + c
+          + " が、0≦x≦3 の範囲で少なくとも1つの共有点をもつような整数kの個数を求めよ。",
+        answer,
+        "共有点条件は −2x²+6x+k−" + c + "=0 が区間内に解をもつこと。"
+          + "左辺は端点でk−" + c + "、頂点x=3/2で最大値k+" + (7/2-c) + "。"
+          + "0をまたぐ条件は " + (c-4.5) + "≦k≦" + c
+          + "。整数kは常に5個。",
+        "2次関数｜パラメータと共有点"
+      );
+    }
+    case "math1-trigonometry": {
+      const options = [
+        { s: "1/2", answer: "-3/4", square: "1/4" },
+        { s: "1/3", answer: "-8/9", square: "1/9" },
+        { s: "2/3", answer: "-5/9", square: "4/9" },
+        { s: "3/5", answer: "-16/25", square: "9/25" }
+      ];
+      const selected = options[r(0, options.length - 1)];
+      return make(
+        "sinθ + cosθ = " + selected.s + " のとき、sin2θ の値を求めよ。",
+        selected.answer,
+        "(sinθ+cosθ)²=1+2sinθcosθ より、" + selected.square
+          + "=1+sin2θ。したがって sin2θ=" + selected.answer + "。",
+        "図形と計量｜三角関数の恒等式"
+      );
+    }
+    case "math1-data-analysis": {
+      const v1 = r(1, 3), v2 = v1 + 1, v3 = v2 + 1;
+      const f1 = r(1, 3), f2 = r(2, 4), f3 = r(3, 6);
+      const n = f1 + f2 + f3;
+      const mean = (v1*f1 + v2*f2 + v3*f3) / n;
+      const meanSquare = (v1*v1*f1 + v2*v2*f2 + v3*v3*f3) / n;
+      const answer = Math.round((meanSquare - mean * mean) * 100) / 100;
+      return make(
+        "値" + v1 + ", " + v2 + ", " + v3 + " の度数がそれぞれ "
+          + f1 + ", " + f2 + ", " + f3 + " であるデータの分散を求めよ。",
+        answer,
+        "平均は " + (v1*f1 + v2*f2 + v3*f3) + "/" + n + "、"
+          + "2乗の平均は " + (v1*v1*f1 + v2*v2*f2 + v3*v3*f3) + "/" + n + "。"
+          + "分散=2乗の平均−平均²=" + answer + "。",
+        "データの分析｜度数分布と分散"
+      );
+    }
+    case "mathA-counting-probability": {
+      const red = r(3, 6), blue = r(2, 5), total = red + blue;
+      const numerator = 2 * red * blue;
+      const denominator = total * (total - 1);
+      const answer = mathFraction(numerator, denominator);
+      return make(
+        "赤玉" + red + "個、青玉" + blue + "個が入った袋から、玉を続けて2個取り出す（戻さない）。"
+          + "2個のうち赤玉がちょうど1個である確率を求めよ。",
+        answer,
+        "赤→青または青→赤なので、" + "(" + red + "/" + total + ")×(" + blue + "/" + (total-1) + ")"
+          + "+(" + blue + "/" + total + ")×(" + red + "/" + (total-1) + ")="
+          + numerator + "/" + denominator + "=" + answer + "。",
+        "場合の数と確率｜非復元抽出"
+      );
+    }
+    case "mathA-geometry": {
+      const triangles = [
+        { a: 13, b: 14, c: 15, radius: 4 },
+        { a: 5, b: 12, c: 13, radius: 2 },
+        { a: 8, b: 15, c: 17, radius: 3 },
+        { a: 20, b: 21, c: 29, radius: 6 }
+      ];
+      const t = triangles[r(0, triangles.length - 1)];
+      return make(
+        "3辺の長さが " + t.a + ", " + t.b + ", " + t.c + " である三角形の内接円の半径を求めよ。",
+        t.radius,
+        "半周長は " + ((t.a+t.b+t.c)/2) + "。ヘロンの公式で面積を求め、"
+          + "面積=半周長×内接円の半径を用いると半径は " + t.radius + "。",
+        "図形の性質｜ヘロンの公式と内接円"
+      );
+    }
+    case "mathA-human-activities": {
+      const pairs = [
+        [2024, 748, 44],
+        [2520, 1176, 168],
+        [1848, 1386, 462],
+        [2016, 1512, 504]
+      ];
+      const [a, b, answer] = pairs[r(0, pairs.length - 1)];
+      return make(
+        a + "個と" + b + "個の品物を、それぞれ余りなく同じ人数に配る。配る人数を最大にすると何人か。",
+        answer,
+        "最大人数は" + a + "と" + b + "の最大公約数。ユークリッドの互除法で求めると " + answer + "。",
+        "数学と人間の活動｜ユークリッドの互除法"
+      );
+    }
+    case "math2-expression-proof": {
+      const pairs = [[1, 3], [2, 3], [1, 2]];
+      const [u, v] = pairs[r(0, pairs.length - 1)];
+      const third = -6 / (u * v);
+      const a = -(u + v + third);
+      const b = u * v + third * (u + v);
+      const answer = a * b;
+      return make(
+        "P(x)=x³+ax²+bx+6 が x−" + u + " と x−" + v + " の両方で割り切れる。a,b の積 ab を求めよ。",
+        answer,
+        "剰余の定理より P(" + u + ")=0、P(" + v + ")=0。"
+          + "2つの根を使って因数分解し、残る根は定数項から " + third + "。"
+          + "解と係数の関係より a=" + a + "、b=" + b + "。したがって ab=" + answer + "。",
+        "式と証明｜剰余の定理と因数定理"
+      );
+    }
+    case "math2-complex-equations": {
+      const real = r(1, 3), imag = r(1, 4);
+      const constant = real * real + imag * imag;
+      const linear = -2 * real;
+      const answer = 2 * constant;
+      return make(
+        "方程式 z²" + (linear < 0 ? "−" : "+") + Math.abs(linear) + "z+" + constant
+          + "=0 の2つの解を z₁,z₂ とする。|z₁|²+|z₂|² を求めよ。",
+        answer,
+        "解は " + real + "+" + imag + "i と " + real + "−" + imag + "i。"
+          + "それぞれの絶対値の2乗は " + real + "²+" + imag + "²=" + constant
+          + "。合計は " + answer + "。",
+        "複素数と方程式｜複素数解と絶対値"
+      );
+    }
+    case "math2-coordinate-geometry": {
+      const radius = r(5, 9), offset = r(1, 4);
+      return make(
+        "円 x²+y²=" + (radius*radius) + " と直線 y=x+" + offset
+          + " の共有点のx座標を α, β とする。α+β を求めよ。",
+        -offset,
+        "直線を円に代入すると 2x²+" + (2*offset) + "x+" + (offset*offset-radius*radius)
+          + "=0。解と係数の関係より α+β=−" + (2*offset) + "/2=−" + offset + "。",
+        "図形と方程式｜円と直線の共有点"
+      );
+    }
+    case "math2-trigonometry": {
+      const coefficient = [0.5, 1, 1.5][r(0, 2)];
+      return make(
+        "0≦θ<2π において sin2θ=" + coefficient + "cosθ を満たすすべてのθの和を求めよ。",
+        "3π",
+        "cosθ(2sinθ−" + coefficient + ")=0。cosθ=0 の解の和は2π。"
+          + "sinθ=" + (coefficient/2) + " の2解は和がπ。合計は3π。",
+        "三角関数｜三角方程式"
+      );
+    }
+    case "math2-exponential-logarithms": {
+      const cases = [{ a: 3, power: 4, x: 5 }, { a: 7, power: 5, x: 9 }, { a: 15, power: 6, x: 17 }];
+      const selected = cases[r(0, cases.length - 1)];
+      return make(
+        "方程式 log₂(x−" + selected.a + ")+log₂(x+" + selected.a + ")=" + selected.power
+          + " を満たす実数xを求めよ。",
+        selected.x,
+        "真数条件は x>" + selected.a + "。対数の性質より x²−" + (selected.a*selected.a)
+          + "=2^" + selected.power + "=" + (2**selected.power) + "。"
+          + "よって x²=" + (selected.x*selected.x) + "。真数条件より x=" + selected.x + "。",
+        "指数関数と対数関数｜対数方程式と真数条件"
+      );
+    }
+    case "math2-differentiation-integration": {
+      const intervals = [[1, 3], [0, 3], [2, 5]];
+      const [a, b] = intervals[r(0, intervals.length - 1)];
+      const width = b - a;
+      const answer = mathFraction(width ** 3, 6);
+      return make(
+        "曲線 y=(x−" + a + ")(x−" + b + ") とx軸で囲まれた部分の面積を求めよ。",
+        answer,
+        "交点は x=" + a + "," + b + "。区間内では曲線がx軸の下にあるので、"
+          + "面積は −∫_" + a + "^" + b + "(x−" + a + ")(x−" + b + ")dx="
+          + answer + "。",
+        "微分法と積分法｜定積分と面積"
+      );
+    }
+    case "mathB-sequences": {
+      const multiplier = r(2, 3), increment = r(2, 4);
+      const values = [1];
+      for (let n = 1; n < 5; n++) values.push(multiplier * values[n - 1] + increment);
+      const answer = values.reduce((sum, value) => sum + value, 0);
+      return make(
+        "数列を a₁=1、aₙ₊₁=" + multiplier + "aₙ+" + increment
+          + " で定める。初項から第5項までの和を求めよ。",
+        answer,
+        "漸化式を順に用いると各項は " + values.join(", ") + "。したがって和は " + answer + "。",
+        "数列｜漸化式と和"
+      );
+    }
+    case "mathB-statistics": {
+      const mean = r(10, 15);
+      const sigma = [4, 6, 8][r(0, 2)];
+      const sampleSize = (sigma / 2) ** 2;
+      const margin = 1.96 * sigma / Math.sqrt(sampleSize);
+      const lower = (mean - margin).toFixed(2);
+      const upper = (mean + margin).toFixed(2);
+      return make(
+        "母標準偏差" + sigma + "の正規母集団から大きさ" + sampleSize
+          + "の標本を抽出し、標本平均が" + mean + "であった。"
+          + "標準正規分布の上側2.5%点を1.96とするとき、母平均の95%信頼区間の下端と上端を求めよ（小数第2位まで）。",
+        lower + "," + upper,
+        "信頼区間は " + mean + "±1.96×" + sigma + "/√" + sampleSize
+          + " = " + mean + "±" + margin.toFixed(2) + "。したがって下端" + lower + "、上端" + upper + "。",
+        "統計的な推測｜母平均の信頼区間"
+      );
+    }
+    case "math3-functions": {
+      const a = r(2, 4), b = r(1, 5), d = r(2, 4), c = r(1, 3);
+      const answer = mathFraction(2 * b, a);
+      return make(
+        "f(x)=" + a + "x−" + b + "、g(x)=x²+" + c
+          + " とする。g(f(x))=" + (d*d+c) + " を満たす実数解の和を求めよ。",
+        answer,
+        "(" + a + "x−" + b + ")²+" + c + "=" + (d*d+c)
+          + " より " + a + "x−" + b + "=±" + d + "。2解の和は " + answer + "。",
+        "関数｜合成関数と方程式"
+      );
+    }
+    case "math3-limits": {
+      const coefficient = r(2, 6);
+      const answer = mathFraction(coefficient, 2);
+      return make(
+        "lim(x→0) {√(1+" + coefficient + "x)−1}/x を求めよ。",
+        answer,
+        "分子を有理化すると " + coefficient + "/(√(1+" + coefficient + "x)+1)。"
+          + "x→0 とすると " + coefficient + "/2=" + answer + "。",
+        "極限｜平方根を含む関数の極限"
+      );
+    }
+    case "math3-differentiation": {
+      const p = r(2, 5), q = r(3, 7), c = r(1, 4), t = r(1, 3);
+      const value = t**3 - p*t*t - q*t + c;
+      const slope = 3*t*t - 2*p*t - q;
+      const intercept = value - slope*t;
+      return make(
+        "関数 f(x)=x³−" + p + "x²−" + q + "x+" + c
+          + " のグラフ上の x=" + t + " における接線のy切片を求めよ。",
+        intercept,
+        "f'(" + t + ")=" + slope + "、f(" + t + ")=" + value + "。"
+          + "接線の式は y−" + value + "=" + slope + "(x−" + t + ")。"
+          + "y切片は " + intercept + "。",
+        "微分法｜導関数と接線"
+      );
+    }
+    case "math3-integration": {
+      const upper = r(2, 4), coefficient = r(1, 4);
+      const answer = upper**3 - coefficient*upper*upper + upper;
+      return make(
+        "∫₀^" + upper + " (3x²−" + (2*coefficient) + "x+1) dx の値を求めよ。",
+        answer,
+        "原始関数は x³−" + coefficient + "x²+x。"
+          + "0から" + upper + "までの値は " + upper**3 + "−"
+          + coefficient*upper*upper + "+" + upper + "=" + answer + "。",
+        "積分法｜多項式の定積分"
+      );
+    }
+    case "mathC-plane-vectors": {
+      const a = r(3, 5), b = r(4, 6), dot = r(2, 8);
+      const answer = 4*a*a - 4*dot + b*b;
+      return make(
+        "|a|=" + a + "、|b|=" + b + "、a・b=" + dot
+          + " のとき、|2a−b|² を求めよ。",
+        answer,
+        "|2a−b|²=4|a|²−4(a・b)+|b|²=4×" + a*a + "−4×" + dot
+          + "+" + b*b + "=" + answer + "。",
+        "平面ベクトル｜内積とベクトルの大きさ"
+      );
+    }
+    case "mathC-space-vectors": {
+      const z = r(1, 5), numerator = Math.abs(2*z - 7);
+      const answer = mathFraction(numerator, 3);
+      return make(
+        "点P(1,2," + z + ")と平面 2x−y+2z−7=0 の距離を求めよ。",
+        answer,
+        "点と平面の距離は |2×1−2+2×" + z + "−7|/√(2²+(−1)²+2²)="
+          + numerator + "/3=" + answer + "。",
+        "空間ベクトル｜点と平面の距離"
+      );
+    }
+    case "mathC-complex-plane": {
+      const exponent = [4, 6, 8][r(0, 2)];
+      const answer = 2 ** (exponent / 2);
+      return make(
+        "複素数 (1+i)^" + exponent + " の絶対値を求めよ。",
+        answer,
+        "|1+i|=√2 より、|(1+i)^" + exponent + "|=(√2)^" + exponent + "=" + answer + "。",
+        "複素数平面｜複素数の累乗と絶対値"
+      );
+    }
+    case "mathC-equations-curves": {
+      const ellipses = [
+        { a: 5, b: 3 },
+        { a: 8, b: 4 },
+        { a: 10, b: 6 },
+        { a: 13, b: 5 }
+      ];
+      const { a, b } = ellipses[r(0, ellipses.length - 1)];
+      const answer = mathFraction(2*b*b, a);
+      return make(
+        "楕円 x²/" + (a*a) + "+y²/" + (b*b)
+          + "=1 の焦点を通り、長軸に垂直な弦（通径）の長さを求めよ。",
+        answer,
+        "長半径a=" + a + "、短半径b=" + b + "。通径の長さは 2b²/a="
+          + "2×" + (b*b) + "/" + a + "=" + answer + "。",
+        "式と曲線｜楕円の通径"
+      );
+    }
+    default:
+      return null;
+  }
+}
+
 function mathBuildQuestion(difficulty, index, unit, mode) {
-  const question = mathBuildQuestionBase(difficulty, index, unit, mode);
+  const advancedQuestion = difficulty === "advanced"
+    ? mathBuildAdvancedChallenge(index, unit)
+    : null;
+  const question = advancedQuestion || mathBuildQuestionBase(difficulty, index, unit, mode);
   if (question) question.mixedEligible = mathIsMixedEligible(question);
   return question;
 }
@@ -1369,6 +1719,16 @@ function renderMathQuestions() {
   showView("math-exercise-view");
 }
 
+function mathGetQuestionFormat(question) {
+  const answerType = String(question?.answerType || "").toLowerCase();
+  const type = String(question?.type || "").toLowerCase();
+  if (["set", "truth", "proof", "text"].includes(answerType) ||
+      /proof|reason|statement|explain/.test(type)) {
+    return "記述";
+  }
+  return "計算";
+}
+
 async function submitMathAnswers(event) {
   event.preventDefault();
   if (!mathCurrentQuestions.length) return;
@@ -1471,6 +1831,9 @@ async function submitMathAnswers(event) {
       word: question.prompt,
       meaning: question.answers[0],
       unit: question.unit,
+      type: question.type || "",
+      answerType: question.answerType || "expression",
+      questionFormat: mathGetQuestionFormat(question),
       result: question.result === "unanswered" ? "timeout" : question.result,
       userAnswer: question.userAnswer,
       difficulty: question.difficulty,

@@ -36,6 +36,9 @@ jobs:
       - name: Test math question generators and answer checking
         run: node tests/math-generators.test.cjs
 
+      - name: Test analysis question-format classification
+        run: node tests/analysis-classification.test.cjs
+
       - name: Verify Service Worker precache files
         run: |
           node --input-type=module <<'NODE'

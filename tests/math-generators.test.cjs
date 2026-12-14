@@ -88,6 +88,10 @@ for (let seed = 1; seed <= 4; seed++) {
         assert.ok(question.explanation.trim().length > 0, `${label}: 解説が空でない`);
         assert.equal(typeof question.mixedEligible, "boolean",
           `${label}: 小問集合の適格性が明示されている`);
+        if (difficulty === "advanced") {
+          assert.equal(question.advancedChallenge, true,
+            `${label}: 発展専用の複合問題が生成される`);
+        }
         assert.equal(
           context.mathIsCorrect(question.answers[0], question.answers, question),
           true,
@@ -103,5 +107,19 @@ for (let seed = 1; seed <= 4; seed++) {
     }
   }
 }
+
+for (const unit of units) {
+  const prompts = new Set();
+  for (let index = 0; index < 12; index++) {
+    prompts.add(context.mathBuildQuestion("advanced", index, unit, "unit").prompt);
+  }
+  assert.ok(prompts.size > 1, `${unit}: 発展問題が複数パターン生成される`);
+}
+
+assert.equal(
+  context.mathBuildQuestion("advanced", 0, "mathA-geometry", "unit").mixedEligible,
+  false,
+  "図形の性質は発展問題でも小問集合に混ぜない"
+);
 
 console.log(`数学問題の生成・正答・自動採点テスト成功: ${checked}問`);
