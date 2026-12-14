@@ -122,4 +122,11 @@ assert.equal(
   "図形の性質は発展問題でも小問集合に混ぜない"
 );
 
+const unitQuestion = { prompt: "辺の長さをcmで求めよ。", answers: ["5"] };
+assert.equal(context.mathEvaluateAnswer("5", unitQuestion.answers, unitQuestion).status, "review");
+assert.equal(context.mathEvaluateAnswer("5 cm", unitQuestion.answers, unitQuestion).status, "correct");
+assert.equal(context.mathEvaluateAnswer("5 m", unitQuestion.answers, unitQuestion).status, "incorrect");
+assert.equal(context.mathEvaluateAnswer("(5)", ["5"], {}).status, "correct");
+assert.equal(context.mathEvaluateAnswer("7", ["5"], {}).status, "incorrect");
+
 console.log(`数学問題の生成・正答・自動採点テスト成功: ${checked}問`);
