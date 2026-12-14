@@ -732,13 +732,13 @@ function mathBuildAdvancedChallenge(index, unit) {
   switch (unit) {
     case "math1-expression": {
       const value = r(2, 5);
-      const sum = value + 1 / value;
-      const answer = sum * sum * sum - 3 * sum;
+      const sum = value + " + 1/" + value;
+      const answer = `${value ** 6 + 1}/${value ** 3}`;
       return make(
         "x + 1/x = " + sum + " のとき、x³ + 1/x³ の値を求めよ。",
         answer,
         "恒等式 x³ + 1/x³ = (x + 1/x)³ − 3(x + 1/x) を用いる。"
-          + sum + "³ − 3×" + sum + " = " + answer + "。",
+          + "x + 1/x = " + sum + " を代入すると " + answer + "。",
         "数と式｜対称式の値"
       );
     }
