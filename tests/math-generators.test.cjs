@@ -129,4 +129,5 @@ assert.equal(context.mathEvaluateAnswer("5 cm", unitQuestion.answers, unitQuesti
 assert.equal(context.mathEvaluateAnswer("5 m", unitQuestion.answers, unitQuestion).status, "incorrect");
 assert.equal(context.mathEvaluateAnswer("(5)", ["5"], {}).status, "correct");
 assert.equal(context.mathEvaluateAnswer("7", ["5"], {}).status, "incorrect");
-\nconsole.log(`数学問題の生成・正答・自動採点テスト成功: ${checked}問`);
+
+console.log(`数学問題の生成・正答・自動採点テスト成功: ${checked}問`);
