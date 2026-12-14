@@ -735,7 +735,7 @@ function mathBuildAdvancedChallenge(index, unit) {
       const sum = value + 1 / value;
       const answer = sum * sum * sum - 3 * sum;
       return make(
-        "x + 1/x = " + sum + のとき、x³ + 1/x³ の値を求めよ。",
+        "x + 1/x = " + sum + " のとき、x³ + 1/x³ の値を求めよ。",
         answer,
         "恒等式 x³ + 1/x³ = (x + 1/x)³ − 3(x + 1/x) を用いる。"
           + sum + "³ − 3×" + sum + " = " + answer + "。",
@@ -947,7 +947,7 @@ function mathBuildAdvancedChallenge(index, unit) {
     }
     case "mathC-equations-curves": {
       return make(
-        "楕円 x²/25+y²/9=1 の長半径をa、短半径をbとする。焦点間の距離ではなく、長半径端点を通る弦に平行な通径の長さ（長径端を通る弦を除く）ではなく、長径に垂直な通径の長さを求めよ。",
+        "楕円 x²/25+y²/9=1 の焦点を通り、長軸に垂直な弦（通径）の長さを求めよ。",
         "18/5",
         "a=5、b=3。楕円の長径に垂直な通径（通径）の長さは 2b²/a=2×9/5=18/5。",
         "式と曲線｜楕円の通径"
