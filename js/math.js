@@ -1429,14 +1429,22 @@ function mathEvaluateAnswer(input, acceptedAnswers, question = null) {
     if (found.length) expectedUnit = found[found.length - 1][1].toLowerCase();
   }
   const entered = splitUnit(raw);
+  const numericValue = value => {
+    const text = unwrap(value);
+    const parts = text.split("/");
+    if (parts.length > 2 || !parts.every(part => /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(part))) return null;
+    const numerator = Number(parts[0]);
+    const denominator = parts.length === 2 ? Number(parts[1]) : 1;
+    return denominator === 0 ? null : numerator / denominator;
+  };
   const matches = (acceptedAnswers || []).some(answer => {
     const expected = splitUnit(answer).value;
+    const actualNumber = numericValue(entered.value);
+    const expectedNumber = numericValue(expected);
     return unwrap(entered.value) === unwrap(expected) ||
       mathIsCorrect(entered.value, [expected], question) ||
-      (/^[+-]?\d+(?:\/[+-]?\d+)?$/.test(unwrap(entered.value)) &&
-       /^[+-]?\d+(?:\/[+-]?\d+)?$/.test(unwrap(expected)) &&
-       Math.abs((Function("return (" + unwrap(entered.value) + ")"))() -
-                (Function("return (" + unwrap(expected) + ")"))()) < 1e-10);
+      (actualNumber !== null && expectedNumber !== null &&
+       Math.abs(actualNumber - expectedNumber) < 1e-10);
   });
   if (!matches) return { status: "incorrect", reason: "数値または式が一致しません。" };
   if (entered.unit && expectedUnit && entered.unit !== expectedUnit) {
