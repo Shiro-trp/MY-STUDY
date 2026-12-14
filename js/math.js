@@ -1394,9 +1394,6 @@ function mathIsCorrect(input, acceptedAnswers, question = null) {
 function mathEvaluateAnswer(input, acceptedAnswers, question = null) {
   const raw = String(input ?? "").normalize("NFKC").trim();
   if (!raw) return { status: "unanswered", reason: "未回答です。" };
-  if (mathIsCorrect(raw, acceptedAnswers, question)) {
-    return { status: "correct", reason: "正解です。" };
-  }
   const unwrap = value => {
     let text = mathNormalizeAnswer(value);
     while (text.startsWith("(") && text.endsWith(")")) {
@@ -1429,6 +1426,15 @@ function mathEvaluateAnswer(input, acceptedAnswers, question = null) {
     if (found.length) expectedUnit = found[found.length - 1][1].toLowerCase();
   }
   const entered = splitUnit(raw);
+  if (mathIsCorrect(raw, acceptedAnswers, question)) {
+    if (!entered.unit && expectedUnit) {
+      return { status: "review", reason: "答えは合っていますが、単位「" + expectedUnit + "」が抜けています。" };
+    }
+    if (entered.unit && expectedUnit && entered.unit !== expectedUnit) {
+      return { status: "incorrect", reason: "単位が違います。正しい単位は「" + expectedUnit + "」です。" };
+    }
+    return { status: "correct", reason: "正解です。" };
+  }
   const numericValue = value => {
     const text = unwrap(value);
     const parts = text.split("/");
