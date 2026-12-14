@@ -743,76 +743,107 @@ function mathBuildAdvancedChallenge(index, unit) {
       );
     }
     case "math1-sets": {
-      const ab = 8, bc = 6, ca = 7, abc = 3;
+      const ab = r(6, 10), bc = r(5, 9), ca = r(6, 10), abc = r(1, 3);
       const answer = ab + bc + ca - 3 * abc;
       return make(
-        "有限集合 A, B, C について、|A∩B|=8、|B∩C|=6、|C∩A|=7、|A∩B∩C|=3 である。"
+        "有限集合 A, B, C について、|A∩B|=" + ab + "、|B∩C|=" + bc
+          + "、|C∩A|=" + ca + "、|A∩B∩C|=" + abc + " である。"
           + "A, B, C のうち、ちょうど2つに属する要素の個数を求めよ。",
         answer,
         "各2集合の共通部分の個数を合計すると、3集合すべてに属する要素は3回数えられる。"
-          + "ちょうど2つに属する個数は 8+6+7−3×3 = " + answer + "。",
+          + "ちょうど2つに属する個数は " + ab + "+" + bc + "+" + ca + "−3×" + abc + " = " + answer + "。",
         "集合と命題｜3集合の共通部分"
       );
     }
     case "math1-quadratic": {
-      const answer = 5;
+      const c = r(1, 6), answer = 5;
       return make(
-        "放物線 y=−2x²+8x+k と直線 y=2x+1 が、0≦x≦3 の範囲で少なくとも1つの共有点をもつような整数kの個数を求めよ。",
+        "放物線 y=−2x²+8x+k と直線 y=2x+" + c
+          + " が、0≦x≦3 の範囲で少なくとも1つの共有点をもつような整数kの個数を求めよ。",
         answer,
-        "共有点条件は −2x²+6x+k−1=0 が区間内に解をもつこと。"
-          + "左辺は端点でk−1、頂点x=3/2で最大値k+7/2。"
-          + "0をまたぐ条件は −7/2≦k≦1。整数kは−3,−2,−1,0,1の5個。",
+        "共有点条件は −2x²+6x+k−" + c + "=0 が区間内に解をもつこと。"
+          + "左辺は端点でk−" + c + "、頂点x=3/2で最大値k+" + (7/2-c) + "。"
+          + "0をまたぐ条件は " + (c-4.5) + "≦k≦" + c
+          + "。整数kは常に5個。",
         "2次関数｜パラメータと共有点"
       );
     }
     case "math1-trigonometry": {
-      const s = "1/3";
-      const answer = "-8/9";
+      const options = [
+        { s: "1/2", answer: "-3/4", square: "1/4" },
+        { s: "1/3", answer: "-8/9", square: "1/9" },
+        { s: "2/3", answer: "-5/9", square: "4/9" },
+        { s: "3/5", answer: "-16/25", square: "9/25" }
+      ];
+      const selected = options[r(0, options.length - 1)];
       return make(
-        "sinθ + cosθ = " + s + " のとき、sin2θ の値を求めよ。",
-        answer,
-        "(sinθ+cosθ)²=1+2sinθcosθ より、1/9=1+sin2θ。したがって sin2θ=−8/9。",
+        "sinθ + cosθ = " + selected.s + " のとき、sin2θ の値を求めよ。",
+        selected.answer,
+        "(sinθ+cosθ)²=1+2sinθcosθ より、" + selected.square
+          + "=1+sin2θ。したがって sin2θ=" + selected.answer + "。",
         "図形と計量｜三角関数の恒等式"
       );
     }
     case "math1-data-analysis": {
-      const n = 10;
-      const mean = (1*2 + 2*3 + 3*5) / n;
-      const meanSquare = (1*1*2 + 2*2*3 + 3*3*5) / n;
+      const v1 = r(1, 3), v2 = v1 + 1, v3 = v2 + 1;
+      const f1 = r(1, 3), f2 = r(2, 4), f3 = r(3, 6);
+      const n = f1 + f2 + f3;
+      const mean = (v1*f1 + v2*f2 + v3*f3) / n;
+      const meanSquare = (v1*v1*f1 + v2*v2*f2 + v3*v3*f3) / n;
       const answer = Math.round((meanSquare - mean * mean) * 100) / 100;
       return make(
-        "値1, 2, 3の度数がそれぞれ2, 3, 5であるデータの分散を求めよ。",
+        "値" + v1 + ", " + v2 + ", " + v3 + " の度数がそれぞれ "
+          + f1 + ", " + f2 + ", " + f3 + " であるデータの分散を求めよ。",
         answer,
-        "平均は (1×2+2×3+3×5)/10=2.3、2乗の平均は (1²×2+2²×3+3²×5)/10=5.9。"
-          + "分散=5.9−2.3²=" + answer + "。",
+        "平均は " + (v1*f1 + v2*f2 + v3*f3) + "/" + n + "、"
+          + "2乗の平均は " + (v1*v1*f1 + v2*v2*f2 + v3*v3*f3) + "/" + n + "。"
+          + "分散=2乗の平均−平均²=" + answer + "。",
         "データの分析｜度数分布と分散"
       );
     }
     case "mathA-counting-probability": {
-      const answer = "4/7";
+      const red = r(3, 6), blue = r(2, 5), total = red + blue;
+      const numerator = 2 * red * blue;
+      const denominator = total * (total - 1);
+      const answer = mathFraction(numerator, denominator);
       return make(
-        "赤玉4個、青玉3個が入った袋から、玉を続けて2個取り出す（戻さない）。"
+        "赤玉" + red + "個、青玉" + blue + "個が入った袋から、玉を続けて2個取り出す（戻さない）。"
           + "2個のうち赤玉がちょうど1個である確率を求めよ。",
         answer,
-        "赤→青または青→赤なので、(4/7)(3/6)+(3/7)(4/6)=24/42=4/7。",
+        "赤→青または青→赤なので、" + "(" + red + "/" + total + ")×(" + blue + "/" + (total-1) + ")"
+          + "+(" + blue + "/" + total + ")×(" + red + "/" + (total-1) + ")="
+          + numerator + "/" + denominator + "=" + answer + "。",
         "場合の数と確率｜非復元抽出"
       );
     }
     case "mathA-geometry": {
+      const triangles = [
+        { a: 13, b: 14, c: 15, radius: 4 },
+        { a: 5, b: 12, c: 13, radius: 2 },
+        { a: 8, b: 15, c: 17, radius: 3 },
+        { a: 20, b: 21, c: 29, radius: 6 }
+      ];
+      const t = triangles[r(0, triangles.length - 1)];
       return make(
-        "3辺の長さが13, 14, 15である三角形の内接円の半径を求めよ。",
-        4,
-        "半周長は21。ヘロンの公式より面積は √(21×8×7×6)=84。"
-          + "面積=半周長×内接円の半径より、半径=84/21=4。",
+        "3辺の長さが " + t.a + ", " + t.b + ", " + t.c + " である三角形の内接円の半径を求めよ。",
+        t.radius,
+        "半周長は " + ((t.a+t.b+t.c)/2) + "。ヘロンの公式で面積を求め、"
+          + "面積=半周長×内接円の半径を用いると半径は " + t.radius + "。",
         "図形の性質｜ヘロンの公式と内接円"
       );
     }
     case "mathA-human-activities": {
+      const pairs = [
+        [2024, 748, 44],
+        [2520, 1176, 168],
+        [1848, 1386, 462],
+        [2016, 1512, 504]
+      ];
+      const [a, b, answer] = pairs[r(0, pairs.length - 1)];
       return make(
-        "2024個と748個の品物を、それぞれ余りなく同じ人数に配る。配る人数を最大にすると何人か。",
-        44,
-        "最大人数は2024と748の最大公約数。ユークリッドの互除法で、"
-          + "2024−748×2=528、748−528=220、528−220×2=88、220−88×2=44。よって44人。",
+        a + "個と" + b + "個の品物を、それぞれ余りなく同じ人数に配る。配る人数を最大にすると何人か。",
+        answer,
+        "最大人数は" + a + "と" + b + "の最大公約数。ユークリッドの互除法で求めると " + answer + "。",
         "数学と人間の活動｜ユークリッドの互除法"
       );
     }
