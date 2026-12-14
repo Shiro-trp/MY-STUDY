@@ -715,8 +715,254 @@ function mathIsMixedEligible(question) {
 }
 
 // 旧数学ⅠA生成器にも属性を付与し、既存の明示属性は尊重する。
+
+function mathBuildAdvancedChallenge(index, unit) {
+  const r = mathRandomInt;
+  const make = (prompt, answer, explanation, topic, type = "advanced-composite") => ({
+    prompt,
+    answers: [String(answer)],
+    explanation,
+    unit: topic,
+    type,
+    answerType: "expression",
+    mixedEligible: true,
+    advancedChallenge: true
+  });
+
+  switch (unit) {
+    case "math1-expression": {
+      const value = r(2, 5);
+      const sum = value + 1 / value;
+      const answer = sum * sum * sum - 3 * sum;
+      return make(
+        "x + 1/x = " + sum + のとき、x³ + 1/x³ の値を求めよ。",
+        answer,
+        "恒等式 x³ + 1/x³ = (x + 1/x)³ − 3(x + 1/x) を用いる。"
+          + sum + "³ − 3×" + sum + " = " + answer + "。",
+        "数と式｜対称式の値"
+      );
+    }
+    case "math1-sets": {
+      const a = 18, b = 17, c = 15, ab = 8, bc = 6, ca = 7, abc = 3;
+      const answer = ab + bc + ca - 3 * abc;
+      return make(
+        "有限集合 A, B, C について、|A∩B|=8、|B∩C|=6、|C∩A|=7、|A∩B∩C|=3 である。"
+          + "A, B, C のうち、ちょうど2つに属する要素の個数を求めよ。",
+        answer,
+        "各2集合の共通部分の個数を合計すると、3集合すべてに属する要素は3回数えられる。"
+          + "ちょうど2つに属する個数は 8+6+7−3×3 = " + answer + "。",
+        "集合と命題｜3集合の共通部分"
+      );
+    }
+    case "math1-quadratic": {
+      const a = 2, h = 2, k = 3, left = 1, right = 4;
+      const f = x => -a * (x - h) ** 2 + k;
+      const answer = Math.max(f(left), f(right), k);
+      return make(
+        "関数 y = −2(x−2)²+3 の 1≦x≦4 における最大値を求めよ。",
+        answer,
+        "頂点のx座標2は区間内にある。下に凸ではなく上に凸の放物線なので、頂点で最大となり、最大値は3。",
+        "2次関数｜定義域つき最大・最小"
+      );
+    }
+    case "math1-trigonometry": {
+      const s = "1/3";
+      const answer = "-8/9";
+      return make(
+        "sinθ + cosθ = " + s + " のとき、sin2θ の値を求めよ。",
+        answer,
+        "(sinθ+cosθ)²=1+2sinθcosθ より、1/9=1+sin2θ。したがって sin2θ=−8/9。",
+        "図形と計量｜三角関数の恒等式"
+      );
+    }
+    case "math1-data-analysis": {
+      const values = [1, 2, 3], frequencies = [2, 3, 5], n = 10;
+      const mean = (1*2 + 2*3 + 3*5) / n;
+      const meanSquare = (1*1*2 + 2*2*3 + 3*3*5) / n;
+      const answer = Math.round((meanSquare - mean * mean) * 100) / 100;
+      return make(
+        "値1, 2, 3の度数がそれぞれ2, 3, 5であるデータの分散を求めよ。",
+        answer,
+        "平均は (1×2+2×3+3×5)/10=2.3、2乗の平均は (1²×2+2²×3+3²×5)/10=5.9。"
+          + "分散=5.9−2.3²=" + answer + "。",
+        "データの分析｜度数分布と分散"
+      );
+    }
+    case "mathA-counting-probability": {
+      const answer = "4/7";
+      return make(
+        "赤玉4個、青玉3個が入った袋から、玉を続けて2個取り出す（戻さない）。"
+          + "2個のうち赤玉がちょうど1個である確率を求めよ。",
+        answer,
+        "赤→青または青→赤なので、(4/7)(3/6)+(3/7)(4/6)=24/42=4/7。",
+        "場合の数と確率｜反復試行と余事象"
+      );
+    }
+    case "mathA-geometry": {
+      return make(
+        "3辺の長さが13, 14, 15である三角形の内接円の半径を求めよ。",
+        4,
+        "半周長は21。ヘロンの公式より面積は √(21×8×7×6)=84。"
+          + "面積=半周長×内接円の半径より、半径=84/21=4。",
+        "図形の性質｜ヘロンの公式と内接円"
+      );
+    }
+    case "mathA-human-activities": {
+      return make(
+        "2024個と748個の品物を、それぞれ余りなく同じ人数に配る。配る人数を最大にすると何人か。",
+        44,
+        "最大人数は2024と748の最大公約数。ユークリッドの互除法で、"
+          + "2024−748×2=528、748−528=220、528−220×2=88、220−88×2=44。よって44人。",
+        "数学と人間の活動｜ユークリッドの互除法"
+      );
+    }
+    case "math2-expression-proof": {
+      return make(
+        "P(x)=x³+ax²+bx+6 が x−1 と x+2 の両方で割り切れる。a,b の積 ab を求めよ。",
+        10,
+        "剰余の定理より P(1)=0、P(−2)=0。"
+          + "1+a+b+6=0 より a+b=−7、−8+4a−2b+6=0 より 2a−b=1。"
+          + "連立して a=−2,b=−5。したがって ab=10。",
+        "式と証明｜剰余の定理と因数定理"
+      );
+    }
+    case "math2-complex-equations": {
+      return make(
+        "方程式 z²−2z+5=0 の2つの解を z₁,z₂ とする。|z₁|²+|z₂|² を求めよ。",
+        10,
+        "解の公式より z₁=1+2i、z₂=1−2i。どちらも絶対値の2乗は1²+2²=5。合計は10。",
+        "複素数と方程式｜複素数解と絶対値"
+      );
+    }
+    case "math2-coordinate-geometry": {
+      return make(
+        "円 x²+y²=25 と直線 y=x+1 の共有点のx座標を α, β とする。α+β を求めよ。",
+        -1,
+        "y=x+1を円に代入すると2x²+2x−24=0。解と係数の関係より α+β=−2/2=−1。",
+        "図形と方程式｜円と直線の共有点"
+      );
+    }
+    case "math2-trigonometry": {
+      return make(
+        "0≦θ<2π において sin2θ=cosθ を満たすすべてのθの和を求めよ。",
+        "3π",
+        "2sinθcosθ=cosθ より cosθ(2sinθ−1)=0。"
+          + "解は π/2, 3π/2, π/6, 5π/6。合計は3π。",
+        "三角関数｜三角方程式"
+      );
+    }
+    case "math2-exponential-logarithms": {
+      return make(
+        "方程式 log₂(x−1)+log₂(x+1)=3 を満たす実数xを求めよ。",
+        3,
+        "真数条件は x>1。対数の性質より log₂((x−1)(x+1))=3、"
+          + "x²−1=8。x²=9だが、条件x>1より x=3。",
+        "指数関数と対数関数｜対数方程式と真数条件"
+      );
+    }
+    case "math2-differentiation-integration": {
+      return make(
+        "曲線 y=x²−4x+3 とx軸で囲まれた部分の面積を求めよ。",
+        "4/3",
+        "x²−4x+3=(x−1)(x−3) より交点は1,3。"
+          + "区間内では曲線がx軸の下にあるので、面積は −∫₁³(x²−4x+3)dx=4/3。",
+        "微分法と積分法｜定積分と面積"
+      );
+    }
+    case "mathB-sequences": {
+      const answer = 109;
+      return make(
+        "数列を a₁=1、aₙ₊₁=2aₙ+3 で定める。初項から第5項までの和を求めよ。",
+        answer,
+        "bₙ=aₙ+3 とおくと bₙ₊₁=2bₙ、b₁=4。よって aₙ=4・2ⁿ⁻¹−3。"
+          + "a₁〜a₅は1,5,13,29,61なので、和は109。",
+        "数列｜漸化式と和"
+      );
+    }
+    case "mathB-statistics": {
+      return make(
+        "データ 4, 8, 10, 12, 16 の分散を求めよ。",
+        16,
+        "平均は10。偏差平方の平均は (36+4+0+4+36)/5=16。",
+        "統計的な推測｜平均と分散"
+      );
+    }
+    case "math3-functions": {
+      return make(
+        "f(x)=2x−3、g(x)=x²+1 とする。g(f(x))=10 を満たす実数解の和を求めよ。",
+        3,
+        "(2x−3)²+1=10 より (2x−3)²=9。x=0,3 なので、解の和は3。",
+        "関数｜合成関数と方程式"
+      );
+    }
+    case "math3-limits": {
+      return make(
+        "lim(x→0) {√(1+3x)−1}/x を求めよ。",
+        "3/2",
+        "分子を有理化すると、{(1+3x)−1}/[x(√(1+3x)+1)]"
+          + "=3/(√(1+3x)+1)。x→0 とすると3/2。",
+        "極限｜平方根を含む関数の極限"
+      );
+    }
+    case "math3-differentiation": {
+      return make(
+        "関数 f(x)=x³−3x²−9x+1 のグラフ上の x=2 における接線のy切片を求めよ。",
+        -3,
+        "f'(x)=3x²−6x−9 より傾きは f'(2)=−9。f(2)=−21。"
+          + "接線は y+21=−9(x−2)、すなわち y=−9x−3。y切片は−3。",
+        "微分法｜導関数と接線"
+      );
+    }
+    case "math3-integration": {
+      return make(
+        "∫₀² (3x²−4x+1) dx の値を求めよ。",
+        2,
+        "原始関数は x³−2x²+x。0から2までの値は8−8+2=2。",
+        "積分法｜多項式の定積分"
+      );
+    }
+    case "mathC-plane-vectors": {
+      return make(
+        "|a|=3、|b|=4、a・b=6 のとき、|2a−b|² を求めよ。",
+        28,
+        "|2a−b|²=4|a|²−4(a・b)+|b|²=4×9−4×6+16=28。",
+        "平面ベクトル｜内積とベクトルの大きさ"
+      );
+    }
+    case "mathC-space-vectors": {
+      return make(
+        "点P(1,2,3)と平面 2x−y+2z−7=0 の距離を求めよ。",
+        "1/3",
+        "点と平面の距離は |2×1−2+2×3−7|/√(2²+(−1)²+2²)=1/3。",
+        "空間ベクトル｜点と平面の距離"
+      );
+    }
+    case "mathC-complex-plane": {
+      return make(
+        "複素数 (1+i)⁶ の絶対値を求めよ。",
+        8,
+        "|1+i|=√2 より、|(1+i)⁶|=(√2)⁶=8。",
+        "複素数平面｜複素数の累乗と絶対値"
+      );
+    }
+    case "mathC-equations-curves": {
+      return make(
+        "楕円 x²/25+y²/9=1 の長半径をa、短半径をbとする。焦点間の距離ではなく、長半径端点を通る弦に平行な通径の長さ（長径端を通る弦を除く）ではなく、長径に垂直な通径の長さを求めよ。",
+        "18/5",
+        "a=5、b=3。楕円の長径に垂直な通径（通径）の長さは 2b²/a=2×9/5=18/5。",
+        "式と曲線｜楕円の通径"
+      );
+    }
+    default:
+      return null;
+  }
+}
+
 function mathBuildQuestion(difficulty, index, unit, mode) {
-  const question = mathBuildQuestionBase(difficulty, index, unit, mode);
+  const advancedQuestion = difficulty === "advanced"
+    ? mathBuildAdvancedChallenge(index, unit)
+    : null;
+  const question = advancedQuestion || mathBuildQuestionBase(difficulty, index, unit, mode);
   if (question) question.mixedEligible = mathIsMixedEligible(question);
   return question;
 }
@@ -1369,6 +1615,16 @@ function renderMathQuestions() {
   showView("math-exercise-view");
 }
 
+function mathGetQuestionFormat(question) {
+  const answerType = String(question?.answerType || "").toLowerCase();
+  const type = String(question?.type || "").toLowerCase();
+  if (["set", "truth", "proof", "text"].includes(answerType) ||
+      /proof|reason|statement|explain/.test(type)) {
+    return "記述";
+  }
+  return "計算";
+}
+
 async function submitMathAnswers(event) {
   event.preventDefault();
   if (!mathCurrentQuestions.length) return;
@@ -1471,6 +1727,9 @@ async function submitMathAnswers(event) {
       word: question.prompt,
       meaning: question.answers[0],
       unit: question.unit,
+      type: question.type || "",
+      answerType: question.answerType || "expression",
+      questionFormat: mathGetQuestionFormat(question),
       result: question.result === "unanswered" ? "timeout" : question.result,
       userAnswer: question.userAnswer,
       difficulty: question.difficulty,
