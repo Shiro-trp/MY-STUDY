@@ -1389,6 +1389,65 @@ function mathIsCorrect(input, acceptedAnswers, question = null) {
   });
 }
 
+
+// 3段階の解答判定。括弧で全体を囲んだ表記と、単位の有無を区別する。
+function mathEvaluateAnswer(input, acceptedAnswers, question = null) {
+  const raw = String(input ?? "").normalize("NFKC").trim();
+  if (!raw) return { status: "unanswered", reason: "未回答です。" };
+  if (mathIsCorrect(raw, acceptedAnswers, question)) {
+    return { status: "correct", reason: "正解です。" };
+  }
+  const unwrap = value => {
+    let text = mathNormalizeAnswer(value);
+    while (text.startsWith("(") && text.endsWith(")")) {
+      let depth = 0;
+      let enclosesAll = true;
+      for (let i = 0; i < text.length; i++) {
+        if (text[i] === "(") depth++;
+        if (text[i] === ")") depth--;
+        if (depth === 0 && i < text.length - 1) { enclosesAll = false; break; }
+      }
+      if (!enclosesAll || depth !== 0) break;
+      text = text.slice(1, -1);
+    }
+    return text;
+  };
+  const units = /(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)\s*$/i;
+  const splitUnit = value => {
+    const text = String(value ?? "").normalize("NFKC").trim();
+    const match = text.match(new RegExp("^(.*?)(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)\\\\s*$", "i"));
+    return match ? { value: match[1].trim(), unit: match[2].toLowerCase() } : { value: text, unit: "" };
+  };
+  const prompt = String(question?.prompt || "");
+  let expectedUnit = String(acceptedAnswers?.[0] || "").match(units)?.[1]?.toLowerCase() || "";
+  if (!expectedUnit) {
+    const explicit = prompt.match(/何\s*(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)/i);
+    if (explicit) expectedUnit = explicit[1].toLowerCase();
+  }
+  if (!expectedUnit && /(長さ|距離|面積|体積|重さ|質量|速さ|速度|角度|時間).{0,12}(求め|答え|いくら|何)/.test(prompt)) {
+    const found = [...prompt.matchAll(/(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°)/gi)];
+    if (found.length) expectedUnit = found[found.length - 1][1].toLowerCase();
+  }
+  const entered = splitUnit(raw);
+  const matches = (acceptedAnswers || []).some(answer => {
+    const expected = splitUnit(answer).value;
+    return unwrap(entered.value) === unwrap(expected) ||
+      mathIsCorrect(entered.value, [expected], question) ||
+      (/^[+-]?\d+(?:\/[+-]?\d+)?$/.test(unwrap(entered.value)) &&
+       /^[+-]?\d+(?:\/[+-]?\d+)?$/.test(unwrap(expected)) &&
+       Math.abs((Function("return (" + unwrap(entered.value) + ")"))() -
+                (Function("return (" + unwrap(expected) + ")"))()) < 1e-10);
+  });
+  if (!matches) return { status: "incorrect", reason: "数値または式が一致しません。" };
+  if (entered.unit && expectedUnit && entered.unit !== expectedUnit) {
+    return { status: "incorrect", reason: "単位が違います。正しい単位は「" + expectedUnit + "」です。" };
+  }
+  if (!entered.unit && expectedUnit) {
+    return { status: "review", reason: "答えは合っていますが、単位「" + expectedUnit + "」が抜けています。" };
+  }
+  return { status: "correct", reason: "正解です。" };
+}
+
 function startMathExercise() {
   exerciseReturnView = "instant-settings-view";
   const selectedUnits = [...document.querySelectorAll('input[name="math-unit"]:checked')]
