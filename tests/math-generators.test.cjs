@@ -129,4 +129,20 @@ assert.equal(context.mathEvaluateAnswer("5 m", unitQuestion.answers, unitQuestio
 assert.equal(context.mathEvaluateAnswer("(5)", ["5"], {}).status, "correct");
 assert.equal(context.mathEvaluateAnswer("7", ["5"], {}).status, "incorrect");
 
+const unitQuestion = { prompt: "辺の長さをcmで求めよ。", answers: ["5"] };
+assert.equal(context.mathEvaluateAnswer("5", unitQuestion.answers, unitQuestion).status, "review",
+  "必要な単位が抜けている場合は要確認");
+assert.equal(context.mathEvaluateAnswer("5 cm", unitQuestion.answers, unitQuestion).status, "correct",
+  "正しい単位がある場合は正解");
+assert.equal(context.mathEvaluateAnswer("5 m", unitQuestion.answers, unitQuestion).status, "incorrect",
+  "単位が異なる場合は不正解");
+assert.equal(context.mathEvaluateAnswer("（5）", ["5"], {}).status, "correct",
+  "全角括弧などの表記差を許容");
+assert.equal(context.mathEvaluateAnswer("5.0", ["5"], {}).status, "correct",
+  "同じ数値の小数表記を許容");
+assert.equal(context.mathEvaluateAnswer("7", ["5"], {}).status, "incorrect",
+  "数値が異なる場合は不正解");
+assert.equal(context.mathEvaluateAnswer("", ["5"], {}).status, "unanswered",
+  "未入力は未回答として区別");
+
 console.log(`数学問題の生成・正答・自動採点テスト成功: ${checked}問`);
