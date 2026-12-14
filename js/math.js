@@ -725,7 +725,7 @@ function mathBuildAdvancedChallenge(index, unit) {
     unit: topic,
     type,
     answerType: "expression",
-    mixedEligible: true,
+    mixedEligible: unit !== "mathA-geometry",
     advancedChallenge: true
   });
 
