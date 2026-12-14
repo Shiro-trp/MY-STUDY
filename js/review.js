@@ -290,6 +290,7 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
   const today = getReviewLocalDate();
   const existing = await getRecord("reviewSchedules", item.id);
   const isIncorrect = result === "incorrect" || result === "timeout" || result === "unanswered";
+  const isNeedsReview = result === "review";
   const isCorrect = result === "correct";
 
   const record = {
@@ -332,7 +333,7 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
     record.nextReviewDate = getReviewDateStringAfter(today, 1);
     record.mastered = false;
     record.lastStageChangeDate = today;
-  } else if (mode === "spaced-review" && existing.lastStageChangeDate !== today) {
+  } else if (mode === "spaced-review" && existing.lastStageChangeDate !== today && !isNeedsReview) {
     if (isCorrect) {
       const nextStage = Math.min((existing.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length);
       record.stage = nextStage;
