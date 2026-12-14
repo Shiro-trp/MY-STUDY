@@ -162,7 +162,6 @@ function analyzeStudyData(sessions, materials = []) {
           incorrect: 0,
           review: 0,
           timeout: 0,
-          review: 0,
           answerTimeTotalSeconds: 0,
           timedAttempts: 0
         };
