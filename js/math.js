@@ -1932,7 +1932,8 @@ function displayMathResults(correctCount, reviewCount, unansweredCount, elapsedS
   area.hidden = false;
 
   const total = mathCurrentQuestions.length;
-  const percent = Math.round(correctCount / total * 100);
+  const scoredCount = total - reviewCount - unansweredCount;
+  const percent = scoredCount > 0 ? Math.round(correctCount / scoredCount * 100) : 0;
   document.getElementById("math-result-score").textContent =
     `○ ${correctCount}問　△ ${reviewCount}問　× ${total - correctCount - reviewCount - unansweredCount}問（正解率 ${percent}%）`;
   document.getElementById("math-result-time").textContent =
