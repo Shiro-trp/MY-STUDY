@@ -289,7 +289,8 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
 
   const today = getReviewLocalDate();
   const existing = await getRecord("reviewSchedules", item.id);
-  const isIncorrect = result === "incorrect" || result === "timeout" || result === "unanswered";\n  const isNeedsReview = result === "review";
+  const isIncorrect = result === "incorrect" || result === "timeout" || result === "unanswered";
+  const isNeedsReview = result === "review";
   const isCorrect = result === "correct";
 
   const record = {
