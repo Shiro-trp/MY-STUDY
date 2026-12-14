@@ -1808,20 +1808,18 @@ async function submitMathAnswers(event) {
 
   const inputs = [...document.querySelectorAll("#math-question-list input")];
   let correctCount = 0;
+  let reviewCount = 0;
   let unansweredCount = 0;
 
   mathCurrentQuestions.forEach((question, index) => {
     const input = inputs[index];
     question.userAnswer = input.value.trim();
-    if (!question.userAnswer) {
-      question.result = "unanswered";
-      unansweredCount++;
-    } else if (mathIsCorrect(question.userAnswer, question.answers, question)) {
-      question.result = "correct";
-      correctCount++;
-    } else {
-      question.result = "incorrect";
-    }
+    const evaluation = mathEvaluateAnswer(question.userAnswer, question.answers, question);
+    question.result = evaluation.status;
+    question.resultReason = evaluation.reason;
+    if (question.result === "correct") correctCount++;
+    else if (question.result === "review") reviewCount++;
+    else if (question.result === "unanswered") unansweredCount++;
   });
 
   // すべての数学問題について、最終接触日と復習状況を記録する。
@@ -1872,7 +1870,7 @@ async function submitMathAnswers(event) {
   mathCurrentQuestions.forEach(question => {
     question.answerDurationSeconds = Math.round((question.answerDurationMs || 0) / 100) / 10;
   });
-  const incorrectCount = mathCurrentQuestions.length - correctCount - unansweredCount;
+  const incorrectCount = mathCurrentQuestions.filter(question => question.result === "incorrect").length;
   const endedAt = new Date().toISOString();
 
   const unitNames = [...new Set(mathCurrentQuestions.map(mathGetUnitTitle))];
@@ -1891,6 +1889,7 @@ async function submitMathAnswers(event) {
     excludeFromAccuracy: mathReviewMode,
     questionCount: mathCurrentQuestions.length,
     correctCount,
+    reviewCount,
     incorrectCount,
     timeoutCount: unansweredCount,
     questions: mathCurrentQuestions.map((question, index) => ({
@@ -1902,6 +1901,7 @@ async function submitMathAnswers(event) {
       answerType: question.answerType || "expression",
       questionFormat: mathGetQuestionFormat(question),
       result: question.result === "unanswered" ? "timeout" : question.result,
+      resultReason: question.resultReason || "",
       userAnswer: question.userAnswer,
       difficulty: question.difficulty,
       answerDurationSeconds: question.answerDurationSeconds || 0
@@ -1916,10 +1916,10 @@ async function submitMathAnswers(event) {
     alert("採点は完了しましたが、学習履歴を保存できませんでした。");
   }
 
-  displayMathResults(correctCount, unansweredCount, elapsedSeconds);
+  displayMathResults(correctCount, reviewCount, unansweredCount, elapsedSeconds);
 }
 
-function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
+function displayMathResults(correctCount, reviewCount, unansweredCount, elapsedSeconds) {
   const form = document.getElementById("math-answer-form");
   form.hidden = true;
   const area = document.getElementById("math-result-area");
@@ -1928,7 +1928,7 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
   const total = mathCurrentQuestions.length;
   const percent = Math.round(correctCount / total * 100);
   document.getElementById("math-result-score").textContent =
-    `${correctCount} / ${total}問正解（正答率 ${percent}%）`;
+    `○ ${correctCount}問　△ ${reviewCount}問　× ${total - correctCount - reviewCount - unansweredCount}問（正解率 ${percent}%）`;
   document.getElementById("math-result-time").textContent =
     `解答時間：${Math.floor(elapsedSeconds / 60)}分${elapsedSeconds % 60}秒｜未回答：${unansweredCount}問`;
   document.getElementById("math-elapsed-time").textContent = "採点完了";
@@ -1943,7 +1943,7 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
     card.className = `math-result-card ${question.result}`;
 
     const title = document.createElement("h3");
-    title.textContent = `問 ${index + 1}｜${question.result === "correct" ? "正解" : question.result === "unanswered" ? "未回答" : "不正解"}`;
+    title.textContent = `問 ${index + 1}｜${question.result === "correct" ? "○ 正解" : question.result === "review" ? "△ 要確認" : question.result === "unanswered" ? "未回答" : "× 不正解"}`;
 
     const prompt = document.createElement("p");
     setMathText(prompt, question.prompt);
@@ -1969,7 +1969,10 @@ function displayMathResults(correctCount, unansweredCount, elapsedSeconds) {
       createMathReviewItem(question, index)
     );
 
-    card.append(title, prompt, answerTime, user, answer, explanation, bookmark);
+    const reason = document.createElement("p");
+    reason.className = "math-result-reason";
+    reason.textContent = question.resultReason || "";
+    card.append(title, prompt, answerTime, user, answer, explanation, reason, bookmark);
     list.appendChild(card);
   });
 
