@@ -107,6 +107,10 @@
   border-left-color: #329b68;
 }
 
+.math-result-card.review {
+  border-left-color: #d6a13c;
+}
+
 .math-result-card.incorrect,
 .math-result-card.unanswered {
   border-left-color: #d18a36;
