@@ -2203,6 +2203,8 @@ instantQuestionResults.push({
 
   subject: currentSubject,
   category: currentCategory,
+  answerMode: isWritten ? "written" : "choice",
+  questionFormat: isWritten ? "記述" : "4択",
 
   material: question.material,
   materialId: question.materialId,
