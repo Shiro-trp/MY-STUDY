@@ -1415,7 +1415,7 @@ function mathEvaluateAnswer(input, acceptedAnswers, question = null) {
   const units = /(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)\s*$/i;
   const splitUnit = value => {
     const text = String(value ?? "").normalize("NFKC").trim();
-    const match = text.match(new RegExp("^(.*?)(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)\\\\s*$", "i"));
+    const match = text.match(new RegExp("^(.*?)(cm²|cm³|m²|m³|mm|cm|km|kg|mg|mL|m|L|g|秒|分|時間|度|°|円|通り|個|人|%)\\\s*$", "i"));
     return match ? { value: match[1].trim(), unit: match[2].toLowerCase() } : { value: text, unit: "" };
   };
   const prompt = String(question?.prompt || "");
