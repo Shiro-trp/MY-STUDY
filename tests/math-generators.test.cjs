@@ -88,6 +88,10 @@ for (let seed = 1; seed <= 4; seed++) {
         assert.ok(question.explanation.trim().length > 0, `${label}: 解説が空でない`);
         assert.equal(typeof question.mixedEligible, "boolean",
           `${label}: 小問集合の適格性が明示されている`);
+        if (difficulty === "advanced") {
+          assert.equal(question.advancedChallenge, true,
+            `${label}: 発展専用の複合問題が生成される`);
+        }
         assert.equal(
           context.mathIsCorrect(question.answers[0], question.answers, question),
           true,
