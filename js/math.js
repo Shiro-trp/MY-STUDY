@@ -1507,8 +1507,18 @@ function mathEvaluateAnswer(input, acceptedAnswers, question = null) {
 
 function startMathExercise() {
   exerciseReturnView = "instant-settings-view";
-  const selectedUnits = [...document.querySelectorAll('input[name="math-unit"]:checked')]
+  const selectedUnitSelections = [...document.querySelectorAll('input[name="math-unit"]:checked')]
     .map(input => input.value);
+  // 「統計的な推測」は親単元として選択し、内部の4分野へ展開して出題する。
+  const statisticsSubunits = [
+    "mathB-statistics",
+    "mathB-statistics-sample-mean",
+    "mathB-statistics-estimation",
+    "mathB-statistics-hypothesis"
+  ];
+  const selectedUnits = selectedUnitSelections.flatMap(unit =>
+    unit === "mathB-statistics-all" ? statisticsSubunits : [unit]
+  );
   const count = Number(document.getElementById("math-question-count").value);
   const difficulties = [...document.querySelectorAll('input[name="math-difficulty"]:checked')]
     .map(input => input.value);
@@ -1526,7 +1536,7 @@ function startMathExercise() {
     alert("難易度を1つ以上選択してください。");
     return;
   }
-  if (mode === "unit" && selectedUnits.length !== 1) {
+  if (mode === "unit" && selectedUnitSelections.length !== 1) {
     alert("単元別問題演習では、単元を1つだけ選択してください。");
     return;
   }
