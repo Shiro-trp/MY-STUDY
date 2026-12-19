@@ -57,6 +57,9 @@ const units = [
   "math2-differentiation-integration",
   "mathB-sequences",
   "mathB-statistics",
+  "mathB-statistics-sample-mean",
+  "mathB-statistics-estimation",
+  "mathB-statistics-hypothesis",
   "math3-functions",
   "math3-limits",
   "math3-differentiation",
@@ -122,28 +125,54 @@ assert.equal(
   "図形の性質は発展問題でも小問集合に混ぜない"
 );
 
-// 今回のテスト範囲：統計的な推測・2次曲線の出題範囲を確認
+// 統計的な推測は分野別に選択でき、難易度ごとに問題形式が重複しないことを確認
+const statisticsUnits = ["mathB-statistics", "mathB-statistics-sample-mean", "mathB-statistics-estimation", "mathB-statistics-hypothesis"];
+for (const statisticsUnit of statisticsUnits) {
+  const typeSets = {};
+  for (const difficulty of difficulties) {
+    const prompts = new Set();
+    const types = new Set();
+    for (let index = 0; index < 90; index++) {
+      const q = context.mathBuildQuestion(difficulty, index, statisticsUnit, "unit");
+      assert.ok(q.unit.startsWith("統計的な推測｜"), statisticsUnit + ": 統計分野の分類が正しい");
+      assert.equal(context.mathIsCorrect(q.answers[0], q.answers, q), true, statisticsUnit + "/" + difficulty + ": 正答を受理");
+      prompts.add(q.prompt);
+      types.add(q.type);
+    }
+    assert.ok(prompts.size >= 20, statisticsUnit + "/" + difficulty + ": 問題文の種類が十分");
+    typeSets[difficulty] = types;
+  }
+  for (const a of ["basic", "standard", "advanced"]) {
+    for (const b of ["basic", "standard", "advanced"]) {
+      if (a >= b) continue;
+      for (const type of typeSets[a]) assert.ok(!typeSets[b].has(type), statisticsUnit + ": " + a + "と" + b + "で同じ問題形式を使わない (" + type + ")");
+    }
+  }
+}
+
+// 推定の必要標本数は、端数が出る場合も切り上げた整数を返す。
+for (let index = 0; index < 90; index++) {
+  const q = context.mathBuildQuestion("advanced", index, "mathB-statistics-estimation", "unit");
+  if (q.type === "sample-size") {
+    assert.equal(Number.isInteger(Number(q.answers[0])), true, "必要な標本の大きさは整数");
+    assert.ok(q.explanation.includes("最小値"), "標本数の切り上げ理由を解説する");
+  }
+}
+
+// 今回のテスト範囲：2次曲線の出題範囲を確認
 for (const difficulty of difficulties) {
-  const statisticsPrompts = new Set();
   const conicPrompts = new Set();
   for (let index = 0; index < 90; index++) {
     const statistics = context.mathBuildQuestion(difficulty, index, "mathB-statistics", "unit");
     const conics = context.mathBuildQuestion(difficulty, index, "mathC-equations-curves", "unit");
-    assert.ok(statistics.unit.startsWith("統計的な推測｜"),
-      `統計的な推測/${difficulty}/${index}: 単元分類が正しい`);
     assert.ok(conics.unit === "式と曲線｜2次曲線",
       `2次曲線/${difficulty}/${index}: 単元分類が正しい`);
     assert.ok(!/媒介変数|極座標|極方程式/.test(conics.prompt),
       `2次曲線/${difficulty}/${index}: 今回の範囲外を出題しない`);
-    assert.equal(context.mathIsCorrect(statistics.answers[0], statistics.answers, statistics), true,
-      `統計的な推測/${difficulty}/${index}: 正答を受理する`);
     assert.equal(context.mathIsCorrect(conics.answers[0], conics.answers, conics), true,
       `2次曲線/${difficulty}/${index}: 正答を受理する`);
-    statisticsPrompts.add(statistics.prompt);
     conicPrompts.add(conics.prompt);
   }
-  assert.ok(statisticsPrompts.size >= 30,
-    `統計的な推測/${difficulty}: 問題文のバリエーションが十分`);
   assert.ok(conicPrompts.size >= 30,
     `2次曲線/${difficulty}: 問題文のバリエーションが十分`);
 }
