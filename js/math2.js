@@ -955,7 +955,7 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode, unitId = "mat
 
   if (type === "sample-size") {
     const sigma=[6,8,10,12,15][r(0,4)], error=[2,3,4,5][r(0,3)];
-    const answer=Math.pow(2*sigma/error,2);
+    const answer=Math.ceil(Math.pow(2*sigma/error,2));
     return make("母標準偏差が" + sigma + "。信頼係数約95％で母平均を推定するとき、誤差の幅を" +
       error + "以下にするために必要な標本の大きさnの最小値を求めよ（1.96を2とする）。",
       answer,"2σ/√n≦" + error + "よりn≧(2×" + sigma + "/" + error + ")²=" + answer + "。","推定");
@@ -970,8 +970,9 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode, unitId = "mat
   }
 
   if (type === "hypothesis-z" || type === "hypothesis-result" || type === "hypothesis-critical-mean") {
-    const mu0=50, sigma=10, n=100, se=sigma/Math.sqrt(n);
-    const observed=[49,51,53,54][r(0,3)], z=(observed-mu0)/se;
+    const mu0=[40,50,60][r(0,2)], rootN=[2,3,4,5][r(0,3)];
+    const sigma=rootN*[2,3][r(0,1)], n=rootN*rootN, se=sigma/rootN;
+    const observed=mu0+se*[-2,-1,1,2,3][r(0,4)], z=(observed-mu0)/se;
     if(type==="hypothesis-z") return make("母標準偏差10、標本の大きさ100、帰無仮説の母平均50とする。標本平均が" +
       observed + "のとき、検定統計量zを求めよ。",fmt(z),
       "z=(x̄−μ₀)/(σ/√n)=(" + observed + "−50)/(10/√100)=" + fmt(z) + "。","仮説検定");
