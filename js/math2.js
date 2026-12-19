@@ -814,8 +814,10 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
   });
 
   if (type === "expectation" || type === "variance") {
-    const values = [r(0, 3), r(0, 3) + 4, r(0, 3) + 8];
-    const probs = [0.2, 0.5, 0.3];
+    const base = r(0, 5);
+    const step = r(1, 3) * 2;
+    const values = [base, base + step, base + 2 * step];
+    const probs = [0.25, 0.5, 0.25];
     const mean = values.reduce((sum, value, i) => sum + value * probs[i], 0);
     const variance = values.reduce((sum, value, i) =>
       sum + probs[i] * Math.pow(value - mean, 2), 0);
@@ -830,7 +832,7 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
   }
 
   if (type === "binomial-mean" || type === "binomial-variance") {
-    const n = r(5, 16), p = [0.2, 0.25, 0.4, 0.5, 0.6][r(0, 4)];
+    const n = r(2, 8) * 4, p = 0.5;
     const answer = type === "binomial-mean" ? n * p : n * p * (1 - p);
     return make("成功確率 " + p + " の独立な試行を " + n +
       " 回行う。成功回数Xの" + (type === "binomial-mean" ? "期待値E(X)" : "分散V(X)") + "を求めよ。",
@@ -841,9 +843,9 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
   }
 
   if (type === "binomial-probability" || type === "binomial-at-least") {
-    const n = type === "binomial-probability" ? 4 : r(5, 9);
-    const p = type === "binomial-probability" ? 0.5 : [0.25, 0.4, 0.6][r(0, 2)];
-    const k = type === "binomial-probability" ? r(0, 4) : r(1, n - 1);
+    const n = 4;
+    const p = 0.5;
+    const k = type === "binomial-probability" ? r(0, 4) : r(1, 3);
     const choose = (nn, kk) => math2Choose(nn, kk);
     let answer = 0;
     if (type === "binomial-probability") {
@@ -893,8 +895,8 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
   }
 
   if (type === "standard-error" || type === "sample-mean-range") {
-    const sigma = [6, 8, 10, 12, 15][r(0, 4)];
-    const rootN = [2, 3, 4, 5, 6][r(0, 4)];
+    const rootN = [2, 3, 4, 5][r(0, 3)];
+    const sigma = rootN * r(2, 4);
     const n = rootN * rootN, se = sigma / rootN;
     if (type === "standard-error") {
       return make("母標準偏差が " + sigma + "、標本の大きさが " + n +
@@ -921,7 +923,7 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
   }
 
   if (type === "proportion-error") {
-    const p = [0.2, 0.25, 0.4, 0.5][r(0, 3)], n = [100, 400, 900][r(0, 2)];
+    const p = 0.5, n = [100, 400, 1600][r(0, 2)];
     const se = Math.sqrt(p * (1 - p) / n);
     return make("母比率を " + p + "、標本の大きさを " + n +
       " とするとき、標本比率の標準偏差を求めよ（小数第4位まで）。",
@@ -930,8 +932,8 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
   }
 
   if (type === "confidence-width" || type === "confidence-lower") {
-    const sigma = [4, 6, 8, 10, 12][r(0, 4)];
-    const rootN = [2, 3, 4, 5, 6][r(0, 4)];
+    const rootN = [2, 3, 4, 5][r(0, 3)];
+    const sigma = rootN * r(2, 4);
     const n = rootN * rootN, xbar = r(30, 70) * 2;
     const margin = 2 * sigma / rootN;
     const answer = type === "confidence-width" ? margin : xbar - margin;
@@ -946,7 +948,7 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
   }
 
   if (type === "sample-size") {
-    const sigma = [8, 10, 12, 15][r(0, 3)], error = [2, 2.5, 3, 4][r(0, 3)];
+    const sigma = [6, 8, 10, 12, 15][r(0, 4)], error = [2, 3, 4, 5][r(0, 3)];
     const n = Math.ceil(Math.pow(2 * sigma / error, 2));
     return make("母標準偏差が " + sigma +
       "。信頼係数約95％で母平均を推定するとき、誤差の幅を " + error +
@@ -1966,9 +1968,11 @@ function mathBuildMathCEquationsCurvesQuestion(difficulty, index, mode) {
       "(x−(" + h + "))の焦点のx座標を求めよ。",
       h+p, "焦点は頂点から右にpだけ進んだ(" + (h+p) + "," + k + ")。");
     if (type === "parabola-coordinate" || type === "parabola-point-coordinate") {
-      const y = r(-5, 5);
+      const multiplier = r(-2, 2);
+      const y = 2 * p * multiplier;
+      const x = p * multiplier * multiplier;
       return make("放物線y²=" + (4*p) + "x上でy=" + y + "のとき、x座標を求めよ。",
-        y*y/(4*p), "y²=4pxよりx=y²/(4p)=" + (y*y) + "/" + (4*p) + "。");
+        x, "y²=4pxよりx=y²/(4p)=" + (y*y) + "/" + (4*p) + "=" + x + "。");
     }
     if (type === "parabola-equation") return make("頂点(" + h + "," + k + ")、焦点(" + (h+p) + "," + k +
       ")の放物線を(y−k)²=A(x−h)と表す。Aを求めよ。",
@@ -2005,9 +2009,10 @@ function mathBuildMathCEquationsCurvesQuestion(difficulty, index, mode) {
       "+(y−(" + k + "))²/" + bb + "=1の焦点の正のx座標を求めよ。",
       h+c, "中心のx座標hに焦点距離cを加えて" + (h+c) + "。");
     if (type === "ellipse-point-coordinate") {
-      const x = r(-2,2);
+      const x = [0, a, -a][r(0, 2)];
+      const answer = x === 0 ? bb : 0;
       return make("楕円x²/" + aa + "+y²/" + bb + "=1上でx=" + x + "のとき、y²を求めよ。",
-        bb*(1-x*x/aa), "y²=b²(1−x²/a²)=" + bb + "×(1−" + (x*x) + "/" + aa + ")。");
+        answer, "y²=b²(1−x²/a²)=" + bb + "×(1−" + (x*x) + "/" + aa + ")=" + answer + "。");
     }
     if (type === "identify-ellipse") return make("x²/" + aa + "+y²/" + bb +
       "=1が表す2次曲線の種類を答えよ。", "楕円", "x²とy²の係数がともに正で分母が異なる標準形なので楕円。");
