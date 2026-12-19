@@ -970,8 +970,8 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode, unitId = "mat
   }
 
   if (type === "hypothesis-z" || type === "hypothesis-result" || type === "hypothesis-critical-mean") {
-    const mu0=[40,50,60][r(0,2)], rootN=[2,3,4,5][r(0,3)];
-    const sigma=rootN*[2,3][r(0,1)], n=rootN*rootN, se=sigma/rootN;
+    const mu0=[40,45,50,55,60,65,70,75][r(0,7)], rootN=[2,3,4,5,6,7][r(0,5)];
+    const sigma=rootN*[2,3,4,5][r(0,3)], n=rootN*rootN, se=sigma/rootN;
     const observed=mu0+se*[-2,-1,1,2,3][r(0,4)], z=(observed-mu0)/se;
     if(type==="hypothesis-z") return make("母標準偏差10、標本の大きさ100、帰無仮説の母平均50とする。標本平均が" +
       observed + "のとき、検定統計量zを求めよ。",fmt(z),
