@@ -1035,6 +1035,19 @@ function mathBuildAdvancedChallenge(index, unit) {
   }
 }
 
+// 数値だけを入れ替えた同型問題を同じ演習セットに混在させないためのテンプレートキー。
+function mathGetQuestionTemplateKey(question) {
+  if (!question || !question.prompt) return "";
+  const normalizedPrompt = String(question.prompt)
+    .normalize("NFKC")
+    .replace(/[−–—]/g, "-")
+    .replace(/[+-]?\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?/g, "#")
+    .replace(/\s+/g, " ")
+    .replace(/[、。．,]/g, "")
+    .trim();
+  return [String(question.unit || ""), normalizedPrompt].join("|");
+}
+
 function mathBuildQuestion(difficulty, index, unit, mode) {
   const advancedQuestion = difficulty === "advanced"
     ? mathBuildAdvancedChallenge(index, unit)
@@ -1502,21 +1515,26 @@ function startMathExercise() {
   }
 
   let questionIndex = 0;
+  const usedQuestionTemplates = new Set();
   orderedDifficulties.forEach((difficulty, difficultyIndex) => {
     const questionsForLevel = baseCount + (difficultyIndex < remainder ? 1 : 0);
     for (let localIndex = 0; localIndex < questionsForLevel; localIndex++) {
       const selectedUnit = unitSequence[questionIndex];
       let generatedIndex = localIndex;
       let question = null;
-      const maxAttempts = mode === "mixed" ? 200 : 1;
+      const maxAttempts = 160;
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        question = mathBuildQuestion(difficulty, generatedIndex, selectedUnit, mode);
-        if (mode !== "mixed" || mathIsMixedEligible(question)) break;
+        const candidate = mathBuildQuestion(difficulty, generatedIndex, selectedUnit, mode);
         generatedIndex++;
-        question = null;
+        if (!candidate || (mode === "mixed" && !mathIsMixedEligible(candidate))) continue;
+        const templateKey = mathGetQuestionTemplateKey(candidate);
+        if (!templateKey || usedQuestionTemplates.has(templateKey)) continue;
+        usedQuestionTemplates.add(templateKey);
+        question = candidate;
+        break;
       }
       if (!question) {
-        alert("小問集合向けの問題を十分に生成できませんでした。単元別問題演習をお試しください。");
+        alert("同じ形式の問題を避けながら指定数を用意できませんでした。出題数を減らすか、単元・難易度を増やしてください。");
         mathCurrentQuestions = [];
         return;
       }
