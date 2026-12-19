@@ -2758,3 +2758,31 @@ input[type="radio"] {
 }
 .daily-spaced-review-card[hidden],
 .daily-spaced-review-complete[hidden] { display: none !important; }
+
+
+/* 数学B「統計的な推測」の分野階層 */
+.math-statistics-subgroup {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--card-color, #fff);
+}
+
+.math-statistics-subgroup h4 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.math-statistics-subunit-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-color);
+}
+
+.math-statistics-subunit-list .instant-unit-option {
+  margin: 0;
+}
