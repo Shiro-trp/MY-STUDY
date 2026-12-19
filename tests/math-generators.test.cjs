@@ -215,7 +215,7 @@ const repeatedFallback = context.mathFindExerciseQuestion(
 );
 assert.ok(repeatedFallback, "完全重複しかなくても最終候補を返す");
 assert.equal(repeatedFallback.repeatFallback, true, "完全重複の最終フォールバックを明示する");
-assert.equal(fallbackAttempts, 40, "問題生成の再試行は40回で必ず終了する");
+assert.equal(fallbackAttempts, 400, "重複問題は同じ単元で400回まで再生成を試す");
 
 const unitQuestion = { prompt: "辺の長さをcmで求めよ。", answers: ["5"] };
 assert.equal(context.mathEvaluateAnswer("5", unitQuestion.answers, unitQuestion).status, "review",
