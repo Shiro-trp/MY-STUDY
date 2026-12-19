@@ -788,155 +788,198 @@ function mathBuildMathBSequencesQuestion(difficulty, index, mode) {
 
 function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
   const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
-  const basicTypes = ["expectation", "binomial-mean", "normal-z", "sample-mean"];
-  const standardTypes = [
-    "expectation", "variance", "binomial-mean", "binomial-probability",
-    "normal-z", "normal-range", "sample-mean", "standard-error"
+  const basic = [
+    "expectation", "variance", "binomial-mean", "binomial-variance",
+    "binomial-probability", "normal-z", "normal-x", "sample-mean",
+    "standard-error", "sample-proportion"
   ];
-  const advancedTypes = [
-    "variance", "binomial-probability", "normal-z", "normal-range",
-    "standard-error", "confidence-width", "hypothesis-critical"
+  const standard = [
+    ...basic, "binomial-at-least", "normal-range", "sample-mean-range",
+    "proportion-error", "confidence-width", "confidence-lower",
+    "hypothesis-z", "hypothesis-result"
   ];
-  const types = level === 0 ? basicTypes : level === 1 ? standardTypes : advancedTypes;
+  const advanced = [
+    "variance", "binomial-probability", "binomial-at-least", "normal-x",
+    "normal-range", "sample-mean-range", "proportion-error",
+    "confidence-width", "confidence-lower", "sample-size",
+    "hypothesis-z", "hypothesis-result", "proportion-hypothesis"
+  ];
+  const types = level === 0 ? basic : level === 1 ? standard : advanced;
   const type = types[index % types.length];
   const r = mathRandomInt;
   const fmt = value => String(Number(value.toFixed(4)));
+  const make = (prompt, answer, explanation, category) => ({
+    prompt, answers: [String(answer)], explanation,
+    unit: "統計的な推測｜" + category, type, mixedEligible: true
+  });
 
-  if (type === "expectation") {
-    const x1 = r(0, 2), x2 = x1 + 2, x3 = x2 + 2;
-    const p1 = 0.2, p2 = 0.5, p3 = 0.3;
-    const answer = x1 * p1 + x2 * p2 + x3 * p3;
-    return {
-      prompt: "確率変数Xが " + x1 + ", " + x2 + ", " + x3 + " をそれぞれ確率0.2, 0.5, 0.3でとるとき、期待値E(X)を求めよ。",
-      answers: [fmt(answer)],
-      explanation: "E(X) = " + x1 + "×0.2 + " + x2 + "×0.5 + " + x3 + "×0.3 = " + fmt(answer) + "。",
-      unit: "統計的な推測｜確率変数と期待値",
-      type,
-      mixedEligible: true
-    };
+  if (type === "expectation" || type === "variance") {
+    const values = [r(0, 3), r(0, 3) + 4, r(0, 3) + 8];
+    const probs = [0.2, 0.5, 0.3];
+    const mean = values.reduce((sum, value, i) => sum + value * probs[i], 0);
+    const variance = values.reduce((sum, value, i) =>
+      sum + probs[i] * Math.pow(value - mean, 2), 0);
+    const answer = type === "expectation" ? mean : variance;
+    return make("確率変数Xが " + values.join(", ") +
+      " をそれぞれ確率0.2, 0.5, 0.3でとる。 " +
+      (type === "expectation" ? "期待値E(X)" : "分散V(X)") + "を求めよ。",
+      fmt(answer), type === "expectation"
+        ? "E(X) = Σxp = " + fmt(mean) + "。"
+        : "E(X) = " + fmt(mean) + "。V(X) = E(X²) − {E(X)}² = " + fmt(variance) + "。",
+      "確率変数と確率分布");
   }
 
-  if (type === "variance") {
-    const low = r(0, 2), high = low + 2;
-    const p = 0.5;
-    const mean = (low + high) / 2;
-    const answer = p * Math.pow(low - mean, 2) + p * Math.pow(high - mean, 2);
-    return {
-      prompt: "確率変数Xは " + low + " と " + high + " をそれぞれ確率1/2でとる。Xの分散V(X)を求めよ。",
-      answers: [fmt(answer)],
-      explanation: "期待値は " + mean + "。分散は (( " + low + "−" + mean + ")² + (" + high + "−" + mean + ")²)÷2 = " + fmt(answer) + "。",
-      unit: "統計的な推測｜分散と標準偏差",
-      type,
-      mixedEligible: true
-    };
+  if (type === "binomial-mean" || type === "binomial-variance") {
+    const n = r(5, 16), p = [0.2, 0.25, 0.4, 0.5, 0.6][r(0, 4)];
+    const answer = type === "binomial-mean" ? n * p : n * p * (1 - p);
+    return make("成功確率 " + p + " の独立な試行を " + n +
+      " 回行う。成功回数Xの" + (type === "binomial-mean" ? "期待値E(X)" : "分散V(X)") + "を求めよ。",
+      fmt(answer), type === "binomial-mean"
+        ? "二項分布B(n,p)の期待値はnp = " + fmt(answer) + "。"
+        : "二項分布B(n,p)の分散はnp(1−p) = " + fmt(answer) + "。",
+      "二項分布");
   }
 
-  if (type === "binomial-mean") {
-    const n = r(4, 12), p = [0.25, 0.5][r(0, 1)];
-    const answer = n * p;
-    return {
-      prompt: "成功確率 " + p + " の独立な試行を " + n + " 回行う。成功回数Xの期待値E(X)を求めよ。",
-      answers: [fmt(answer)],
-      explanation: "二項分布B(n,p)の期待値はnp。よって " + n + "×" + p + " = " + fmt(answer) + "。",
-      unit: "統計的な推測｜二項分布",
-      type,
-      mixedEligible: true
-    };
+  if (type === "binomial-probability" || type === "binomial-at-least") {
+    const n = type === "binomial-probability" ? 4 : r(5, 9);
+    const p = type === "binomial-probability" ? 0.5 : [0.25, 0.4, 0.6][r(0, 2)];
+    const k = type === "binomial-probability" ? r(0, 4) : r(1, n - 1);
+    const choose = (nn, kk) => math2Choose(nn, kk);
+    let answer = 0;
+    if (type === "binomial-probability") {
+      answer = choose(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
+    } else {
+      for (let j = k; j <= n; j++) {
+        answer += choose(n, j) * Math.pow(p, j) * Math.pow(1 - p, n - j);
+      }
+    }
+    return make("成功確率 " + p + " の独立な試行を " + n +
+      " 回行う。成功回数Xについて、" +
+      (type === "binomial-probability" ? "P(X=" + k + ")" : "P(X≧" + k + ")") +
+      " を求めよ（小数で答えよ）。",
+      fmt(answer), type === "binomial-probability"
+        ? "二項分布より nCk・p^k・(1−p)^(n−k) = " + fmt(answer) + "。"
+        : "P(X=" + k + ") から P(X=" + n + ") までを加えると " + fmt(answer) + "。",
+      "二項分布");
   }
 
-  if (type === "binomial-probability") {
-    const n = 4, k = r(0, 4);
-    const choose = (a, b) => {
-      let value = 1;
-      for (let i = 1; i <= b; i++) value = value * (a - i + 1) / i;
-      return value;
-    };
-    const answer = choose(n, k) / Math.pow(2, n);
-    return {
-      prompt: "成功確率1/2の独立な試行を4回行う。成功回数Xがちょうど" + k + "回となる確率P(X=" + k + ")を求めよ（小数で答えよ）。",
-      answers: [fmt(answer)],
-      explanation: "二項分布より P(X=" + k + ") = ₄C" + k + " × (1/2)^4 = " + fmt(answer) + "。",
-      unit: "統計的な推測｜二項分布",
-      type,
-      mixedEligible: true
-    };
-  }
-
-  if (type === "normal-z") {
-    const mean = r(40, 60) * 2, sd = r(2, 6) * 2, z = [-2, -1, 1, 2][r(0, 3)];
-    const value = mean + z * sd;
-    return {
-      prompt: "平均 " + mean + "、標準偏差 " + sd + " の正規分布に従う確率変数Xについて、X = " + value + " のとき標準化した値zを求めよ。",
-      answers: [String(z)],
-      explanation: "z = (x−μ)/σ = (" + value + "−" + mean + ")÷" + sd + " = " + z + "。",
-      unit: "統計的な推測｜正規分布と標準化",
-      type,
-      mixedEligible: true
-    };
+  if (type === "normal-z" || type === "normal-x") {
+    const mean = r(40, 70) * 2, sd = r(3, 8) * 2;
+    const z = [-2, -1, 1, 2][r(0, 3)];
+    const x = mean + z * sd;
+    return make(type === "normal-z"
+      ? "平均 " + mean + "、標準偏差 " + sd + " の正規分布に従うXについて、X=" + x + " のとき標準化した値zを求めよ。"
+      : "平均 " + mean + "、標準偏差 " + sd + " の正規分布に従うXについて、標準化した値がz=" + z + " となるXの値を求めよ。",
+      type === "normal-z" ? z : x,
+      type === "normal-z"
+        ? "z=(x−μ)/σ=(" + x + "−" + mean + ")÷" + sd + "=" + z + "。"
+        : "x=μ+zσ=" + mean + "+(" + z + ")×" + sd + "=" + x + "。",
+      "正規分布と標準化");
   }
 
   if (type === "normal-range") {
-    const z = [1, 2][r(0, 1)];
-    const percentage = z === 1 ? 68 : 95;
-    return {
-      prompt: "正規分布において、平均から標準偏差の " + z + " 倍以内にデータが含まれる割合は約何％か（経験則による近似値）。",
-      answers: [String(percentage)],
-      explanation: "正規分布の経験則より、平均±1σには約68％、平均±2σには約95％が含まれる。",
-      unit: "統計的な推測｜正規分布の性質",
-      type,
-      mixedEligible: true
-    };
+    const z = [1, 2][r(0, 1)], percent = z === 1 ? 68 : 95;
+    return make("正規分布で、平均から標準偏差の " + z +
+      " 倍以内にデータが含まれる割合は約何％か（経験則）。",
+      percent, "正規分布の経験則より、平均±" + z + "σには約" + percent + "％が含まれる。",
+      "正規分布の性質");
   }
 
   if (type === "sample-mean") {
-    const populationMean = r(10, 30) * 5, n = [4, 9, 16, 25][r(0, 3)];
-    return {
-      prompt: "母平均が " + populationMean + " の母集団から大きさ " + n + " の無作為標本を抽出する。標本平均の期待値を求めよ。",
-      answers: [String(populationMean)],
-      explanation: "標本平均の期待値は母平均に等しいため、" + populationMean + "。",
-      unit: "統計的な推測｜標本平均",
-      type,
-      mixedEligible: true
-    };
+    const mean = r(12, 40) * 5;
+    return make("母平均が " + mean + " の母集団から無作為標本を抽出する。標本平均の期待値を求めよ。",
+      mean, "標本平均の期待値は母平均に等しいため " + mean + "。",
+      "標本平均の分布");
   }
 
-  if (type === "standard-error") {
-    const sigma = [4, 6, 8, 10][r(0, 3)], rootN = [2, 3, 4, 5][r(0, 3)];
-    const n = rootN * rootN, answer = sigma / rootN;
-    return {
-      prompt: "母標準偏差が " + sigma + "、標本の大きさが " + n + " のとき、標本平均の標準偏差を求めよ。",
-      answers: [fmt(answer)],
-      explanation: "標本平均の標準偏差は σ/√n。よって " + sigma + "÷√" + n + " = " + fmt(answer) + "。",
-      unit: "統計的な推測｜標本平均の分布",
-      type,
-      mixedEligible: true
-    };
+  if (type === "standard-error" || type === "sample-mean-range") {
+    const sigma = [6, 8, 10, 12, 15][r(0, 4)];
+    const rootN = [2, 3, 4, 5, 6][r(0, 4)];
+    const n = rootN * rootN, se = sigma / rootN;
+    if (type === "standard-error") {
+      return make("母標準偏差が " + sigma + "、標本の大きさが " + n +
+        " のとき、標本平均の標準偏差を求めよ。",
+        fmt(se), "標本平均の標準偏差はσ/√n=" + sigma + "/√" + n + "=" + fmt(se) + "。",
+        "標本平均の分布");
+    }
+    const multiple = [1, 2][r(0, 1)];
+    return make("母標準偏差 " + sigma + "、標本の大きさ " + n +
+      " のとき、標本平均が母平均から " + fmt(multiple * se) +
+      " 以内に入る割合は約何％か（正規分布の経験則）。",
+      multiple === 1 ? 68 : 95,
+      "標本平均の標準偏差はσ/√n=" + fmt(se) +
+        "。平均±" + multiple + "標準偏差なので約" + (multiple === 1 ? 68 : 95) + "％。",
+      "標本平均の分布");
   }
 
-  if (type === "confidence-width") {
-    const sigma = [4, 6, 8, 10][r(0, 3)], rootN = [2, 4, 5][r(0, 2)];
-    const n = rootN * rootN, answer = 2 * sigma / rootN;
-    return {
-      prompt: "母標準偏差 " + sigma + "、標本の大きさ " + n + " とする。信頼係数約95％の母平均の信頼区間を正規分布で近似するとき、標本平均から上下にとる幅を求めよ（1.96を2とする）。",
-      answers: [fmt(answer)],
-      explanation: "誤差の幅は約2σ/√n。よって 2×" + sigma + "÷" + rootN + " = " + fmt(answer) + "。",
-      unit: "統計的な推測｜母平均の推定",
-      type,
-      mixedEligible: true
-    };
+  if (type === "sample-proportion") {
+    const n = [40, 50, 80, 100][r(0, 3)], count = r(10, n - 10);
+    return make("大きさ " + n + " の標本で、ある性質をもつものが " + count +
+      " 個あった。標本比率を求めよ（小数で答えよ）。",
+      fmt(count / n), "標本比率は " + count + "/" + n + "=" + fmt(count / n) + "。",
+      "母比率の推定");
   }
 
-  const critical = 1.96;
-  return {
-    prompt: "母平均に関する両側検定を有意水準5％で行う。標準正規分布を用いるとき、棄却域の境界となる標準化統計量の絶対値（小数第2位まで）を求めよ。",
-    answers: [String(critical)],
-    explanation: "標準正規分布の両側5％点は約±1.96。したがって境界値の絶対値は1.96。",
-    unit: "統計的な推測｜仮説検定",
-    type: "hypothesis-critical",
-    mixedEligible: true
-  };
+  if (type === "proportion-error") {
+    const p = [0.2, 0.25, 0.4, 0.5][r(0, 3)], n = [100, 400, 900][r(0, 2)];
+    const se = Math.sqrt(p * (1 - p) / n);
+    return make("母比率を " + p + "、標本の大きさを " + n +
+      " とするとき、標本比率の標準偏差を求めよ（小数第4位まで）。",
+      fmt(se), "標本比率の標準偏差は√{p(1−p)/n}=" + fmt(se) + "。",
+      "母比率の推定");
+  }
+
+  if (type === "confidence-width" || type === "confidence-lower") {
+    const sigma = [4, 6, 8, 10, 12][r(0, 4)];
+    const rootN = [2, 3, 4, 5, 6][r(0, 4)];
+    const n = rootN * rootN, xbar = r(30, 70) * 2;
+    const margin = 2 * sigma / rootN;
+    const answer = type === "confidence-width" ? margin : xbar - margin;
+    return make("標本平均 " + xbar + "、母標準偏差 " + sigma + "、標本の大きさ " + n +
+      " とする。信頼係数約95％の母平均の信頼区間について、" +
+      (type === "confidence-width" ? "標本平均から片側の幅" : "下端") +
+      "を求めよ（1.96を2とする）。",
+      fmt(answer), "誤差の幅は2σ/√n=" + fmt(margin) + "。" +
+        (type === "confidence-width" ? "片側の幅は" + fmt(margin) + "。"
+          : "下端はx̄−2σ/√n=" + xbar + "−" + fmt(margin) + "=" + fmt(answer) + "。"),
+      "母平均の推定");
+  }
+
+  if (type === "sample-size") {
+    const sigma = [8, 10, 12, 15][r(0, 3)], error = [2, 2.5, 3, 4][r(0, 3)];
+    const n = Math.ceil(Math.pow(2 * sigma / error, 2));
+    return make("母標準偏差が " + sigma +
+      "。信頼係数約95％で母平均を推定するとき、誤差の幅を " + error +
+      " 以下にするために必要な標本の大きさnの最小値を求めよ（1.96を2とする）。",
+      n, "2σ/√n≦" + error + " を解くとn≧(2×" + sigma + "/" + error + ")²。最小の整数は" + n + "。",
+      "母平均の推定");
+  }
+
+  if (type === "hypothesis-z" || type === "hypothesis-result") {
+    const mu0 = 50, sigma = 10, n = 100;
+    const observed = [49, 51, 53, 54][r(0, 3)];
+    const z = (observed - mu0) / (sigma / Math.sqrt(n));
+    if (type === "hypothesis-z") {
+      return make("母標準偏差10、標本の大きさ100、帰無仮説の母平均50とする。標本平均が " +
+        observed + " のとき、検定統計量zを求めよ。",
+        fmt(z), "z=(x̄−μ₀)/(σ/√n)=(" + observed + "−50)/(10/√100)=" + fmt(z) + "。",
+        "仮説検定");
+    }
+    const reject = Math.abs(z) > 1.96;
+    return make("母標準偏差10、標本の大きさ100、帰無仮説の母平均50とする。標本平均が " +
+      observed + " のとき、有意水準5％の両側検定で帰無仮説をどう判断するか。",
+      reject ? "棄却する" : "棄却しない",
+      "検定統計量z=" + fmt(z) + "。棄却域は|z|>1.96なので「" +
+        (reject ? "棄却する" : "棄却しない") + "」。",
+      "仮説検定");
+  }
+
+  const n = 100, p = 0.5, observed = 56;
+  const z = (observed / n - p) / Math.sqrt(p * (1 - p) / n);
+  return make("母比率の帰無仮説をp=0.5、標本の大きさを100とする。標本で56個が該当したとき、標本比率の検定統計量zを求めよ。",
+    fmt(z), "z=(0.56−0.5)/√{0.5×0.5/100}=" + fmt(z) + "。",
+    "仮説検定");
 }
-
 
 
 // ===================================
@@ -1881,124 +1924,126 @@ function mathBuildMathCComplexPlaneQuestion(difficulty, index, mode) {
 
 function mathBuildMathCEquationsCurvesQuestion(difficulty, index, mode) {
   const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
-  const basicTypes = ["ellipse-focus-square", "parabola-focus", "parameter-x", "parameter-y"];
-  const allTypes = [
-    ...basicTypes, "hyperbola-focus-square", "ellipse-axis-square",
-    "parabola-parameter", "parameter-eliminate-x", "polar-radius",
-    "polar-cartesian-x", "polar-cartesian-y", "polar-circle-center"
+  const basic = [
+    "parabola-focus", "parabola-directrix", "parabola-latus",
+    "ellipse-c2", "ellipse-major", "ellipse-minor",
+    "hyperbola-c2", "hyperbola-asymptote",
+    "identify-parabola", "identify-ellipse", "identify-hyperbola", "ellipse-eccentricity"
   ];
-  const types = level === 0 ? basicTypes : allTypes;
+  const standard = [
+    ...basic, "parabola-vertex", "parabola-shift-focus", "parabola-coordinate",
+    "ellipse-focus", "ellipse-center", "ellipse-axis-direction",
+    "hyperbola-focus", "hyperbola-center", "hyperbola-axis",
+    "ellipse-find-b2", "hyperbola-find-b2"
+  ];
+  const advanced = [
+    ...standard, "parabola-equation", "ellipse-equation", "hyperbola-equation",
+    "translated-parabola-focus", "translated-ellipse-focus",
+    "hyperbola-shift-asymptote", "ellipse-point-coordinate",
+    "parabola-point-coordinate", "conic-identification"
+  ];
+  const types = level === 0 ? basic : level === 1 ? standard : advanced;
   const type = types[index % types.length];
   const r = mathRandomInt;
+  const make = (prompt, answer, explanation) => ({
+    prompt, answers: [String(answer)], explanation,
+    unit: "式と曲線｜2次曲線", type, mixedEligible: true
+  });
+  const triples = [[5, 4, 3], [13, 12, 5], [10, 8, 6], [17, 15, 8]];
+  const triple = () => triples[r(0, triples.length - 1)];
 
-  if (type === "ellipse-focus-square") {
-    const a = r(3, 8), b = r(1, a - 1);
-    const value = a * a - b * b;
-    return {
-      prompt: "楕円 x²/" + (a * a) + " + y²/" + (b * b) + " = 1 の焦点の x 座標を c、原点からの距離を c とする。c² を求めよ。",
-      answers: [String(value)],
-      explanation: "楕円では c² = a² − b² = " + (a * a) + " − " + (b * b) + " = " + value + "。",
-      unit: "式と曲線｜2次曲線",
-      type,
-      mixedEligible: true
-    };
+  if (type.startsWith("parabola") || type === "identify-parabola" || type === "translated-parabola-focus") {
+    const p = r(1, 8), h = r(-4, 4), k = r(-4, 4);
+    if (type === "parabola-focus") return make("放物線y²=" + (4*p) + "xの焦点のx座標を求めよ。",
+      p, "y²=4pxの焦点は(p,0)。よってx座標は" + p + "。");
+    if (type === "parabola-directrix") return make("放物線y²=" + (4*p) + "xの準線をx=mとする。mを求めよ。",
+      -p, "準線はx=−pなのでm=" + (-p) + "。");
+    if (type === "parabola-latus") return make("放物線y²=" + (4*p) + "xの通径の長さを求めよ。",
+      4*p, "通径の長さは4p=" + (4*p) + "。");
+    if (type === "parabola-vertex") return make("(y−(" + k + "))²=" + (4*p) + "(x−(" + h + "))の頂点のy座標を求めよ。",
+      k, "頂点は(" + h + "," + k + ")。");
+    if (type === "parabola-shift-focus" || type === "translated-parabola-focus") return make("(y−(" + k + "))²=" + (4*p) +
+      "(x−(" + h + "))の焦点のx座標を求めよ。",
+      h+p, "焦点は頂点から右にpだけ進んだ(" + (h+p) + "," + k + ")。");
+    if (type === "parabola-coordinate" || type === "parabola-point-coordinate") {
+      const y = r(-5, 5);
+      return make("放物線y²=" + (4*p) + "x上でy=" + y + "のとき、x座標を求めよ。",
+        y*y/(4*p), "y²=4pxよりx=y²/(4p)=" + (y*y) + "/" + (4*p) + "。");
+    }
+    if (type === "parabola-equation") return make("頂点(" + h + "," + k + ")、焦点(" + (h+p) + "," + k +
+      ")の放物線を(y−k)²=A(x−h)と表す。Aを求めよ。",
+      4*p, "焦点までの距離はpなのでA=4p=" + (4*p) + "。");
+    if (type === "identify-parabola") return make("x²=" + (4*p) + "yが表す2次曲線の種類を答えよ。",
+      "放物線", "x²=4pyの形なので放物線。");
   }
 
-  if (type === "hyperbola-focus-square") {
-    const a = r(1, 5), b = r(1, 5);
-    const value = a * a + b * b;
-    return {
-      prompt: "双曲線 x²/" + (a * a) + " − y²/" + (b * b) + " = 1 の焦点の x 座標を c、原点からの距離を c とする。c² を求めよ。",
-      answers: [String(value)],
-      explanation: "双曲線では c² = a² + b² = " + (a * a) + " + " + (b * b) + " = " + value + "。",
-      unit: "式と曲線｜2次曲線",
-      type,
-      mixedEligible: true
-    };
+  if (type.startsWith("ellipse") || type === "identify-ellipse" || type === "translated-ellipse-focus") {
+    const [a,b,c] = triple(), aa = a*a, bb = b*b;
+    const h = r(-4,4), k = r(-4,4);
+    if (type === "ellipse-c2") return make("楕円x²/" + aa + "+y²/" + bb + "=1の焦点距離cについてc²を求めよ。",
+      c*c, "楕円ではc²=a²−b²=" + aa + "−" + bb + "=" + (c*c) + "。");
+    if (type === "ellipse-major") return make("楕円x²/" + aa + "+y²/" + bb + "=1の長軸の長さを求めよ。",
+      2*a, "a>bなので長軸の長さは2a=" + (2*a) + "。");
+    if (type === "ellipse-minor") return make("楕円x²/" + aa + "+y²/" + bb + "=1の短軸の長さを求めよ。",
+      2*b, "短軸の長さは2b=" + (2*b) + "。");
+    if (type === "ellipse-eccentricity") return make("楕円x²/" + aa + "+y²/" + bb + "=1の離心率eを求めよ（分数でよい）。",
+      mathFraction(c,a), "e=c/a=" + c + "/" + a + "=" + mathFraction(c,a) + "。");
+    if (type === "ellipse-focus") return make("楕円x²/" + aa + "+y²/" + bb + "=1の焦点の正のx座標を求めよ。",
+      c, "焦点距離c=√(a²−b²)=" + c + "。");
+    if (type === "ellipse-center") return make("(x−(" + h + "))²/" + aa + "+(y−(" + k + "))²/" + bb +
+      "=1の中心のx座標を求めよ。", h, "中心は(" + h + "," + k + ")。");
+    if (type === "ellipse-axis-direction") return make("楕円x²/" + bb + "+y²/" + aa +
+      "=1の長軸はx軸・y軸のどちらに平行か答えよ。",
+      "y", "分母が大きいy方向が長軸。");
+    if (type === "ellipse-find-b2") return make("焦点が(±" + c + ",0)、長半径が" + a +
+      "の楕円をx²/" + aa + "+y²/B=1と表す。Bを求めよ。",
+      bb, "c²=a²−b²よりb²=a²−c²=" + aa + "−" + c*c + "=" + bb + "。");
+    if (type === "ellipse-equation") return make("焦点が(±" + c + ",0)、長半径が" + a +
+      "の楕円について、x²/" + aa + "+y²/B=1のBを求めよ。",
+      bb, "b²=a²−c²=" + aa + "−" + c*c + "=" + bb + "。");
+    if (type === "translated-ellipse-focus") return make("(x−(" + h + "))²/" + aa +
+      "+(y−(" + k + "))²/" + bb + "=1の焦点の正のx座標を求めよ。",
+      h+c, "中心のx座標hに焦点距離cを加えて" + (h+c) + "。");
+    if (type === "ellipse-point-coordinate") {
+      const x = r(-2,2);
+      return make("楕円x²/" + aa + "+y²/" + bb + "=1上でx=" + x + "のとき、y²を求めよ。",
+        bb*(1-x*x/aa), "y²=b²(1−x²/a²)=" + bb + "×(1−" + (x*x) + "/" + aa + ")。");
+    }
+    if (type === "identify-ellipse") return make("x²/" + aa + "+y²/" + bb +
+      "=1が表す2次曲線の種類を答えよ。", "楕円", "x²とy²の係数がともに正で分母が異なる標準形なので楕円。");
   }
 
-  if (type === "ellipse-axis-square") {
-    const a = r(2, 8), b = r(1, 7);
-    const major = Math.max(a, b), minor = Math.min(a, b);
-    return {
-      prompt: "楕円 x²/" + (a * a) + " + y²/" + (b * b) + " = 1 の長軸の長さの2乗を求めよ。",
-      answers: [String(4 * major * major)],
-      explanation: "長軸の長さは 2×" + major + "。その2乗は " + (4 * major * major) + "。",
-      unit: "式と曲線｜2次曲線",
-      type,
-      mixedEligible: true
-    };
+  if (type.startsWith("hyperbola") || type === "identify-hyperbola") {
+    const [a,b,c] = triple(), aa = a*a, bb = b*b;
+    const h = r(-4,4), k = r(-4,4);
+    if (type === "hyperbola-c2") return make("双曲線x²/" + aa + "−y²/" + bb + "=1の焦点距離cについてc²を求めよ。",
+      c*c, "双曲線ではc²=a²+b²=" + aa + "+" + bb + "=" + (c*c) + "。");
+    if (type === "hyperbola-asymptote") return make("双曲線x²/" + aa + "−y²/" + bb +
+      "=1の漸近線y=±(b/a)xの正の傾きを求めよ。",
+      mathFraction(b,a), "漸近線の正の傾きはb/a=" + mathFraction(b,a) + "。");
+    if (type === "hyperbola-focus") return make("双曲線x²/" + aa + "−y²/" + bb + "=1の焦点の正のx座標を求めよ。",
+      c, "焦点距離c=√(a²+b²)=" + c + "。");
+    if (type === "hyperbola-center") return make("(x−(" + h + "))²/" + aa + "−(y−(" + k + "))²/" + bb +
+      "=1の中心のy座標を求めよ。", k, "中心は(" + h + "," + k + ")。");
+    if (type === "hyperbola-axis") return make("双曲線x²/" + aa + "−y²/" + bb + "=1の実軸の長さを求めよ。",
+      2*a, "実軸の長さは2a=" + (2*a) + "。");
+    if (type === "hyperbola-find-b2" || type === "hyperbola-equation") return make("双曲線x²/" + aa +
+      "−y²/B=1の焦点距離が" + c + "である。Bを求めよ。",
+      bb, "c²=a²+b²よりb²=c²−a²=" + c*c + "−" + aa + "=" + bb + "。");
+    if (type === "hyperbola-shift-asymptote") return make("(x−(" + h + "))²/" + aa +
+      "−(y−(" + k + "))²/" + bb + "=1の漸近線の正の傾きを求めよ。",
+      mathFraction(b,a), "平行移動しても傾きは変わらずb/a=" + mathFraction(b,a) + "。");
+    if (type === "identify-hyperbola") return make("x²/" + aa + "−y²/" + bb +
+      "=1が表す2次曲線の種類を答えよ。", "双曲線", "x²とy²の項の符号が異なる標準形なので双曲線。");
   }
 
-  if (type === "parabola-focus" || type === "parabola-parameter") {
-    const p = r(1, 8);
-    return {
-      prompt: "放物線 y² = " + (4 * p) + "x の焦点の x 座標を求めよ。",
-      answers: [String(p)],
-      explanation: "標準形 y² = 4px の焦点は (p, 0)。したがって x 座標は " + p + "。",
-      unit: "式と曲線｜2次曲線",
-      type,
-      mixedEligible: true
-    };
+  if (type === "conic-identification") {
+    const kind = ["放物線","楕円","双曲線"][r(0,2)];
+    const prompt = kind === "放物線" ? "y²=8x" : kind === "楕円" ? "x²/25+y²/16=1" : "x²/25−y²/16=1";
+    return make("方程式 " + prompt + " が表す2次曲線の種類を答えよ。",
+      kind, "標準形を見分けると " + kind + "。");
   }
 
-  if (type === "parameter-x" || type === "parameter-y" || type === "parameter-eliminate-x") {
-    const a = r(1, 6), b = r(1, 6);
-    const angle = [0, 90, 180, 270][r(0, 3)];
-    const x = a * [1, 0, -1, 0][angle / 90];
-    const y = b * [0, 1, 0, -1][angle / 90];
-    const askY = type === "parameter-y";
-    const prompt = type === "parameter-eliminate-x"
-      ? "媒介変数表示 x = " + a + "cos t、y = " + b + "sin t において、t = " + angle + "° のときの x 座標を求めよ。"
-      : "媒介変数表示 x = " + a + "cos t、y = " + b + "sin t において、t = " + angle + "° のときの " + (askY ? "y" : "x") + " 座標を求めよ。";
-    const value = askY ? y : x;
-    return {
-      prompt,
-      answers: [String(value)],
-      explanation: (askY ? "y = " : "x = ") + (askY ? b : a) + (askY ? "sin " : "cos ") + angle + "° = " + value + "。",
-      unit: "式と曲線｜媒介変数表示",
-      type,
-      mixedEligible: true
-    };
-  }
-
-  if (type === "polar-radius") {
-    const radius = r(1, 9);
-    const angle = [0, 90, 180, 270][r(0, 3)];
-    return {
-      prompt: "極座標 (r, θ) = (" + radius + ", " + angle + "°) の r の値を答えよ。",
-      answers: [String(radius)],
-      explanation: "極座標の第1成分 r は原点からの距離なので " + radius + "。",
-      unit: "式と曲線｜極座標と極方程式",
-      type,
-      mixedEligible: true
-    };
-  }
-
-  if (type === "polar-cartesian-x" || type === "polar-cartesian-y") {
-    const radius = r(1, 8);
-    const angle = [0, 90, 180, 270][r(0, 3)];
-    const askY = type === "polar-cartesian-y";
-    const value = askY
-      ? radius * [0, 1, 0, -1][angle / 90]
-      : radius * [1, 0, -1, 0][angle / 90];
-    return {
-      prompt: "極座標 (r, θ) = (" + radius + ", " + angle + "°) を直交座標に直す。点の " + (askY ? "y" : "x") + " 座標を求めよ。",
-      answers: [String(value)],
-      explanation: "x = r cosθ、y = r sinθ より、求める座標は " + value + "。",
-      unit: "式と曲線｜極座標と極方程式",
-      type,
-      mixedEligible: true
-    };
-  }
-
-  const radius = r(1, 8);
-  return {
-    prompt: "極方程式 r = " + (2 * radius) + "cosθ が表す円の中心の x 座標を求めよ。",
-    answers: [String(radius)],
-    explanation: "r = 2a cosθ は x² + y² = 2ax、すなわち (x−a)² + y² = a²。中心の x 座標は a = " + radius + "。",
-    unit: "式と曲線｜極座標と極方程式",
-    type: "polar-circle-center",
-    mixedEligible: true
-  };
+  return make("楕円x²/25+y²/16=1の焦点距離cを求めよ。",
+    3, "c²=25−16=9よりc=3。");
 }
