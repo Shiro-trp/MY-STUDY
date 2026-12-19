@@ -186,6 +186,35 @@ assert.notEqual(context.mathGetQuestionTemplateKey(templateA),
   context.mathGetQuestionTemplateKey({ ...templateA, prompt: "正規分布の標準化した値を求めよ。" }),
   "異なる解法パターンは別テンプレートとして扱う");
 
+
+// 同一形式の問題しか残っていない場合は、数値違いをフォールバックとして採用する。
+const usedTemplates = new Set([context.mathGetQuestionTemplateKey(templateA)]);
+const usedPrompts = new Set([context.mathGetQuestionPromptKey(templateA)]);
+const variedFallback = context.mathFindExerciseQuestion(
+  "basic", 0, "統計的な推測｜二項分布", "unit", usedTemplates, usedPrompts,
+  (_difficulty, index) => ({
+    unit: "統計的な推測｜二項分布",
+    prompt: "成功確率 0." + (index + 1) + " の試行を " + (index + 2) + " 回行う。期待値を求めよ。",
+    answers: ["1"]
+  })
+);
+assert.ok(variedFallback, "同じ形式でも数値違いの問題を採用する");
+assert.equal(variedFallback.templateFallback, true, "形式重複のフォールバックを明示する");
+assert.equal(variedFallback.repeatFallback, undefined, "数値違いの問題は完全重複扱いにしない");
+
+// 完全に同じ問題しか生成できない場合も、上限回数で処理を終えて演習を止めない。
+let fallbackAttempts = 0;
+const repeatedFallback = context.mathFindExerciseQuestion(
+  "basic", 0, "統計的な推測｜二項分布", "unit", new Set(), new Set(),
+  () => {
+    fallbackAttempts++;
+    return { ...templateA, answers: ["4"] };
+  }
+);
+assert.ok(repeatedFallback, "完全重複しかなくても最終候補を返す");
+assert.equal(repeatedFallback.repeatFallback, true, "完全重複の最終フォールバックを明示する");
+assert.equal(fallbackAttempts, 40, "問題生成の再試行は40回で必ず終了する");
+
 const unitQuestion = { prompt: "辺の長さをcmで求めよ。", answers: ["5"] };
 assert.equal(context.mathEvaluateAnswer("5", unitQuestion.answers, unitQuestion).status, "review",
   "必要な単位が抜けている場合は要確認");
