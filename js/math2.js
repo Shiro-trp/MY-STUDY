@@ -786,25 +786,32 @@ function mathBuildMathBSequencesQuestion(difficulty, index, mode) {
 // 確率分布・二項分布・正規分布・標本・推定・検定の短答問題。
 // ===================================
 
-function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
+function mathBuildMathBStatisticsQuestion(difficulty, index, mode, unitId = "mathB-statistics") {
   const level = difficulty === "basic" ? 0 : difficulty === "standard" ? 1 : 2;
-  const basic = [
-    "expectation", "variance", "binomial-mean", "binomial-variance",
-    "binomial-probability", "normal-z", "normal-x", "sample-mean",
-    "standard-error", "sample-proportion"
-  ];
-  const standard = [
-    ...basic, "binomial-at-least", "normal-range", "sample-mean-range",
-    "proportion-error", "confidence-width", "confidence-lower",
-    "hypothesis-z", "hypothesis-result"
-  ];
-  const advanced = [
-    "variance", "binomial-probability", "binomial-at-least", "normal-x",
-    "normal-range", "sample-mean-range", "proportion-error",
-    "confidence-width", "confidence-lower", "sample-size",
-    "hypothesis-z", "hypothesis-result", "proportion-hypothesis"
-  ];
-  const types = level === 0 ? basic : level === 1 ? standard : advanced;
+  const topicTypes = {
+    "mathB-statistics": {
+      basic: ["expectation", "variance", "binomial-mean", "binomial-variance", "binomial-probability", "normal-z", "normal-x", "sample-mean", "standard-error", "sample-proportion"],
+      standard: ["binomial-at-least", "normal-range", "sample-mean-range", "sample-mean-z", "proportion-error", "confidence-width", "confidence-lower", "hypothesis-result"],
+      advanced: ["expectation-unknown-probability", "binomial-reverse-n", "normal-threshold", "sample-mean-required-n", "confidence-upper", "sample-size", "hypothesis-critical-mean", "proportion-hypothesis"]
+    },
+    "mathB-statistics-sample-mean": {
+      basic: ["sample-mean", "standard-error"],
+      standard: ["sample-mean-range", "sample-mean-z"],
+      advanced: ["sample-mean-required-n", "sample-mean-backsolve"]
+    },
+    "mathB-statistics-estimation": {
+      basic: ["sample-proportion"],
+      standard: ["confidence-width", "confidence-lower", "proportion-error"],
+      advanced: ["confidence-upper", "sample-size", "proportion-margin-reverse"]
+    },
+    "mathB-statistics-hypothesis": {
+      basic: ["hypothesis-z"],
+      standard: ["hypothesis-result"],
+      advanced: ["hypothesis-critical-mean", "proportion-hypothesis"]
+    }
+  };
+  const levelName = level === 0 ? "basic" : level === 1 ? "standard" : "advanced";
+  const types = topicTypes[unitId]?.[levelName] || topicTypes["mathB-statistics"][levelName];
   const type = types[index % types.length];
   const r = mathRandomInt;
   const fmt = value => String(Number(value.toFixed(4)));
@@ -814,175 +821,182 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
   });
 
   if (type === "expectation" || type === "variance") {
-    const base = r(0, 5);
-    const step = r(1, 3) * 2;
-    const values = [base, base + step, base + 2 * step];
-    const probs = [0.25, 0.5, 0.25];
+    const base = r(0, 5), step = r(1, 3) * 2;
+    const values = [base, base + step, base + 2 * step], probs = [0.25, 0.5, 0.25];
     const mean = values.reduce((sum, value, i) => sum + value * probs[i], 0);
-    const variance = values.reduce((sum, value, i) =>
-      sum + probs[i] * Math.pow(value - mean, 2), 0);
+    const variance = values.reduce((sum, value, i) => sum + probs[i] * Math.pow(value - mean, 2), 0);
     const answer = type === "expectation" ? mean : variance;
-    return make("確率変数Xが " + values.join(", ") +
-      " をそれぞれ確率0.2, 0.5, 0.3でとる。 " +
+    return make("確率変数Xが " + values.join(", ") + " をそれぞれ確率0.25, 0.5, 0.25でとる。 " +
       (type === "expectation" ? "期待値E(X)" : "分散V(X)") + "を求めよ。",
-      fmt(answer), type === "expectation"
-        ? "E(X) = Σxp = " + fmt(mean) + "。"
-        : "E(X) = " + fmt(mean) + "。V(X) = E(X²) − {E(X)}² = " + fmt(variance) + "。",
+      fmt(answer), type === "expectation" ? "E(X)=Σxp=" + fmt(mean) + "。" :
+      "E(X)=" + fmt(mean) + "。V(X)=E(X²)−{E(X)}²=" + fmt(variance) + "。", "確率変数と確率分布");
+  }
+
+  if (type === "expectation-unknown-probability") {
+    const p = [0.25, 0.5, 0.75][r(0, 2)];
+    const answer = p;
+    return make("確率変数Xは0, 2, 4をとり、P(X=0)=0.25、P(X=2)=p、P(X=4)=0.75−pである。E(X)=" +
+      fmt(2*p + 4*(0.75-p)) + "のとき、pを求めよ。",
+      fmt(answer), "期待値は0×0.25+2p+4(0.75−p)=3−2p。これが与えられた値に等しいのでp=" + fmt(answer) + "。",
       "確率変数と確率分布");
   }
 
   if (type === "binomial-mean" || type === "binomial-variance") {
     const n = r(2, 8) * 4, p = 0.5;
-    const answer = type === "binomial-mean" ? n * p : n * p * (1 - p);
-    return make("成功確率 " + p + " の独立な試行を " + n +
-      " 回行う。成功回数Xの" + (type === "binomial-mean" ? "期待値E(X)" : "分散V(X)") + "を求めよ。",
-      fmt(answer), type === "binomial-mean"
-        ? "二項分布B(n,p)の期待値はnp = " + fmt(answer) + "。"
-        : "二項分布B(n,p)の分散はnp(1−p) = " + fmt(answer) + "。",
-      "二項分布");
+    const answer = type === "binomial-mean" ? n*p : n*p*(1-p);
+    return make("成功確率0.5の独立な試行を" + n + "回行う。成功回数Xの" +
+      (type === "binomial-mean" ? "期待値" : "分散") + "を求めよ。",
+      fmt(answer), type === "binomial-mean" ? "E(X)=np=" + fmt(answer) + "。" :
+      "V(X)=np(1−p)=" + fmt(answer) + "。", "二項分布");
   }
 
   if (type === "binomial-probability" || type === "binomial-at-least") {
-    const n = 4;
-    const p = 0.5;
-    const k = type === "binomial-probability" ? r(0, 4) : r(1, 3);
-    const choose = (nn, kk) => math2Choose(nn, kk);
+    const n = 4, p = 0.5, k = type === "binomial-probability" ? r(0, 4) : r(1, 3);
     let answer = 0;
-    if (type === "binomial-probability") {
-      answer = choose(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
-    } else {
-      for (let j = k; j <= n; j++) {
-        answer += choose(n, j) * Math.pow(p, j) * Math.pow(1 - p, n - j);
-      }
-    }
-    return make("成功確率 " + p + " の独立な試行を " + n +
-      " 回行う。成功回数Xについて、" +
-      (type === "binomial-probability" ? "P(X=" + k + ")" : "P(X≧" + k + ")") +
-      " を求めよ（小数で答えよ）。",
-      fmt(answer), type === "binomial-probability"
-        ? "二項分布より nCk・p^k・(1−p)^(n−k) = " + fmt(answer) + "。"
-        : "P(X=" + k + ") から P(X=" + n + ") までを加えると " + fmt(answer) + "。",
+    if (type === "binomial-probability") answer = math2Choose(n,k)*Math.pow(p,k)*Math.pow(1-p,n-k);
+    else for(let j=k;j<=n;j++) answer += math2Choose(n,j)*Math.pow(p,j)*Math.pow(1-p,n-j);
+    return make("成功確率0.5の独立な試行を4回行う。成功回数Xについて" +
+      (type === "binomial-probability" ? "P(X=" + k + ")" : "P(X≧" + k + ")") + "を求めよ（小数で答えよ）。",
+      fmt(answer), "二項分布の確率を求め、必要な場合は該当する確率を合計すると " + fmt(answer) + "。",
       "二項分布");
   }
 
+  if (type === "binomial-reverse-n") {
+    const p = 0.25, mean = [3,4,5,6][r(0,3)], answer = mean/p;
+    return make("成功確率0.25の独立な試行をn回行うとき、成功回数の期待値が" + mean +
+      "であった。試行回数nを求めよ。", answer,
+      "二項分布の期待値はnp。0.25n=" + mean + "よりn=" + answer + "。", "二項分布");
+  }
+
   if (type === "normal-z" || type === "normal-x") {
-    const mean = r(40, 70) * 2, sd = r(3, 8) * 2;
-    const z = [-2, -1, 1, 2][r(0, 3)];
-    const x = mean + z * sd;
+    const mean = r(40,70)*2, sd = r(3,8)*2, z = [-2,-1,1,2][r(0,3)], x = mean+z*sd;
     return make(type === "normal-z"
-      ? "平均 " + mean + "、標準偏差 " + sd + " の正規分布に従うXについて、X=" + x + " のとき標準化した値zを求めよ。"
-      : "平均 " + mean + "、標準偏差 " + sd + " の正規分布に従うXについて、標準化した値がz=" + z + " となるXの値を求めよ。",
+      ? "平均" + mean + "、標準偏差" + sd + "の正規分布に従うXについて、X=" + x + "のとき標準化した値zを求めよ。"
+      : "平均" + mean + "、標準偏差" + sd + "の正規分布に従うXについて、z=" + z + "となるXの値を求めよ。",
       type === "normal-z" ? z : x,
-      type === "normal-z"
-        ? "z=(x−μ)/σ=(" + x + "−" + mean + ")÷" + sd + "=" + z + "。"
-        : "x=μ+zσ=" + mean + "+(" + z + ")×" + sd + "=" + x + "。",
-      "正規分布と標準化");
+      type === "normal-z" ? "z=(x−μ)/σ=(" + x + "−" + mean + ")÷" + sd + "=" + z + "。" :
+      "x=μ+zσ=" + mean + "+(" + z + ")×" + sd + "=" + x + "。", "正規分布と標準化");
   }
 
   if (type === "normal-range") {
-    const z = [1, 2][r(0, 1)], percent = z === 1 ? 68 : 95;
-    return make("正規分布で、平均から標準偏差の " + z +
-      " 倍以内にデータが含まれる割合は約何％か（経験則）。",
-      percent, "正規分布の経験則より、平均±" + z + "σには約" + percent + "％が含まれる。",
-      "正規分布の性質");
+    const z = [1,2][r(0,1)], percent = z===1 ? 68 : 95;
+    return make("正規分布で、平均±" + z + "σの範囲に含まれるデータの割合は約何％か。",percent,
+      "正規分布の経験則より約" + percent + "％。","正規分布と標準化");
+  }
+
+  if (type === "normal-threshold") {
+    const mean = [40,50,60,80][r(0,3)], sd = [5,10,15][r(0,2)], z = [-2,-1,1,2][r(0,3)];
+    const answer = mean + z*sd;
+    return make("平均" + mean + "、標準偏差" + sd + "の正規分布で、平均から" + z +
+      "標準偏差離れた値を求めよ。",answer,
+      "x=μ+zσ=" + mean + "+(" + z + ")×" + sd + "=" + answer + "。","正規分布と標準化");
   }
 
   if (type === "sample-mean") {
-    const mean = r(12, 40) * 5;
-    return make("母平均が " + mean + " の母集団から無作為標本を抽出する。標本平均の期待値を求めよ。",
-      mean, "標本平均の期待値は母平均に等しいため " + mean + "。",
-      "標本平均の分布");
+    const mean = r(12,40)*5;
+    return make("母平均が" + mean + "の母集団から無作為標本を抽出する。標本平均の期待値を求めよ。",
+      mean,"標本平均の期待値は母平均に等しいため" + mean + "。","標本平均とその分布");
   }
 
-  if (type === "standard-error" || type === "sample-mean-range") {
-    const rootN = [2, 3, 4, 5][r(0, 3)];
-    const sigma = rootN * r(2, 4);
-    const n = rootN * rootN, se = sigma / rootN;
-    if (type === "standard-error") {
-      return make("母標準偏差が " + sigma + "、標本の大きさが " + n +
-        " のとき、標本平均の標準偏差を求めよ。",
-        fmt(se), "標本平均の標準偏差はσ/√n=" + sigma + "/√" + n + "=" + fmt(se) + "。",
-        "標本平均の分布");
+  if (type === "standard-error" || type === "sample-mean-z" || type === "sample-mean-range") {
+    const rootN = [2,3,4,5][r(0,3)], sigma = rootN*r(2,4), n=rootN*rootN, se=sigma/rootN;
+    if(type==="standard-error") return make("母標準偏差が" + sigma + "、標本の大きさが" + n + "のとき、標本平均の標準偏差を求めよ。",
+      se,"σ/√n=" + sigma + "/√" + n + "=" + se + "。","標本平均とその分布");
+    if(type==="sample-mean-z") {
+      const mu = r(40,70)*2, observed = mu + se*r(-2,2);
+      return make("母平均" + mu + "、母標準偏差" + sigma + "、標本の大きさ" + n +
+        "のとき、標本平均が" + observed + "であった。標準化した値zを求めよ。",
+        (observed-mu)/se,"標本平均の標準偏差は" + se + "。z=(" + observed + "−" + mu + ")÷" + se +
+        "=" + fmt((observed-mu)/se) + "。","標本平均とその分布");
     }
-    const multiple = [1, 2][r(0, 1)];
-    return make("母標準偏差 " + sigma + "、標本の大きさ " + n +
-      " のとき、標本平均が母平均から " + fmt(multiple * se) +
-      " 以内に入る割合は約何％か（正規分布の経験則）。",
-      multiple === 1 ? 68 : 95,
-      "標本平均の標準偏差はσ/√n=" + fmt(se) +
-        "。平均±" + multiple + "標準偏差なので約" + (multiple === 1 ? 68 : 95) + "％。",
-      "標本平均の分布");
+    const z = [1,2][r(0,1)], percent=z===1?68:95;
+    return make("母標準偏差" + sigma + "、標本の大きさ" + n +
+      "のとき、標本平均が母平均から" + z + "標準偏差以内に入る割合は約何％か。",
+      percent,"標本平均の分布も正規分布に従い、平均±" + z + "標準偏差には約" + percent + "％。","標本平均とその分布");
+  }
+
+  if (type === "sample-mean-required-n") {
+    const sigma = [6,8,10,12][r(0,3)], target = [1,2,3][r(0,2)];
+    const answer = Math.pow(sigma/target,2);
+    return make("母標準偏差が" + sigma + "のとき、標本平均の標準偏差を" + target +
+      "以下にするために必要な標本の大きさnの最小値を求めよ。",
+      answer,"σ/√n≦" + target + "よりn≧(" + sigma + "/" + target + ")²=" + answer + "。","標本平均とその分布");
+  }
+
+  if (type === "sample-mean-backsolve") {
+    const sigma = [8,10,12][r(0,2)], n=[16,25,36][r(0,2)], se=sigma/Math.sqrt(n);
+    return make("母標準偏差が" + sigma + "、標本の大きさが" + n +
+      "のとき、標本平均の標準偏差を求めよ。さらに標本の大きさを4倍にすると、この値はいくらになるか。",
+      se/2,"標本平均の標準偏差はσ/√n。標本の大きさを4倍にすると標準偏差は半分になるため" + fmt(se/2) + "。","標本平均とその分布");
   }
 
   if (type === "sample-proportion") {
-    const n = [40, 50, 80, 100][r(0, 3)], count = r(10, n - 10);
-    return make("大きさ " + n + " の標本で、ある性質をもつものが " + count +
-      " 個あった。標本比率を求めよ（小数で答えよ）。",
-      fmt(count / n), "標本比率は " + count + "/" + n + "=" + fmt(count / n) + "。",
-      "母比率の推定");
+    const n=[40,50,80,100][r(0,3)], count=r(10,n-10);
+    return make("大きさ" + n + "の標本で、ある性質をもつものが" + count +
+      "個あった。標本比率を求めよ（小数で答えよ）。",
+      fmt(count/n),"標本比率は" + count + "/" + n + "=" + fmt(count/n) + "。","推定");
   }
 
   if (type === "proportion-error") {
-    const p = 0.5, n = [100, 400, 1600][r(0, 2)];
-    const se = Math.sqrt(p * (1 - p) / n);
-    return make("母比率を " + p + "、標本の大きさを " + n +
-      " とするとき、標本比率の標準偏差を求めよ（小数第4位まで）。",
-      fmt(se), "標本比率の標準偏差は√{p(1−p)/n}=" + fmt(se) + "。",
-      "母比率の推定");
+    const n=[100,400,1600][r(0,2)], p=0.5, answer=Math.sqrt(p*(1-p)/n);
+    return make("母比率を0.5、標本の大きさを" + n + "とするとき、標本比率の標準偏差を求めよ。",
+      fmt(answer),"√{p(1−p)/n}=" + fmt(answer) + "。","推定");
   }
 
-  if (type === "confidence-width" || type === "confidence-lower") {
-    const rootN = [2, 3, 4, 5][r(0, 3)];
-    const sigma = rootN * r(2, 4);
-    const n = rootN * rootN, xbar = r(30, 70) * 2;
-    const margin = 2 * sigma / rootN;
-    const answer = type === "confidence-width" ? margin : xbar - margin;
-    return make("標本平均 " + xbar + "、母標準偏差 " + sigma + "、標本の大きさ " + n +
-      " とする。信頼係数約95％の母平均の信頼区間について、" +
-      (type === "confidence-width" ? "標本平均から片側の幅" : "下端") +
-      "を求めよ（1.96を2とする）。",
-      fmt(answer), "誤差の幅は2σ/√n=" + fmt(margin) + "。" +
-        (type === "confidence-width" ? "片側の幅は" + fmt(margin) + "。"
-          : "下端はx̄−2σ/√n=" + xbar + "−" + fmt(margin) + "=" + fmt(answer) + "。"),
-      "母平均の推定");
+  if (type === "confidence-width" || type === "confidence-lower" || type === "confidence-upper") {
+    const rootN=[2,3,4,5][r(0,3)], sigma=rootN*r(2,4), n=rootN*rootN;
+    const xbar=r(30,70)*2, margin=2*sigma/rootN;
+    const answer=type==="confidence-width" ? margin : type==="confidence-lower" ? xbar-margin : xbar+margin;
+    const label=type==="confidence-width" ? "片側の幅" : type==="confidence-lower" ? "下端" : "上端";
+    return make("標本平均" + xbar + "、母標準偏差" + sigma + "、標本の大きさ" + n +
+      "のとき、信頼係数約95％の母平均の信頼区間の" + label + "を求めよ（1.96を2とする）。",
+      fmt(answer),"誤差の幅は2σ/√n=" + fmt(margin) + "。区間の" + label + "は" + fmt(answer) + "。","推定");
   }
 
   if (type === "sample-size") {
-    const sigma = [6, 8, 10, 12, 15][r(0, 4)], error = [2, 3, 4, 5][r(0, 3)];
-    const n = Math.ceil(Math.pow(2 * sigma / error, 2));
-    return make("母標準偏差が " + sigma +
-      "。信頼係数約95％で母平均を推定するとき、誤差の幅を " + error +
-      " 以下にするために必要な標本の大きさnの最小値を求めよ（1.96を2とする）。",
-      n, "2σ/√n≦" + error + " を解くとn≧(2×" + sigma + "/" + error + ")²。最小の整数は" + n + "。",
-      "母平均の推定");
+    const sigma=[6,8,10,12,15][r(0,4)], error=[2,3,4,5][r(0,3)];
+    const answer=Math.pow(2*sigma/error,2);
+    return make("母標準偏差が" + sigma + "。信頼係数約95％で母平均を推定するとき、誤差の幅を" +
+      error + "以下にするために必要な標本の大きさnの最小値を求めよ（1.96を2とする）。",
+      answer,"2σ/√n≦" + error + "よりn≧(2×" + sigma + "/" + error + ")²=" + answer + "。","推定");
   }
 
-  if (type === "hypothesis-z" || type === "hypothesis-result") {
-    const mu0 = 50, sigma = 10, n = 100;
-    const observed = [49, 51, 53, 54][r(0, 3)];
-    const z = (observed - mu0) / (sigma / Math.sqrt(n));
-    if (type === "hypothesis-z") {
-      return make("母標準偏差10、標本の大きさ100、帰無仮説の母平均50とする。標本平均が " +
-        observed + " のとき、検定統計量zを求めよ。",
-        fmt(z), "z=(x̄−μ₀)/(σ/√n)=(" + observed + "−50)/(10/√100)=" + fmt(z) + "。",
-        "仮説検定");
+  if (type === "proportion-margin-reverse") {
+    const p=0.5, margin=[0.1,0.05,0.025][r(0,2)];
+    const answer=p*(1-p)/(margin*margin);
+    return make("母比率を0.5とする。標本比率の標準偏差を" + margin +
+      "以下にするために必要な標本の大きさnの最小値を求めよ。",
+      answer,"√{p(1−p)/n}≦" + margin + "を解くとn≧p(1−p)/" + margin + "²=" + answer + "。","推定");
+  }
+
+  if (type === "hypothesis-z" || type === "hypothesis-result" || type === "hypothesis-critical-mean") {
+    const mu0=50, sigma=10, n=100, se=sigma/Math.sqrt(n);
+    const observed=[49,51,53,54][r(0,3)], z=(observed-mu0)/se;
+    if(type==="hypothesis-z") return make("母標準偏差10、標本の大きさ100、帰無仮説の母平均50とする。標本平均が" +
+      observed + "のとき、検定統計量zを求めよ。",fmt(z),
+      "z=(x̄−μ₀)/(σ/√n)=(" + observed + "−50)/(10/√100)=" + fmt(z) + "。","仮説検定");
+    if(type==="hypothesis-result") {
+      const reject=Math.abs(z)>1.96;
+      return make("帰無仮説の母平均を50、母標準偏差を10、標本の大きさを100とする。標本平均が" +
+        observed + "のとき、有意水準5％の両側検定で帰無仮説をどう判断するか。",
+        reject?"棄却する":"棄却しない","z=" + fmt(z) + "で、棄却域は|z|>1.96。したがって「" +
+        (reject?"棄却する":"棄却しない") + "」。","仮説検定");
     }
-    const reject = Math.abs(z) > 1.96;
-    return make("母標準偏差10、標本の大きさ100、帰無仮説の母平均50とする。標本平均が " +
-      observed + " のとき、有意水準5％の両側検定で帰無仮説をどう判断するか。",
-      reject ? "棄却する" : "棄却しない",
-      "検定統計量z=" + fmt(z) + "。棄却域は|z|>1.96なので「" +
-        (reject ? "棄却する" : "棄却しない") + "」。",
-      "仮説検定");
+    const critical=mu0+1.96*se;
+    return make("帰無仮説の母平均を" + mu0 + "、母標準偏差を" + sigma +
+      "、標本の大きさを" + n + "とする。有意水準5％の両側検定で、上側の棄却域が始まる標本平均の値を求めよ。",
+      critical,"上側境界はμ₀+1.96×σ/√n=" + critical + "。","仮説検定");
   }
 
-  const n = 100, p = 0.5, observed = 56;
-  const z = (observed / n - p) / Math.sqrt(p * (1 - p) / n);
-  return make("母比率の帰無仮説をp=0.5、標本の大きさを100とする。標本で56個が該当したとき、標本比率の検定統計量zを求めよ。",
-    fmt(z), "z=(0.56−0.5)/√{0.5×0.5/100}=" + fmt(z) + "。",
-    "仮説検定");
-}
+  if (type === "proportion-hypothesis") {
+    const n=100, p0=0.5, count=56, phat=count/n;
+    const z=(phat-p0)/Math.sqrt(p0*(1-p0)/n);
+    return make("母比率の帰無仮説をp=0.5、標本の大きさを100とする。標本で56個が該当したとき、検定統計量zを求めよ。",
+      fmt(z),"z=(" + phat + "−0.5)/√{0.5×0.5/100}=" + fmt(z) + "。","仮説検定");
+  }
 
+  throw new Error("未対応の統計問題タイプ: " + type);
+}
 
 // ===================================
 // 数学Ⅲ：関数（初期実装）
