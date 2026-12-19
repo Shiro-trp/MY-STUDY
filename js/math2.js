@@ -956,9 +956,10 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode, unitId = "mat
   if (type === "sample-size") {
     const sigma=[6,8,10,12,15][r(0,4)], error=[2,3,4,5][r(0,3)];
     const answer=Math.ceil(Math.pow(2*sigma/error,2));
+    const rawN=Math.pow(2*sigma/error,2);
     return make("母標準偏差が" + sigma + "。信頼係数約95％で母平均を推定するとき、誤差の幅を" +
       error + "以下にするために必要な標本の大きさnの最小値を求めよ（1.96を2とする）。",
-      answer,"2σ/√n≦" + error + "よりn≧(2×" + sigma + "/" + error + ")²=" + answer + "。","推定");
+      answer,"2σ/√n≦" + error + "よりn≧(2×" + sigma + "/" + error + ")²=" + fmt(rawN) + "。nは整数なので最小値は" + answer + "。","推定");
   }
 
   if (type === "proportion-margin-reverse") {
