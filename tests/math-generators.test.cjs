@@ -150,6 +150,15 @@ for (const statisticsUnit of statisticsUnits) {
   }
 }
 
+// 推定の必要標本数は、端数が出る場合も切り上げた整数を返す。
+for (let index = 0; index < 90; index++) {
+  const q = context.mathBuildQuestion("advanced", index, "mathB-statistics-estimation", "unit");
+  if (q.type === "sample-size") {
+    assert.equal(Number.isInteger(Number(q.answers[0])), true, "必要な標本の大きさは整数");
+    assert.ok(q.explanation.includes("最小値"), "標本数の切り上げ理由を解説する");
+  }
+}
+
 // 今回のテスト範囲：2次曲線の出題範囲を確認
 for (const difficulty of difficulties) {
   const conicPrompts = new Set();
