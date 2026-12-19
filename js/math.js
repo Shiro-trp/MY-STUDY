@@ -940,21 +940,8 @@ function mathBuildAdvancedChallenge(index, unit) {
       );
     }
     case "mathB-statistics": {
-      const mean = r(10, 15);
-      const sigma = [4, 6, 8][r(0, 2)];
-      const sampleSize = (sigma / 2) ** 2;
-      const margin = 1.96 * sigma / Math.sqrt(sampleSize);
-      const lower = (mean - margin).toFixed(2);
-      const upper = (mean + margin).toFixed(2);
-      return make(
-        "母標準偏差" + sigma + "の正規母集団から大きさ" + sampleSize
-          + "の標本を抽出し、標本平均が" + mean + "であった。"
-          + "標準正規分布の上側2.5%点を1.96とするとき、母平均の95%信頼区間の下端と上端を求めよ（小数第2位まで）。",
-        lower + "," + upper,
-        "信頼区間は " + mean + "±1.96×" + sigma + "/√" + sampleSize
-          + " = " + mean + "±" + margin.toFixed(2) + "。したがって下端" + lower + "、上端" + upper + "。",
-        "統計的な推測｜母平均の信頼区間"
-      );
+      const question = mathBuildMathBStatisticsQuestion("advanced", index, "unit");
+      return { ...question, advancedChallenge: true };
     }
     case "math3-functions": {
       const a = r(2, 4), b = r(1, 5), d = r(2, 4), c = r(1, 3);
@@ -1040,22 +1027,8 @@ function mathBuildAdvancedChallenge(index, unit) {
       );
     }
     case "mathC-equations-curves": {
-      const ellipses = [
-        { a: 5, b: 3 },
-        { a: 8, b: 4 },
-        { a: 10, b: 6 },
-        { a: 13, b: 5 }
-      ];
-      const { a, b } = ellipses[r(0, ellipses.length - 1)];
-      const answer = mathFraction(2*b*b, a);
-      return make(
-        "楕円 x²/" + (a*a) + "+y²/" + (b*b)
-          + "=1 の焦点を通り、長軸に垂直な弦（通径）の長さを求めよ。",
-        answer,
-        "長半径a=" + a + "、短半径b=" + b + "。通径の長さは 2b²/a="
-          + "2×" + (b*b) + "/" + a + "=" + answer + "。",
-        "式と曲線｜楕円の通径"
-      );
+      const question = mathBuildMathCEquationsCurvesQuestion("advanced", index, "unit");
+      return { ...question, advancedChallenge: true };
     }
     default:
       return null;
