@@ -148,6 +148,15 @@ for (const difficulty of difficulties) {
     `2次曲線/${difficulty}: 問題文のバリエーションが十分`);
 }
 
+// 数値だけを変えた同型問題は同じテンプレートとして検出する。
+const templateA = { unit: "統計的な推測｜二項分布", prompt: "成功確率 0.5 の試行を 8 回行う。期待値を求めよ。" };
+const templateB = { unit: "統計的な推測｜二項分布", prompt: "成功確率 0.4 の試行を 12 回行う。期待値を求めよ。" };
+assert.equal(context.mathGetQuestionTemplateKey(templateA), context.mathGetQuestionTemplateKey(templateB),
+  "数値だけを変更した同型問題は同一テンプレートとして扱う");
+assert.notEqual(context.mathGetQuestionTemplateKey(templateA),
+  context.mathGetQuestionTemplateKey({ ...templateA, prompt: "正規分布の標準化した値を求めよ。" }),
+  "異なる解法パターンは別テンプレートとして扱う");
+
 const unitQuestion = { prompt: "辺の長さをcmで求めよ。", answers: ["5"] };
 assert.equal(context.mathEvaluateAnswer("5", unitQuestion.answers, unitQuestion).status, "review",
   "必要な単位が抜けている場合は要確認");
