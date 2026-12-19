@@ -205,7 +205,9 @@ assert.equal(variedFallback.repeatFallback, undefined, "数値違いの問題は
 // 完全に同じ問題しか生成できない場合も、上限回数で処理を終えて演習を止めない。
 let fallbackAttempts = 0;
 const repeatedFallback = context.mathFindExerciseQuestion(
-  "basic", 0, "統計的な推測｜二項分布", "unit", new Set(), new Set(),
+  "basic", 0, "統計的な推測｜二項分布", "unit",
+  new Set([context.mathGetQuestionTemplateKey(templateA)]),
+  new Set([context.mathGetQuestionPromptKey(templateA)]),
   () => {
     fallbackAttempts++;
     return { ...templateA, answers: ["4"] };
