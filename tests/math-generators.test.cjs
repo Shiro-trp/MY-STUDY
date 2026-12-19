@@ -57,6 +57,9 @@ const units = [
   "math2-differentiation-integration",
   "mathB-sequences",
   "mathB-statistics",
+  "mathB-statistics-sample-mean",
+  "mathB-statistics-estimation",
+  "mathB-statistics-hypothesis",
   "math3-functions",
   "math3-limits",
   "math3-differentiation",
@@ -122,9 +125,33 @@ assert.equal(
   "図形の性質は発展問題でも小問集合に混ぜない"
 );
 
-// 今回のテスト範囲：統計的な推測・2次曲線の出題範囲を確認
+// 統計的な推測は分野別に選択でき、難易度ごとに問題形式が重複しないことを確認
+const statisticsUnits = ["mathB-statistics", "mathB-statistics-sample-mean", "mathB-statistics-estimation", "mathB-statistics-hypothesis"];
+for (const statisticsUnit of statisticsUnits) {
+  const typeSets = {};
+  for (const difficulty of difficulties) {
+    const prompts = new Set();
+    const types = new Set();
+    for (let index = 0; index < 90; index++) {
+      const q = context.mathBuildQuestion(difficulty, index, statisticsUnit, "unit");
+      assert.ok(q.unit.startsWith("統計的な推測｜"), statisticsUnit + ": 統計分野の分類が正しい");
+      assert.equal(context.mathIsCorrect(q.answers[0], q.answers, q), true, statisticsUnit + "/" + difficulty + ": 正答を受理");
+      prompts.add(q.prompt);
+      types.add(q.type);
+    }
+    assert.ok(prompts.size >= 20, statisticsUnit + "/" + difficulty + ": 問題文の種類が十分");
+    typeSets[difficulty] = types;
+  }
+  for (const a of ["basic", "standard", "advanced"]) {
+    for (const b of ["basic", "standard", "advanced"]) {
+      if (a >= b) continue;
+      for (const type of typeSets[a]) assert.ok(!typeSets[b].has(type), statisticsUnit + ": " + a + "と" + b + "で同じ問題形式を使わない (" + type + ")");
+    }
+  }
+}
+
+// 今回のテスト範囲：2次曲線の出題範囲を確認
 for (const difficulty of difficulties) {
-  const statisticsPrompts = new Set();
   const conicPrompts = new Set();
   for (let index = 0; index < 90; index++) {
     const statistics = context.mathBuildQuestion(difficulty, index, "mathB-statistics", "unit");
