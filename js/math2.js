@@ -1952,7 +1952,7 @@ function mathBuildMathCEquationsCurvesQuestion(difficulty, index, mode) {
   const triples = [[5, 4, 3], [13, 12, 5], [10, 8, 6], [17, 15, 8]];
   const triple = () => triples[r(0, triples.length - 1)];
 
-  if (type.startsWith("parabola") || type === "identify-parabola") {
+  if (type.startsWith("parabola") || type === "identify-parabola" || type === "translated-parabola-focus") {
     const p = r(1, 8), h = r(-4, 4), k = r(-4, 4);
     if (type === "parabola-focus") return make("放物線y²=" + (4*p) + "xの焦点のx座標を求めよ。",
       p, "y²=4pxの焦点は(p,0)。よってx座標は" + p + "。");
@@ -1977,7 +1977,7 @@ function mathBuildMathCEquationsCurvesQuestion(difficulty, index, mode) {
       "放物線", "x²=4pyの形なので放物線。");
   }
 
-  if (type.startsWith("ellipse") || type === "identify-ellipse") {
+  if (type.startsWith("ellipse") || type === "identify-ellipse" || type === "translated-ellipse-focus") {
     const [a,b,c] = triple(), aa = a*a, bb = b*b;
     const h = r(-4,4), k = r(-4,4);
     if (type === "ellipse-c2") return make("楕円x²/" + aa + "+y²/" + bb + "=1の焦点距離cについてc²を求めよ。",
