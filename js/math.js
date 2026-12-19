@@ -1038,7 +1038,17 @@ function mathBuildAdvancedChallenge(index, unit) {
   }
 }
 
-// 数値だけを入れ替えた同型問題を同じ演習セットに混在させないためのテンプレートキー。
+// 問題文そのものを比較するキー。数値が違う問題は別候補として残す。
+function mathGetQuestionPromptKey(question) {
+  if (!question || !question.prompt) return "";
+  return [String(question.unit || ""), String(question.prompt)
+    .normalize("NFKC")
+    .replace(/[−–—]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim()].join("|");
+}
+
+// 数値だけを入れ替えた同型問題を優先的に避けるためのテンプレートキー。
 function mathGetQuestionTemplateKey(question) {
   if (!question || !question.prompt) return "";
   const normalizedPrompt = String(question.prompt)
@@ -1049,6 +1059,50 @@ function mathGetQuestionTemplateKey(question) {
     .replace(/[、。．,]/g, "")
     .trim();
   return [String(question.unit || ""), normalizedPrompt].join("|");
+}
+
+// 同じ形式の問題が尽きても演習を止めず、まず数値違いの問題を採用する。
+// 完全一致しか残っていない場合も、最後の手段として問題数を確保する。
+function mathFindExerciseQuestion(difficulty, startIndex, unit, mode, usedTemplates, usedPrompts, buildQuestion = mathBuildQuestion) {
+  const maxAttempts = 40;
+  let fallbackQuestion = null;
+  let repeatedQuestion = null;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const candidate = buildQuestion(difficulty, startIndex + attempt, unit, mode);
+    if (!candidate || !candidate.prompt || (mode === "mixed" && !mathIsMixedEligible(candidate))) continue;
+
+    const promptKey = mathGetQuestionPromptKey(candidate);
+    if (!promptKey) continue;
+    if (usedPrompts.has(promptKey)) {
+      repeatedQuestion = candidate;
+      continue;
+    }
+
+    const templateKey = mathGetQuestionTemplateKey(candidate);
+    if (templateKey && !usedTemplates.has(templateKey)) {
+      usedTemplates.add(templateKey);
+      usedPrompts.add(promptKey);
+      return candidate;
+    }
+
+    // テンプレートが重複していても、問題文が異なれば採用候補にする。
+    if (!fallbackQuestion) fallbackQuestion = candidate;
+  }
+
+  if (fallbackQuestion) {
+    usedTemplates.add(mathGetQuestionTemplateKey(fallbackQuestion));
+    usedPrompts.add(mathGetQuestionPromptKey(fallbackQuestion));
+    fallbackQuestion.templateFallback = true;
+    return fallbackQuestion;
+  }
+
+  // 出題可能な問題が完全に枯渇した場合の最終フォールバック。
+  if (repeatedQuestion) {
+    repeatedQuestion.repeatFallback = true;
+    return repeatedQuestion;
+  }
+  return null;
 }
 
 function mathBuildQuestion(difficulty, index, unit, mode) {
@@ -1518,29 +1572,36 @@ function startMathExercise() {
   }
 
   let questionIndex = 0;
+  let generatedIndex = 0;
+  let fallbackCount = 0;
+  let repeatedFallbackCount = 0;
   const usedQuestionTemplates = new Set();
-  orderedDifficulties.forEach((difficulty, difficultyIndex) => {
+  const usedQuestionPrompts = new Set();
+
+  for (let difficultyIndex = 0; difficultyIndex < orderedDifficulties.length; difficultyIndex++) {
+    const difficulty = orderedDifficulties[difficultyIndex];
     const questionsForLevel = baseCount + (difficultyIndex < remainder ? 1 : 0);
+
     for (let localIndex = 0; localIndex < questionsForLevel; localIndex++) {
       const selectedUnit = unitSequence[questionIndex];
-      let generatedIndex = localIndex;
-      let question = null;
-      const maxAttempts = 160;
-      for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const candidate = mathBuildQuestion(difficulty, generatedIndex, selectedUnit, mode);
-        generatedIndex++;
-        if (!candidate || (mode === "mixed" && !mathIsMixedEligible(candidate))) continue;
-        const templateKey = mathGetQuestionTemplateKey(candidate);
-        if (!templateKey || usedQuestionTemplates.has(templateKey)) continue;
-        usedQuestionTemplates.add(templateKey);
-        question = candidate;
-        break;
-      }
+      const question = mathFindExerciseQuestion(
+        difficulty,
+        generatedIndex,
+        selectedUnit,
+        mode,
+        usedQuestionTemplates,
+        usedQuestionPrompts
+      );
+      generatedIndex += 40;
+
       if (!question) {
-        alert("同じ形式の問題を避けながら指定数を用意できませんでした。出題数を減らすか、単元・難易度を増やしてください。");
+        alert("この単元では問題を生成できませんでした。別の単元を選択してください。");
         mathCurrentQuestions = [];
         return;
       }
+
+      if (question.templateFallback) fallbackCount++;
+      if (question.repeatFallback) repeatedFallbackCount++;
       mathCurrentQuestions.push({
         ...question,
         difficulty,
@@ -1550,8 +1611,20 @@ function startMathExercise() {
       });
       questionIndex++;
     }
-  });
-  if (mathCurrentQuestions.length !== count) return;
+  }
+
+  if (fallbackCount > 0 || repeatedFallbackCount > 0) {
+    const messages = [];
+    if (fallbackCount > 0) messages.push("同じ形式を避けきれなかった問題 " + fallbackCount + " 問");
+    if (repeatedFallbackCount > 0) messages.push("完全に同じ問題を含む可能性がある問題 " + repeatedFallbackCount + " 問");
+    alert("問題数を確保するため、" + messages.join("、") + "を含めています。");
+  }
+
+  if (mathCurrentQuestions.length !== count) {
+    alert("問題の生成数が設定数に達しませんでした。設定を見直してください。");
+    mathCurrentQuestions = [];
+    return;
+  }
 
   renderMathQuestions();
 }
