@@ -122,6 +122,32 @@ assert.equal(
   "図形の性質は発展問題でも小問集合に混ぜない"
 );
 
+// 今回のテスト範囲：統計的な推測・2次曲線の出題範囲を確認
+for (const difficulty of difficulties) {
+  const statisticsPrompts = new Set();
+  const conicPrompts = new Set();
+  for (let index = 0; index < 90; index++) {
+    const statistics = context.mathBuildQuestion(difficulty, index, "mathB-statistics", "unit");
+    const conics = context.mathBuildQuestion(difficulty, index, "mathC-equations-curves", "unit");
+    assert.ok(statistics.unit.startsWith("統計的な推測｜"),
+      `統計的な推測/${difficulty}/${index}: 単元分類が正しい`);
+    assert.ok(conics.unit === "式と曲線｜2次曲線",
+      `2次曲線/${difficulty}/${index}: 単元分類が正しい`);
+    assert.ok(!/媒介変数|極座標|極方程式/.test(conics.prompt),
+      `2次曲線/${difficulty}/${index}: 今回の範囲外を出題しない`);
+    assert.equal(context.mathIsCorrect(statistics.answers[0], statistics.answers, statistics), true,
+      `統計的な推測/${difficulty}/${index}: 正答を受理する`);
+    assert.equal(context.mathIsCorrect(conics.answers[0], conics.answers, conics), true,
+      `2次曲線/${difficulty}/${index}: 正答を受理する`);
+    statisticsPrompts.add(statistics.prompt);
+    conicPrompts.add(conics.prompt);
+  }
+  assert.ok(statisticsPrompts.size >= 30,
+    `統計的な推測/${difficulty}: 問題文のバリエーションが十分`);
+  assert.ok(conicPrompts.size >= 30,
+    `2次曲線/${difficulty}: 問題文のバリエーションが十分`);
+}
+
 const unitQuestion = { prompt: "辺の長さをcmで求めよ。", answers: ["5"] };
 assert.equal(context.mathEvaluateAnswer("5", unitQuestion.answers, unitQuestion).status, "review",
   "必要な単位が抜けている場合は要確認");
