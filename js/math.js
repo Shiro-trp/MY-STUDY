@@ -680,7 +680,7 @@ function mathBuildQuestionBase(difficulty, index, unit, mode) {
   if (unit === "math2-exponential-logarithms") return mathBuildMath2ExponentialLogarithmsQuestion(difficulty, index, mode);
   if (unit === "math2-differentiation-integration") return mathBuildMath2DifferentiationIntegrationQuestion(difficulty, index, mode);
   if (unit === "mathB-sequences") return mathBuildMathBSequencesQuestion(difficulty, index, mode);
-  if (unit === "mathB-statistics") return mathBuildMathBStatisticsQuestion(difficulty, index, mode);
+  if (unit.startsWith("mathB-statistics")) return mathBuildMathBStatisticsQuestion(difficulty, index, mode, unit);
   if (unit === "math3-functions") return mathBuildMath3FunctionsQuestion(difficulty, index, mode);
   if (unit === "math3-limits") return mathBuildMath3LimitsQuestion(difficulty, index, mode);
   if (unit === "math3-differentiation") return mathBuildMath3DifferentiationQuestion(difficulty, index, mode);
@@ -939,8 +939,11 @@ function mathBuildAdvancedChallenge(index, unit) {
         "数列｜漸化式と和"
       );
     }
-    case "mathB-statistics": {
-      const question = mathBuildMathBStatisticsQuestion("advanced", index, "unit");
+    case "mathB-statistics":
+    case "mathB-statistics-sample-mean":
+    case "mathB-statistics-estimation":
+    case "mathB-statistics-hypothesis": {
+      const question = mathBuildMathBStatisticsQuestion("advanced", index, "unit", unit);
       return { ...question, advancedChallenge: true };
     }
     case "math3-functions": {
@@ -1484,7 +1487,7 @@ function startMathExercise() {
   if (mode === "mixed" && selectedUnitsForMode.length !== selectedUnits.length) {
     alert("「図形の性質」は図を使った考察が中心のため、小問集合から除外しました。ほかの選択単元で演習を開始します。");
   }
-  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities", "math2-expression-proof", "math2-complex-equations", "math2-coordinate-geometry", "math2-trigonometry", "math2-exponential-logarithms", "math2-differentiation-integration", "mathB-sequences", "mathB-statistics", "math3-functions", "math3-limits", "math3-differentiation", "math3-integration", "mathC-plane-vectors", "mathC-space-vectors", "mathC-complex-plane", "mathC-equations-curves"].includes(unit))) {
+  if (selectedUnits.some(unit => !["math1-expression", "math1-sets", "math1-quadratic", "math1-trigonometry", "math1-data-analysis", "mathA-counting-probability", "mathA-geometry", "mathA-human-activities", "math2-expression-proof", "math2-complex-equations", "math2-coordinate-geometry", "math2-trigonometry", "math2-exponential-logarithms", "math2-differentiation-integration", "mathB-sequences", "mathB-statistics", "mathB-statistics-sample-mean", "mathB-statistics-estimation", "mathB-statistics-hypothesis", "math3-functions", "math3-limits", "math3-differentiation", "math3-integration", "mathC-plane-vectors", "mathC-space-vectors", "mathC-complex-plane", "mathC-equations-curves"].includes(unit))) {
     alert("選択された単元には、まだ対応していません。");
     return;
   }
