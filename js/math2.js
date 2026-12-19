@@ -825,7 +825,7 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
       (type === "expectation" ? "期待値E(X)" : "分散V(X)") + "を求めよ。",
       fmt(answer), type === "expectation"
         ? "E(X) = Σxp = " + fmt(mean) + "。"
-        : "E(X) = " + fmt(mean) +。 V(X) = E(X²) − {E(X)}² = " + fmt(variance) + "。",
+        : "E(X) = " + fmt(mean) + "。V(X) = E(X²) − {E(X)}² = " + fmt(variance) + "。",
       "確率変数と確率分布");
   }
 
@@ -951,7 +951,7 @@ function mathBuildMathBStatisticsQuestion(difficulty, index, mode) {
     return make("母標準偏差が " + sigma +
       "。信頼係数約95％で母平均を推定するとき、誤差の幅を " + error +
       " 以下にするために必要な標本の大きさnの最小値を求めよ（1.96を2とする）。",
-      n, "2σ/√n≦" + error + を解くとn≧(2×" + sigma + "/" + error + ")²。最小の整数は" + n + "。",
+      n, "2σ/√n≦" + error + " を解くとn≧(2×" + sigma + "/" + error + ")²。最小の整数は" + n + "。",
       "母平均の推定");
   }
 
