@@ -214,7 +214,7 @@ function renderRoutineExerciseSettings(card, materialId, saved = null) {
     panel.appendChild(wrap);
     const note=document.createElement("p");note.className="setting-description";note.textContent="数学は通常演習と同じ記述式・採点処理を使用します。";panel.appendChild(note);
   } else {
-    addSelect("出題方向","routine-direction",[["en-ja","英語 → 日本語"],["ja-en","日本語 → 英語"]],settings.direction||"en-ja");
+    addSelect("出題方向","routine-direction",[["en-ja","英語 → 日本語"],["ja-en","日本語 → 英語"],["both","両方向（交互）"]],settings.direction||"en-ja");
     addSelect("解答形式","routine-answer-mode",[["choice","4択形式"],["written","記述形式"]],settings.answerMode||"choice");
     addSelect("制限時間","routine-time-limit",[["none","制限時間なし"],["3","3秒"],["5","5秒"],["10","10秒"],["15","15秒"],["30","30秒"],["custom","自分で設定"]],settings.timeLimit||"none");
     const custom=document.createElement("input");custom.type="number";custom.min="1";custom.max="300";custom.className="routine-custom-seconds";custom.value=String(settings.customSeconds||8);custom.hidden=(settings.timeLimit||"none")!=="custom";panel.appendChild(custom);
@@ -1884,15 +1884,18 @@ async function saveInstantSession(status = "completed") {
 // ⑬ 4択の選択肢を生成
 // ===================================
 
+function isQuestionJapaneseToEnglish(question) {
+  if (typeof question?.isJapaneseToEnglish === "boolean") {
+    return question.isJapaneseToEnglish;
+  }
+  // 保存済みの復習問題など、方向フラグを持たない旧データとの互換性。
+  return document.querySelector('input[name="instant-direction"]:checked')?.value === "ja-en";
+}
+
 function generateChoices(question) {
 
-  const direction = document.querySelector(
-    'input[name="instant-direction"]:checked'
-  )?.value;
-
-  // 出題方向に応じて重複判定に使う項目を変更
-  const answerKey =
-    direction === "ja-en" ? "word" : "meaning";
+  // 各問題に割り当てた出題方向を使う。
+  const answerKey = isQuestionJapaneseToEnglish(question) ? "word" : "meaning";
 
   const wrongAnswers = studyDatabase.filter(item =>
     item.id !== question.id &&
@@ -2103,6 +2106,13 @@ function generateInstantQuestions() {
     const randomPool = routineSegment?.countMode === "total-random" ? shuffleArray(selectedQuestions) : selectedQuestions;
     currentQuestions = randomPool.slice(0, questionCount);
   }
+
+// 出題方向を各問題に割り当てる。両方向では英日・日英が交互になる。
+  currentQuestions.forEach((question, index) => {
+    question.isJapaneseToEnglish = direction === "both"
+      ? index % 2 === 1
+      : direction === "ja-en";
+  });
 
 // 選択肢を生成（4択形式のみ）
 if (answerMode === "choice") {
@@ -2358,8 +2368,8 @@ if (instantAudioToggle) {
     stopVocabularySpeech();
     updateVocabularyAudioToggle();
     if (isVocabularyAudioEnabled() && currentQuestions[currentQuestionIndex]) {
-      const jaToEn = document.querySelector('input[name="instant-direction"]:checked')?.value === "ja-en";
       const q = currentQuestions[currentQuestionIndex];
+      const jaToEn = isQuestionJapaneseToEnglish(q);
       speakVocabularyPrompt(jaToEn ? q.meaning : q.word, jaToEn ? "ja-JP" : "en-US");
     }
   });
@@ -2372,15 +2382,11 @@ function showInstantQuestion() {
   const choices = currentQuestionChoices[currentQuestionIndex];
   currentQuestionStartedAt = Date.now();
 
-  const direction = document.querySelector(
-    'input[name="instant-direction"]:checked'
-  )?.value;
-
   const answerMode = document.querySelector(
     'input[name="instant-answer-mode"]:checked'
   )?.value;
 
-  const isJapaneseToEnglish = direction === "ja-en";
+  const isJapaneseToEnglish = isQuestionJapaneseToEnglish(question);
   const isWritten = answerMode === "written";
 
   // 記述式では制限時間の設定を非表示にする
@@ -2644,11 +2650,7 @@ async function handleInstantAnswer(
 
   const question = currentQuestions[currentQuestionIndex];
 
-  const direction = document.querySelector(
-    'input[name="instant-direction"]:checked'
-  )?.value;
-
-  const isJapaneseToEnglish = direction === "ja-en";
+  const isJapaneseToEnglish = isQuestionJapaneseToEnglish(question);
 
   const answerMode = document.querySelector(
   'input[name="instant-answer-mode"]:checked'
@@ -2995,9 +2997,7 @@ async function finishInstantExercise() {
         (!item.materialId || question.materialId === item.materialId)
       );
       if (question) {
-        const direction = document.querySelector(
-          'input[name="instant-direction"]:checked'
-        )?.value;
+        const direction = isQuestionJapaneseToEnglish(question) ? "ja-en" : "en-ja";
         const bookmark = document.createElement("button");
         bookmark.type = "button";
         bookmark.className = "review-bookmark-button";
