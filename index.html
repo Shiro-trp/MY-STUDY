@@ -108,6 +108,11 @@
           <strong>To Do</strong>
           <small>今日の学習・習慣を管理</small>
         </a>
+        <a href="./problem.html?view=routine-view" class="menu-card" id="routine-button">
+          <span class="menu-icon"><img src="./assets/icons/routine.png" alt=""></span>
+          <strong>ルーティン</strong>
+          <small>演習ルーティンの作成・管理</small>
+        </a>
         <a href="./problem.html?view=database-import-view" class="menu-card" id="material-button">
           <span class="menu-icon"><img src="./assets/icons/material.png" alt=""></span>
           <strong>教材</strong>
@@ -295,7 +300,7 @@
 
     window.addEventListener("load", async () => {
       try {
-        const registration = await navigator.serviceWorker.register("./service-worker.js?v=106", { updateViaCache: "none" });
+        const registration = await navigator.serviceWorker.register("./service-worker.js?v=107", { updateViaCache: "none" });
         // ページ表示のたびに更新を確認する
         await registration.update();
         // アプリを開いたまま復帰した場合も、最新版の確認を行う。
