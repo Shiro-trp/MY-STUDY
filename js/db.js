@@ -392,15 +392,57 @@ async function restoreDatabaseBackup(backup) {
   }
 }
 
-  // セッションのキーを確認
+  // 復元前に全レコードの形式・主キー・重複を検証する。
+  // 不正データを含むバックアップで既存DBの置換処理を開始しない。
+  const keyPathByStore = {
+    questions: "id",
+    history: "id",
+    synonyms: "id",
+    materials: "id",
+    reviewItems: "id",
+    reviewSchedules: "id",
+    dailyReviewSets: "date",
+    questionBankV2: "id",
+    questionProgressV2: "id",
+    routines: "id",
+    todoTemplates: "id",
+    todoDaily: "id"
+  };
+
+  for (const [storeName, keyPath] of Object.entries(keyPathByStore)) {
+    const seenKeys = new Set();
+    for (const record of backup.data[storeName]) {
+      if (!record || typeof record !== "object" || Array.isArray(record)) {
+        throw new Error(`${storeName} に不正なレコードが含まれています。`);
+      }
+      const key = record[keyPath];
+      if (!((typeof key === "string" && key.length > 0) ||
+            (typeof key === "number" && Number.isFinite(key)))) {
+        throw new Error(`${storeName} の主キーが正しくありません。`);
+      }
+      const normalizedKey = `${typeof key}:${String(key)}`;
+      if (seenKeys.has(normalizedKey)) {
+        throw new Error(`${storeName} に重複した主キーがあります。`);
+      }
+      seenKeys.add(normalizedKey);
+    }
+  }
+
+  // セッションのキーと値を確認
+  const sessionKeys = new Set();
   for (const entry of backup.data.sessions) {
-    if (
-      !entry ||
-      entry.key === undefined ||
-      !entry.value
-    ) {
+    const validKey = entry && (
+      (typeof entry.key === "number" && Number.isFinite(entry.key)) ||
+      (typeof entry.key === "string" && entry.key.length > 0)
+    );
+    if (!validKey || !entry.value || typeof entry.value !== "object" || Array.isArray(entry.value)) {
       throw new Error("学習セッションのデータが正しくありません。");
     }
+    const normalizedKey = `${typeof entry.key}:${String(entry.key)}`;
+    if (sessionKeys.has(normalizedKey)) {
+      throw new Error("学習セッションに重複したキーがあります。");
+    }
+    sessionKeys.add(normalizedKey);
   }
 
   // 全ストアを1つのトランザクションで復元
