@@ -336,9 +336,12 @@ async function recordSpacedReviewAttempt(item, result, mode = "practice") {
     record.lastStageChangeDate = today;
   } else if (mode === "spaced-review" && existing.lastStageChangeDate !== today && !isNeedsReview) {
     if (isCorrect) {
-      const nextStage = Math.min((existing.stage || 0) + 1, SPACED_REVIEW_INTERVALS.length);
+      const lastStage = SPACED_REVIEW_INTERVALS.length - 1;
+      const currentStage = Math.min(Math.max(0, Number(existing.stage) || 0), lastStage);
+      // 最終段階では30日後の確認を予定し、その確認に正解して初めて定着扱いにする。
+      const nextStage = Math.min(currentStage + 1, lastStage);
       record.stage = nextStage;
-      record.mastered = nextStage >= SPACED_REVIEW_INTERVALS.length;
+      record.mastered = currentStage >= lastStage;
       record.nextReviewDate = record.mastered
         ? null
         : getReviewDateStringAfter(today, SPACED_REVIEW_INTERVALS[nextStage]);
@@ -410,9 +413,8 @@ async function generateDailySpacedReviewSet() {
       const schedule = scheduleMap.get(entry.id);
       if (!schedule) return false;
       const due = schedule.nextReviewDate && schedule.nextReviewDate <= today;
-      const staleMastered = schedule.mastered &&
-        getReviewDayDifference(schedule.lastTouchedDate, today) >= 7;
-      return due || staleMastered;
+      // mastered は30日間隔の最終確認を終えた状態。通常の日次復習には再追加しない。
+      return due;
     });
     if (items.length !== (savedSet.items || []).length) {
       const updatedSet = { ...savedSet, items };
@@ -423,9 +425,8 @@ async function generateDailySpacedReviewSet() {
   }
   const candidates = schedules.filter(record => {
     const due = record.nextReviewDate && record.nextReviewDate <= today;
-    const staleMastered = record.mastered &&
-      getReviewDayDifference(record.lastTouchedDate, today) >= 7;
-    return due || staleMastered;
+    // mastered の問題は通常の日次復習から除外する。
+    return due;
   });
 
   // 未完了の古い日別セットを無期限に引き継がず、現在の復習予定から毎日再抽出する。
