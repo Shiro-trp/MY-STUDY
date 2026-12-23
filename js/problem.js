@@ -2759,6 +2759,7 @@ instantQuestionResults.push({
       unit: question.unit || "",
       prompt: isJapaneseToEnglish ? question.meaning : question.word,
       answer: isJapaneseToEnglish ? question.word : question.meaning,
+      isJapaneseToEnglish,
       word: question.word,
       meaning: question.meaning
     }, isTimeout ? "timeout" : isCorrect ? "correct" : "incorrect", instantSpacedReviewMode ? "spaced-review" : "practice");
