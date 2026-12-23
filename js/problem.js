@@ -2108,11 +2108,12 @@ function generateInstantQuestions() {
   }
 
 // 出題方向を各問題に割り当てる。両方向では英日・日英が交互になる。
-  currentQuestions.forEach((question, index) => {
-    question.isJapaneseToEnglish = direction === "both"
+  currentQuestions = currentQuestions.map((question, index) => ({
+    ...question,
+    isJapaneseToEnglish: direction === "both"
       ? index % 2 === 1
-      : direction === "ja-en";
-  });
+      : direction === "ja-en"
+  }));
 
 // 選択肢を生成（4択形式のみ）
 if (answerMode === "choice") {
@@ -2728,6 +2729,7 @@ instantQuestionResults.push({
   materialId: question.materialId || "",
   word: question.word,
   meaning: question.meaning,
+  isJapaneseToEnglish,
 
   subject: currentSubject,
   category: currentCategory,
@@ -2997,13 +2999,13 @@ async function finishInstantExercise() {
         (!item.materialId || question.materialId === item.materialId)
       );
       if (question) {
-        const direction = isQuestionJapaneseToEnglish(question) ? "ja-en" : "en-ja";
+        const isJapaneseToEnglish = Boolean(item.isJapaneseToEnglish);
         const bookmark = document.createElement("button");
         bookmark.type = "button";
         bookmark.className = "review-bookmark-button";
         initializeReviewButton(
           bookmark,
-          createVocabularyReviewItem(question, direction === "ja-en")
+          createVocabularyReviewItem({ ...question, isJapaneseToEnglish }, isJapaneseToEnglish)
         );
         card.appendChild(bookmark);
       }
@@ -3045,13 +3047,16 @@ document.getElementById("retry-incorrect-button")
 
     // 元の問題データを取得
     const wrongQuestions = wrongResults
-      .map(result =>
-        studyDatabase.find(question =>
-          question.id === result.id &&
-          (!result.materialId || question.materialId === result.materialId)
-        )
-      )
-      .filter(question => question !== undefined);
+      .map(result => {
+        const question = studyDatabase.find(item =>
+          item.id === result.id &&
+          (!result.materialId || item.materialId === result.materialId)
+        );
+        return question
+          ? { ...question, isJapaneseToEnglish: Boolean(result.isJapaneseToEnglish) }
+          : null;
+      })
+      .filter(Boolean);
 
     // 選択肢を再生成
     const wrongChoices = wrongQuestions.map(generateChoices);
