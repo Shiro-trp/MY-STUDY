@@ -481,6 +481,12 @@ document.getElementById("save-routine-button").addEventListener("click", async (
     alert("各単元の問題数は1〜100問で設定してください。");
     return;
   }
+  if (subjects.some(subject =>
+    subject.units.filter(unit => unit.enabled).reduce((sum, unit) => sum + unit.questionCount, 0) > 100
+  )) {
+    alert("1つの教科・教材の合計は100問以内にしてください。");
+    return;
+  }
   const orderMode = document.querySelector('input[name="order-mode"]:checked')?.value || "fixed";
   const weekdays = [...document.querySelectorAll(".weekday-list input:checked")].map(input => Number(input.value));
   if (scheduleEnabled.checked && weekdays.length === 0) {
@@ -3622,10 +3628,12 @@ async function applyRoutineExerciseSettings(routineId) {
 }
 
 async function beginRoutineNow() {
-  if (!activeRoutineRun || !pendingRoutineRecord) {
+  if (!pendingRoutineRecord) {
     alert("ルーティンの設定を読み込めませんでした。");
     return;
   }
+  if (!activeRoutineRun) await applyRoutineExerciseSettings(pendingRoutineRecord.id);
+  if (!activeRoutineRun) return;
   await ensureRoutineTodoTask(pendingRoutineRecord);
   startRoutineSegment();
 }
@@ -3646,10 +3654,11 @@ function startRoutineSegment() {
       document.querySelectorAll('input[name="math-unit"]').forEach(input => {
         input.checked = segment.units.includes(String(input.value));
       });
+      const geometryOnly = segment.units.length === 1 && segment.units[0] === "mathA-geometry";
       const mixedMode = document.getElementById("math-mode-mixed");
-      if (mixedMode) mixedMode.checked = true;
+      if (mixedMode) mixedMode.checked = !geometryOnly;
       const unitMode = document.getElementById("math-mode-unit");
-      if (unitMode) unitMode.checked = false;
+      if (unitMode) unitMode.checked = geometryOnly;
       document.getElementById("math-question-count").value = String(totalCount);
       startMathExercise();
     } else {
@@ -3694,7 +3703,6 @@ async function advanceRoutineAfterSegment() {
 
   activeRoutineRun = null;
   activeRoutineMaterialUnits = null;
-  pendingRoutineRecord = null;
   await completeActiveTodoTask();
   showView("routine-start-view");
   const button = document.getElementById("start-routine-now");
