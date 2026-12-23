@@ -81,7 +81,10 @@ async function renderRoutineList() {
     const schedule = routine.schedule?.enabled
       ? "・" + (routine.schedule.weekdays || []).map(day => ["日","月","火","水","木","金","土"][day]).join("・") + " " + routine.schedule.time
       : "・曜日指定なし";
-    meta.textContent = (subjects.join("・") || "科目未設定") + schedule;
+    const questionTotal = (routine.subjects || []).reduce((sum, subject) =>
+      sum + (subject.units || []).filter(unit => unit.enabled !== false)
+        .reduce((unitSum, unit) => unitSum + Math.max(1, Number(unit.questionCount) || 10), 0), 0);
+    meta.textContent = (subjects.join("・") || "科目未設定") + "・" + questionTotal + "問" + schedule;
     const actions = document.createElement("div");
     actions.className = "routine-saved-actions";
     const start = document.createElement("button");
@@ -119,6 +122,9 @@ async function renderRoutineList() {
     remove.addEventListener("click", async () => {
       if (!confirm("このルーティンを削除しますか？過去のToDo記録は残ります。")) return;
       await deleteRecord("routines", routine.id);
+      try { await syncRoutineSchedules(); } catch (notificationError) {
+        console.warn("ルーティン通知の削除同期に失敗しました。", notificationError);
+      }
       renderRoutineList();
     });
     actions.append(start, edit, remove);
@@ -344,6 +350,97 @@ scheduleEnabled.addEventListener("change", updateScheduleSettings);
 
 updateScheduleSettings();
 
+const ROUTINE_NOTIFICATION_API = "https://my-study-notifications.yosito-omuraisu.workers.dev";
+
+function decodeRoutineVapidKey(value) {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
+  const raw = atob(padded);
+  return Uint8Array.from(raw, character => character.charCodeAt(0));
+}
+
+function getRoutinePushCredentials() {
+  let deviceId = localStorage.getItem("myStudyPushDeviceId");
+  let deviceToken = localStorage.getItem("myStudyPushDeviceToken");
+  if (!deviceId) {
+    deviceId = crypto.randomUUID();
+    localStorage.setItem("myStudyPushDeviceId", deviceId);
+  }
+  if (!deviceToken) {
+    deviceToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
+      byte.toString(16).padStart(2, "0")
+    ).join("");
+    localStorage.setItem("myStudyPushDeviceToken", deviceToken);
+  }
+  return { deviceId, deviceToken };
+}
+
+async function syncRoutineSchedules() {
+  const routines = await getAllRecords("routines");
+  const scheduled = routines.filter(item => !item.deleted && item.schedule?.enabled).map(item => ({
+    id: item.id,
+    name: item.name,
+    enabled: true,
+    weekdays: item.schedule.weekdays || [],
+    time: item.schedule.time || "06:30",
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Tokyo"
+  }));
+
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    if (scheduled.length) throw new Error("この端末・ブラウザはルーティン通知に対応していません。");
+    return;
+  }
+  if (!scheduled.length) {
+    const credentials = getRoutinePushCredentials();
+    await fetch(ROUTINE_NOTIFICATION_API + "/routines", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...credentials, routines: [] })
+    }).catch(() => {});
+    return;
+  }
+
+  if (!window.isSecureContext) throw new Error("通知にはHTTPS接続が必要です。");
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") throw new Error("通知が許可されていません。端末の通知設定を確認してください。");
+
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) {
+    const keyResponse = await fetch(ROUTINE_NOTIFICATION_API + "/vapid-public-key");
+    if (!keyResponse.ok) throw new Error("通知サーバーの公開鍵を取得できませんでした。");
+    const keyData = await keyResponse.json();
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: decodeRoutineVapidKey(keyData.publicKey)
+    });
+  }
+
+  const credentials = getRoutinePushCredentials();
+  let reviewEnabled = false;
+  try {
+    reviewEnabled = Boolean(JSON.parse(localStorage.getItem("myStudyReviewNotificationSettings") || "{}").enabled);
+  } catch (_) {}
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Tokyo";
+  const subscribeResponse = await fetch(ROUTINE_NOTIFICATION_API + "/subscribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...credentials, subscription: subscription.toJSON(),
+      notificationTime: "19:00", timezone,
+      reviewNotificationsEnabled: reviewEnabled
+    })
+  });
+  if (!subscribeResponse.ok) throw new Error("通知端末の登録に失敗しました。");
+
+  const response = await fetch(ROUTINE_NOTIFICATION_API + "/routines", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...credentials, routines: scheduled })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "ルーティン通知の登録に失敗しました。");
+}
+
 // ===================================
 // ⑤ ルーティン・即興演習の開始設定
 // ===================================
@@ -409,6 +506,18 @@ document.getElementById("save-routine-button").addEventListener("click", async (
   button.disabled = true;
   try {
     await saveRecord("routines", record);
+    if (record.schedule.enabled) {
+      try {
+        await syncRoutineSchedules();
+      } catch (notificationError) {
+        console.warn("ルーティン通知を登録できませんでした。", notificationError);
+        alert("ルーティンは保存しましたが、通知設定は完了していません。通知権限と通信状態を確認してください。");
+      }
+    } else {
+      try { await syncRoutineSchedules(); } catch (notificationError) {
+        console.warn("ルーティン通知の更新に失敗しました。", notificationError);
+      }
+    }
     await renderRoutineList();
     resetRoutineForm();
     showView("routine-view");
@@ -1727,7 +1836,7 @@ function generateInstantQuestions() {
   }
 
 
-  exerciseReturnView = "instant-settings-view";
+  exerciseReturnView = activeRoutineRun ? "routine-start-view" : "instant-settings-view";
   instantSpacedReviewMode = false;
 
   if (instantMaterial.value === "builtin-math") {
