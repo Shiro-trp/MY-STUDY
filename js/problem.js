@@ -57,6 +57,7 @@ function resetRoutineForm() {
   scheduleEnabled.checked = false;
   document.getElementById("schedule-time").value = "06:30";
   document.querySelectorAll(".weekday-list input").forEach(input => input.checked = false);
+  syncWeekdayPresetChecks();
   updateRandomSettings();
   updateScheduleSettings();
   document.getElementById("save-routine-button").textContent = "ルーティンを保存";
@@ -173,6 +174,7 @@ async function loadRoutineForEdit(routine) {
   document.querySelectorAll(".weekday-list input").forEach(input => {
     input.checked = (routine.schedule?.weekdays || []).includes(Number(input.value));
   });
+  syncWeekdayPresetChecks();
   updateRandomSettings();
   updateScheduleSettings();
   document.getElementById("save-routine-button").textContent = "変更を保存";
@@ -449,15 +451,44 @@ updateRandomSettings();
 const scheduleEnabled = document.getElementById("schedule-enabled");
 const scheduleSettings = document.getElementById("schedule-settings");
 
-document.querySelectorAll("[data-weekday-preset]").forEach(button => {
-  button.addEventListener("click", () => {
-    const presets = { everyday: [0,1,2,3,4,5,6], weekdays: [1,2,3,4,5], weekend: [0,6] };
-    const selected = presets[button.dataset.weekdayPreset] || [];
-    document.querySelectorAll(".weekday-list input").forEach(input => {
-      input.checked = selected.includes(Number(input.value));
+const WEEKDAY_PRESETS = {
+  everyday: [0, 1, 2, 3, 4, 5, 6],
+  weekdays: [1, 2, 3, 4, 5],
+  weekend: [0, 6]
+};
+
+function getSelectedWeekdays() {
+  return [...document.querySelectorAll(".weekday-list input:checked")].map(input => Number(input.value));
+}
+
+function syncWeekdayPresetChecks() {
+  const selected = new Set(getSelectedWeekdays());
+  document.querySelectorAll("[data-weekday-preset]").forEach(input => {
+    const days = WEEKDAY_PRESETS[input.dataset.weekdayPreset] || [];
+    input.checked = days.length > 0 && days.every(day => selected.has(day));
+  });
+}
+
+document.querySelectorAll("[data-weekday-preset]").forEach(preset => {
+  preset.addEventListener("change", () => {
+    const days = WEEKDAY_PRESETS[preset.dataset.weekdayPreset] || [];
+    const selected = new Set(getSelectedWeekdays());
+    days.forEach(day => {
+      if (preset.checked) selected.add(day);
+      else selected.delete(day);
     });
+    document.querySelectorAll(".weekday-list input").forEach(input => {
+      input.checked = selected.has(Number(input.value));
+    });
+    syncWeekdayPresetChecks();
   });
 });
+
+document.querySelectorAll(".weekday-list input").forEach(input => {
+  input.addEventListener("change", syncWeekdayPresetChecks);
+});
+
+syncWeekdayPresetChecks();
 
 function updateScheduleSettings() {
   scheduleSettings.hidden = !scheduleEnabled.checked;
