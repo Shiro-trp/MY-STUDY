@@ -1697,8 +1697,18 @@ function generateInstantQuestions() {
   // 教材メタデータから教科・演習分野を取得
   const materialInfo = getMaterialCategory(materialId);
 
-  currentSubject = materialInfo.subject;
-  currentCategory = materialInfo.category;
+  if (activeRoutineMaterialUnits?.length) {
+    const subjects = [...new Set(activeRoutineMaterialUnits.map(selection =>
+      getMaterialCategory(selection.materialId).subject
+    ))];
+    currentSubject = subjects.length === 1 ? subjects[0] : "複数教科";
+    currentCategory = activeRoutineMaterialUnits.length === 1
+      ? materialInfo.category
+      : "ルーティン演習";
+  } else {
+    currentSubject = materialInfo.subject;
+    currentCategory = materialInfo.category;
+  }
 
   const selectedUnits = [
     ...document.querySelectorAll(
@@ -1751,14 +1761,18 @@ function generateInstantQuestions() {
   currentTimeLimit = timeLimit;
 
   // 条件に合う問題を抽出
-  const candidates = studyDatabase.filter(item =>
-    item.materialId === materialId &&
-    selectedUnits.includes(String(item.unit)) &&
-    (
-      partOfSpeech === "all" ||
-      item.partOfSpeech === partOfSpeech
-    )
-  );
+  const candidates = activeRoutineMaterialUnits
+    ? studyDatabase.filter(item => {
+        const selection = activeRoutineMaterialUnits.find(entry => entry.materialId === item.materialId);
+        return selection &&
+          selection.units.includes(String(item.unit)) &&
+          (partOfSpeech === "all" || item.partOfSpeech === partOfSpeech);
+      })
+    : studyDatabase.filter(item =>
+        item.materialId === materialId &&
+        selectedUnits.includes(String(item.unit)) &&
+        (partOfSpeech === "all" || item.partOfSpeech === partOfSpeech)
+      );
 
   if (candidates.length === 0) {
     alert("選択した条件に該当する問題がありません。");
@@ -3318,6 +3332,66 @@ async function startSavedVocabularyReview(item) {
   displayInstantQuestions();
 }
 
+// ルーティンから渡された教科・教材・単元を演習設定へ反映
+let activeRoutineMaterialUnits = null;
+
+async function applyRoutineExerciseSettings(routineId) {
+  if (!routineId) return;
+
+  const routine = await getRecord("routines", routineId);
+  if (!routine) {
+    alert("指定されたルーティンが見つかりません。");
+    return;
+  }
+
+  const selections = (routine.subjects || []).map(subject => ({
+    ...subject,
+    selectedUnits: (subject.units || []).filter(unit => unit.enabled !== false)
+  })).filter(subject => subject.materialId && subject.selectedUnits.length);
+
+  if (!selections.length) {
+    alert("このルーティンには有効な教科・単元がありません。ルーティンを編集してください。");
+    return;
+  }
+
+  const mathSelections = selections.filter(item => item.materialId === "builtin-math");
+  const vocabularySelections = selections.filter(item => item.materialId !== "builtin-math");
+
+  if (mathSelections.length && vocabularySelections.length) {
+    alert("数学と教材問題を同じルーティンに登録した場合、現在は同時に演習できません。今回は先頭の教科・教材を設定します。");
+  }
+
+  const first = selections[0];
+  activeRoutineMaterialUnits = selections.every(item => item.materialId !== "builtin-math")
+    ? selections.map(item => ({
+        materialId: item.materialId,
+        units: item.selectedUnits.map(unit => String(unit.value ?? unit.name))
+      }))
+    : null;
+
+  if (first.materialId === "builtin-math") {
+    document.querySelectorAll('input[name="math-unit"]').forEach(input => {
+      input.checked = first.selectedUnits.some(unit =>
+        String(unit.value ?? unit.name) === input.value ||
+        String(unit.name) === input.parentElement.querySelector("span")?.textContent.trim()
+      );
+    });
+    updateInstantMaterialSettings();
+  } else {
+    instantMaterial.value = first.materialId;
+    updateInstantUnits();
+    updateInstantMaterialSettings();
+    const selectedUnits = new Set(first.selectedUnits.map(unit => String(unit.value ?? unit.name)));
+    instantUnitList.querySelectorAll('input[name="instant-unit"]').forEach(input => {
+      input.checked = selectedUnits.has(String(input.value));
+    });
+  }
+
+  const routineName = document.getElementById("instant-settings-view")
+    ?.querySelector(".page-title p");
+  if (routineName) routineName.textContent = routine.name + "｜ルーティン設定を適用中";
+}
+
 // ===================================
 // ㉒ 初期化
 // ===================================
@@ -3358,6 +3432,9 @@ async function initializeProblemPage() {
     "synonym-view"
   ];
   if (directViews.includes(requestedView)) {
+    if (requestedView === "instant-settings-view" && searchParams.get("routineId")) {
+      await applyRoutineExerciseSettings(searchParams.get("routineId"));
+    }
     showView(requestedView);
     return;
   }
