@@ -2521,13 +2521,15 @@ if (isWritten) {
   ).disabled = true;
 }
   
-  // 正解を表示
-  if (correctButton) {
+  const routineTestMode = activeRoutineRun?.exerciseMode === "test";
+
+  // 練習形式では正解・不正解をその場で表示する。テスト形式では結果画面まで伏せる。
+  if (!routineTestMode && correctButton) {
     correctButton.classList.add("is-correct");
   }
 
   // 不正解を表示
-  if (!isTimeout && !isCorrect) {
+  if (!routineTestMode && !isTimeout && !isCorrect) {
 
     const selectedButton = [...buttons].find(
       button => button.dataset.answerId === selectedAnswerId
@@ -2591,14 +2593,15 @@ if (isWritten) {
   nextCountdown.textContent =
     "2秒後に次の問題へ進みます";
 
-  feedback.hidden = false;
+  feedback.hidden = routineTestMode;
 
+  // テスト形式では正誤を伏せ、テンポよく次へ進む。
   // 2秒後に次の問題へ
   clearTimeout(feedbackTimeout);
 
   feedbackTimeout = setTimeout(() => {
     nextInstantQuestion();
-  }, 2000);
+  }, routineTestMode ? 250 : 2000);
 }
 
 // ===================================
@@ -3384,6 +3387,7 @@ async function applyRoutineExerciseSettings(routineId) {
     segments,
     index: 0,
     randomQuestions: routine.orderMode === "question-random",
+    orderMode: routine.orderMode || "fixed",
     exerciseMode: routine.exerciseMode || "practice"
   };
   activeRoutineMaterialUnits = null;
@@ -3401,6 +3405,8 @@ function startRoutineSegment() {
 
   routineSegmentStarting = true;
   try {
+    const subtitle = document.querySelector("#instant-settings-view .page-title p");
+    if (subtitle) subtitle.textContent = activeRoutineRun.name + "｜セット " + (activeRoutineRun.index + 1) + "/" + activeRoutineRun.segments.length + "：" + segment.name;
     const isMath = segment.materialId === "builtin-math";
     instantMaterial.value = segment.materialId;
     updateInstantMaterialSettings();
