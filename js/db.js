@@ -326,26 +326,32 @@ async function createDatabaseBackup() {
   // 各requestの結果だけでなく、readonly transaction全体の完了も確認する。
   await transactionComplete;
 
+  const data = {
+    questions,
+    history,
+    sessions,
+    synonyms,
+    materials,
+    reviewItems,
+    reviewSchedules,
+    dailyReviewSets,
+    questionBankV2,
+    questionProgressV2,
+    routines,
+    todoTemplates,
+    todoDaily
+  };
+
+  const recordCounts = Object.fromEntries(
+    Object.entries(data).map(([name, records]) => [name, records.length])
+  );
+
   return {
     format: "MY-STUDY-BACKUP",
     version: 1,
     createdAt: new Date().toISOString(),
-
-  data: {
-  questions,
-  history,
-  sessions,
-  synonyms,
-  materials,
-  reviewItems,
-  reviewSchedules,
-  dailyReviewSets,
-  questionBankV2,
-  questionProgressV2,
-  routines,
-  todoTemplates,
-  todoDaily
-    }
+    recordCounts,
+    data
   };
 }
 
@@ -540,7 +546,21 @@ async function restoreDatabaseBackup(backup) {
     throw error;
   }
 
-  return completion;
+  await completion;
+
+  // 復元後に全ストアの件数を照合し、保存漏れを検出する。
+  const restoredCounts = {};
+  for (const storeName of storeNames) {
+    restoredCounts[storeName] = (await getAllRecords(storeName)).length;
+    const expectedCount = backup.data[storeName].length;
+    if (restoredCounts[storeName] !== expectedCount) {
+      throw new Error(
+        `${storeName} の復元件数が一致しません（予定 ${expectedCount}件／実際 ${restoredCounts[storeName]}件）。`
+      );
+    }
+  }
+
+  return restoredCounts;
 }
 
 // ===================================
@@ -589,6 +609,7 @@ async function downloadDatabaseBackup() {
     }, 1000);
 
     console.log("バックアップを作成しました。");
+    return backup;
 
   } catch (error) {
     console.error("バックアップに失敗しました。", error);
