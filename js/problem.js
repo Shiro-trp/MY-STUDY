@@ -210,7 +210,7 @@ function createRoutineUnitOption(unit, selected = true, questionCount = 10) {
   count.value = String(Math.max(1, Math.min(100, Number(questionCount) || 10)));
   count.setAttribute("aria-label", unit.name + "の問題数");
   count.disabled = !selected;
-  checkbox.addEventListener("change", () => { count.disabled = !checkbox.checked; });
+  checkbox.addEventListener("change", () => { count.disabled = !checkbox.checked || card.dataset.countMode === "total-random"; });
   countLabel.appendChild(count);
   row.append(label, countLabel);
   return row;
@@ -235,6 +235,47 @@ function renderRoutineUnits(card, selectedUnits = null) {
     unitList.appendChild(hint);
     return;
   }
+  const modePanel = document.createElement("div");
+  modePanel.className = "routine-count-mode";
+  const savedMode = card.dataset.countMode || "per-unit";
+  const perUnitLabel = document.createElement("label");
+  const perUnitRadio = document.createElement("input");
+  perUnitRadio.type = "radio";
+  perUnitRadio.name = "routine-count-mode-" + (card.dataset.cardId || (card.dataset.cardId = crypto.randomUUID?.() || String(Date.now())));
+  perUnitRadio.value = "per-unit";
+  perUnitRadio.checked = savedMode === "per-unit";
+  perUnitLabel.append(perUnitRadio, document.createTextNode("単元別に問題数を指定"));
+  const totalLabel = document.createElement("label");
+  const totalRadio = document.createElement("input");
+  totalRadio.type = "radio";
+  totalRadio.name = perUnitRadio.name;
+  totalRadio.value = "total-random";
+  totalRadio.checked = savedMode === "total-random";
+  totalLabel.append(totalRadio, document.createTextNode("全体からランダムに出題"));
+  const totalCountWrap = document.createElement("label");
+  totalCountWrap.className = "routine-total-count-wrap";
+  totalCountWrap.append(document.createTextNode("全体の問題数"));
+  const totalCount = document.createElement("input");
+  totalCount.type = "number";
+  totalCount.className = "routine-total-count";
+  totalCount.min = "1";
+  totalCount.max = "100";
+  totalCount.step = "1";
+  totalCount.value = String(card.dataset.totalCount || "20");
+  totalCountWrap.append(totalCount);
+  modePanel.append(perUnitLabel, totalLabel, totalCountWrap);
+  const updateCountMode = () => {
+    card.dataset.countMode = totalRadio.checked ? "total-random" : "per-unit";
+    totalCountWrap.hidden = !totalRadio.checked;
+    unitList.querySelectorAll(".routine-unit-count").forEach(input => {
+      input.disabled = totalRadio.checked || !input.closest(".routine-unit-row")?.querySelector(".unit-checkbox")?.checked;
+    });
+  };
+  perUnitRadio.addEventListener("change", updateCountMode);
+  totalRadio.addEventListener("change", updateCountMode);
+  unitList.appendChild(modePanel);
+  updateCountMode();
+
   const actions = document.createElement("div");
   actions.className = "routine-unit-actions";
   const selectAll = document.createElement("button");
@@ -256,6 +297,9 @@ function renderRoutineUnits(card, selectedUnits = null) {
 function createSubjectCard(subjectData = null) {
   const card = document.createElement("div");
   card.className = "subject-card routine-subject-card";
+  card.dataset.cardId = crypto.randomUUID?.() || String(Date.now() + Math.random());
+  card.dataset.countMode = subjectData?.countMode || "per-unit";
+  card.dataset.totalCount = String(subjectData?.totalCount || 20);
   const header = document.createElement("div");
   header.className = "subject-header";
   const subjectSelect = document.createElement("select");
@@ -461,6 +505,8 @@ document.getElementById("save-routine-button").addEventListener("click", async (
       name: legacy ? materialId.slice(7) : (material?.title || ""),
       subject: material?.subject || "",
       materialId: legacy ? "" : materialId,
+      countMode: card.dataset.countMode || "per-unit",
+      totalCount: Number(card.querySelector(".routine-total-count")?.value || card.dataset.totalCount || 20),
       units: [...card.querySelectorAll(".unit-checkbox")].map(input => ({
         name: input.parentElement.querySelector("span")?.textContent.trim() || input.value,
         value: input.value,
@@ -475,16 +521,17 @@ document.getElementById("save-routine-button").addEventListener("click", async (
     alert("教科・教材を選択し、各項目で単元を1つ以上選択してください。");
     return;
   }
-  if (subjects.some(subject => subject.units.some(unit =>
-    unit.enabled && (!Number.isInteger(unit.questionCount) || unit.questionCount < 1 || unit.questionCount > 100)
-  ))) {
-    alert("各単元の問題数は1〜100問で設定してください。");
+  if (subjects.some(subject => subject.countMode === "total-random"
+    ? (!Number.isInteger(subject.totalCount) || subject.totalCount < 1 || subject.totalCount > 100)
+    : subject.units.some(unit => unit.enabled && (!Number.isInteger(unit.questionCount) || unit.questionCount < 1 || unit.questionCount > 100))
+  )) {
+    alert("問題数は1〜100問の範囲で設定してください。");
     return;
   }
-  if (subjects.some(subject =>
+  if (subjects.some(subject => subject.countMode !== "total-random" &&
     subject.units.filter(unit => unit.enabled).reduce((sum, unit) => sum + unit.questionCount, 0) > 100
   )) {
-    alert("1つの教科・教材の合計は100問以内にしてください。");
+    alert("単元別指定モードでは、1つの教科・教材の合計は100問以内にしてください。");
     return;
   }
   const orderMode = document.querySelector('input[name="order-mode"]:checked')?.value || "fixed";
