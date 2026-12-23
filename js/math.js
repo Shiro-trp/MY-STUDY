@@ -2015,6 +2015,12 @@ async function submitMathAnswers(event) {
     alert("採点は完了しましたが、学習履歴を保存できませんでした。");
   }
 
+  // To Doから直接開始した数学演習も、最後まで採点した時点で自動達成にする。
+  // ルーティンの数学セットは、ルーティン全体の最終セットでまとめて達成する。
+  if (!activeRoutineRun && typeof completeActiveTodoTask === "function") {
+    await completeActiveTodoTask();
+  }
+
   displayMathResults(correctCount, reviewCount, unansweredCount, elapsedSeconds);
 }
 
