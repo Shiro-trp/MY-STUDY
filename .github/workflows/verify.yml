@@ -39,6 +39,9 @@ jobs:
       - name: Test analysis question-format classification
         run: node tests/analysis-classification.test.cjs
 
+      - name: Test CSV parsing and backup integrity
+        run: node tests/data-integrity.test.cjs
+
       - name: Verify Service Worker precache files
         run: |
           node --input-type=module <<'NODE'
