@@ -82,8 +82,10 @@ async function renderRoutineList() {
       ? "・" + (routine.schedule.weekdays || []).map(day => ["日","月","火","水","木","金","土"][day]).join("・") + " " + routine.schedule.time
       : "・曜日指定なし";
     const questionTotal = (routine.subjects || []).reduce((sum, subject) =>
-      sum + (subject.units || []).filter(unit => unit.enabled !== false)
-        .reduce((unitSum, unit) => unitSum + Math.max(1, Number(unit.questionCount) || 10), 0), 0);
+      sum + (subject.countMode === "total-random"
+        ? Math.max(1, Number(subject.totalCount) || 20)
+        : (subject.units || []).filter(unit => unit.enabled !== false)
+          .reduce((unitSum, unit) => unitSum + Math.max(1, Number(unit.questionCount) || 10), 0)), 0);
     meta.textContent = (subjects.join("・") || "科目未設定") + "・" + questionTotal + "問" + schedule;
     const actions = document.createElement("div");
     actions.className = "routine-saved-actions";
@@ -210,7 +212,7 @@ function createRoutineUnitOption(unit, selected = true, questionCount = 10) {
   count.value = String(Math.max(1, Math.min(100, Number(questionCount) || 10)));
   count.setAttribute("aria-label", unit.name + "の問題数");
   count.disabled = !selected;
-  checkbox.addEventListener("change", () => { count.disabled = !checkbox.checked; });
+  checkbox.addEventListener("change", () => { count.disabled = !checkbox.checked || checkbox.closest(".routine-subject-card")?.dataset.countMode === "total-random"; });
   countLabel.appendChild(count);
   row.append(label, countLabel);
   return row;
@@ -235,12 +237,53 @@ function renderRoutineUnits(card, selectedUnits = null) {
     unitList.appendChild(hint);
     return;
   }
+  const modePanel = document.createElement("div");
+  modePanel.className = "routine-count-mode";
+  const savedMode = card.dataset.countMode || "per-unit";
+  const perUnitLabel = document.createElement("label");
+  const perUnitRadio = document.createElement("input");
+  perUnitRadio.type = "radio";
+  perUnitRadio.name = "routine-count-mode-" + (card.dataset.cardId || (card.dataset.cardId = crypto.randomUUID?.() || String(Date.now())));
+  perUnitRadio.value = "per-unit";
+  perUnitRadio.checked = savedMode === "per-unit";
+  perUnitLabel.append(perUnitRadio, document.createTextNode("単元別に問題数を指定"));
+  const totalLabel = document.createElement("label");
+  const totalRadio = document.createElement("input");
+  totalRadio.type = "radio";
+  totalRadio.name = perUnitRadio.name;
+  totalRadio.value = "total-random";
+  totalRadio.checked = savedMode === "total-random";
+  totalLabel.append(totalRadio, document.createTextNode("全体からランダムに出題"));
+  const totalCountWrap = document.createElement("label");
+  totalCountWrap.className = "routine-total-count-wrap";
+  totalCountWrap.append(document.createTextNode("全体の問題数"));
+  const totalCount = document.createElement("input");
+  totalCount.type = "number";
+  totalCount.className = "routine-total-count";
+  totalCount.min = "1";
+  totalCount.max = "100";
+  totalCount.step = "1";
+  totalCount.value = String(card.dataset.totalCount || "20");
+  totalCountWrap.append(totalCount);
+  modePanel.append(perUnitLabel, totalLabel, totalCountWrap);
+  const updateCountMode = () => {
+    card.dataset.countMode = totalRadio.checked ? "total-random" : "per-unit";
+    totalCountWrap.hidden = !totalRadio.checked;
+    unitList.querySelectorAll(".routine-unit-count").forEach(input => {
+      input.disabled = totalRadio.checked || !input.closest(".routine-unit-row")?.querySelector(".unit-checkbox")?.checked;
+    });
+  };
+  perUnitRadio.addEventListener("change", updateCountMode);
+  totalRadio.addEventListener("change", updateCountMode);
+  unitList.appendChild(modePanel);
+  updateCountMode();
+
   const actions = document.createElement("div");
   actions.className = "routine-unit-actions";
   const selectAll = document.createElement("button");
   selectAll.type = "button";
   selectAll.textContent = "すべて選択";
-  selectAll.addEventListener("click", () => unitList.querySelectorAll(".unit-checkbox").forEach(input => { input.checked = true; const count = input.closest(".routine-unit-row")?.querySelector(".routine-unit-count"); if (count) count.disabled = false; }));
+  selectAll.addEventListener("click", () => unitList.querySelectorAll(".unit-checkbox").forEach(input => { input.checked = true; const count = input.closest(".routine-unit-row")?.querySelector(".routine-unit-count"); if (count) count.disabled = unitList.closest(".routine-subject-card")?.dataset.countMode === "total-random"; }));
   const clearAll = document.createElement("button");
   clearAll.type = "button";
   clearAll.textContent = "すべて解除";
@@ -256,6 +299,9 @@ function renderRoutineUnits(card, selectedUnits = null) {
 function createSubjectCard(subjectData = null) {
   const card = document.createElement("div");
   card.className = "subject-card routine-subject-card";
+  card.dataset.cardId = crypto.randomUUID?.() || String(Date.now() + Math.random());
+  card.dataset.countMode = subjectData?.countMode || "per-unit";
+  card.dataset.totalCount = String(subjectData?.totalCount || 20);
   const header = document.createElement("div");
   header.className = "subject-header";
   const subjectSelect = document.createElement("select");
@@ -461,6 +507,8 @@ document.getElementById("save-routine-button").addEventListener("click", async (
       name: legacy ? materialId.slice(7) : (material?.title || ""),
       subject: material?.subject || "",
       materialId: legacy ? "" : materialId,
+      countMode: card.dataset.countMode || "per-unit",
+      totalCount: Number(card.querySelector(".routine-total-count")?.value || card.dataset.totalCount || 20),
       units: [...card.querySelectorAll(".unit-checkbox")].map(input => ({
         name: input.parentElement.querySelector("span")?.textContent.trim() || input.value,
         value: input.value,
@@ -475,16 +523,17 @@ document.getElementById("save-routine-button").addEventListener("click", async (
     alert("教科・教材を選択し、各項目で単元を1つ以上選択してください。");
     return;
   }
-  if (subjects.some(subject => subject.units.some(unit =>
-    unit.enabled && (!Number.isInteger(unit.questionCount) || unit.questionCount < 1 || unit.questionCount > 100)
-  ))) {
-    alert("各単元の問題数は1〜100問で設定してください。");
+  if (subjects.some(subject => subject.countMode === "total-random"
+    ? (!Number.isInteger(subject.totalCount) || subject.totalCount < 1 || subject.totalCount > 100)
+    : subject.units.some(unit => unit.enabled && (!Number.isInteger(unit.questionCount) || unit.questionCount < 1 || unit.questionCount > 100))
+  )) {
+    alert("問題数は1〜100問の範囲で設定してください。");
     return;
   }
-  if (subjects.some(subject =>
+  if (subjects.some(subject => subject.countMode !== "total-random" &&
     subject.units.filter(unit => unit.enabled).reduce((sum, unit) => sum + unit.questionCount, 0) > 100
   )) {
-    alert("1つの教科・教材の合計は100問以内にしてください。");
+    alert("単元別指定モードでは、1つの教科・教材の合計は100問以内にしてください。");
     return;
   }
   const orderMode = document.querySelector('input[name="order-mode"]:checked')?.value || "fixed";
@@ -1985,7 +2034,7 @@ function generateInstantQuestions() {
   }
 
   // ルーティンでは単元ごとに指定された問題数を厳守して抽出する。
-  if (routineSegment?.unitQuestionCounts?.length) {
+  if (routineSegment?.countMode === "per-unit" && routineSegment.unitQuestionCounts?.length) {
     const exactQuestions = [];
     for (const unitSetting of routineSegment.unitQuestionCounts) {
       const unitCandidates = selectedQuestions.filter(question =>
@@ -1997,11 +2046,12 @@ function generateInstantQuestions() {
       }
       exactQuestions.push(...unitCandidates.slice(0, unitSetting.questionCount));
     }
-    currentQuestions = activeRoutineRun.randomQuestions
+    currentQuestions = activeRoutineRun.randomQuestions || routineSegment.countMode === "total-random"
       ? shuffleArray(exactQuestions)
       : exactQuestions;
   } else {
-    currentQuestions = selectedQuestions.slice(0, questionCount);
+    const randomPool = routineSegment?.countMode === "total-random" ? shuffleArray(selectedQuestions) : selectedQuestions;
+    currentQuestions = randomPool.slice(0, questionCount);
   }
 
 // 選択肢を生成（4択形式のみ）
@@ -3563,16 +3613,22 @@ async function applyRoutineExerciseSettings(routineId) {
 
   let segments = (routine.subjects || []).map(subject => {
     const enabledUnits = (subject.units || []).filter(unit => unit.enabled !== false);
-    const unitQuestionCounts = enabledUnits.map(unit => ({
+    const units = enabledUnits.map(unit => String(unit.value ?? unit.name ?? "")).filter(Boolean);
+    const countMode = subject.countMode === "total-random" ? "total-random" : "per-unit";
+    const unitQuestionCounts = countMode === "per-unit" ? enabledUnits.map(unit => ({
       unit: String(unit.value ?? unit.name ?? ""),
       questionCount: Math.max(1, Math.min(100, Number(unit.questionCount) || 10))
-    })).filter(item => item.unit);
+    })).filter(item => item.unit) : [];
+    const questionCount = countMode === "total-random"
+      ? Math.max(1, Math.min(100, Number(subject.totalCount) || 20))
+      : unitQuestionCounts.reduce((sum, item) => sum + item.questionCount, 0);
     return {
       materialId: subject.materialId || "",
       name: subject.name || "教材",
+      countMode,
       unitQuestionCounts,
-      units: unitQuestionCounts.map(item => item.unit),
-      questionCount: unitQuestionCounts.reduce((sum, item) => sum + item.questionCount, 0)
+      units,
+      questionCount
     };
   }).filter(segment => segment.materialId && segment.units.length);
 
@@ -3614,9 +3670,9 @@ async function applyRoutineExerciseSettings(routineId) {
       const heading = document.createElement("h3");
       heading.textContent = (index + 1) + ". " + segment.name;
       const detail = document.createElement("p");
-      detail.textContent = segment.unitQuestionCounts.map(item =>
-        item.unit + "：" + item.questionCount + "問"
-      ).join(" ／ ") + "（計" + segment.questionCount + "問）";
+      detail.textContent = segment.countMode === "total-random"
+        ? segment.units.join("・") + "からランダムに" + segment.questionCount + "問"
+        : segment.unitQuestionCounts.map(item => item.unit + "：" + item.questionCount + "問").join(" ／ ") + "（計" + segment.questionCount + "問）";
       section.append(heading, detail);
       summary.appendChild(section);
     });
@@ -3665,7 +3721,9 @@ function startRoutineSegment() {
       activeRoutineMaterialUnits = [{
         materialId: segment.materialId,
         units: segment.units,
-        unitCounts: segment.unitQuestionCounts
+        unitCounts: segment.unitQuestionCounts,
+        countMode: segment.countMode,
+        totalCount: segment.questionCount
       }];
       instantMaterial.value = segment.materialId;
       updateInstantMaterialSettings();

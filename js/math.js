@@ -1600,9 +1600,9 @@ function startMathExercise() {
     }
   } else {
     while (unitSequence.length < count) {
-      const orderedUnits = activeRoutineRun?.orderMode === "fixed"
-        ? [...selectedUnitsForMode]
-        : mathShuffle(selectedUnitsForMode);
+      const orderedUnits = routineSegment?.countMode === "total-random" || activeRoutineRun?.orderMode !== "fixed"
+        ? mathShuffle(selectedUnitsForMode)
+        : [...selectedUnitsForMode];
       const remaining = count - unitSequence.length;
       unitSequence.push(...orderedUnits.slice(0, remaining));
     }
