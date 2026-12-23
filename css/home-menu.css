@@ -191,3 +191,133 @@ body.home-screen #home-menu .menu-card small { font-size: 10px; }
 @media (prefers-reduced-motion: reduce) {
   #home-menu, .menu-toggle span { animation: none; transition: none; }
 }
+
+
+/* ホーム画面の余白と情報の見やすさを整える */
+body.home-screen .container {
+  padding: max(14px, env(safe-area-inset-top)) 18px max(14px, env(safe-area-inset-bottom));
+}
+body.home-screen .header {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 12px;
+  margin-bottom: clamp(14px, 2.2vh, 22px);
+  align-items: center;
+}
+body.home-screen .header h1 {
+  font-size: clamp(25px, 6vw, 30px);
+  line-height: 1.25;
+  letter-spacing: .015em;
+  margin: 0 0 5px;
+}
+body.home-screen .header p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+body.home-screen .menu-toggle,
+body.home-screen .settings-button {
+  width: 44px;
+  height: 44px;
+}
+body.home-screen .settings-button img {
+  width: 38px;
+  height: 38px;
+}
+body.home-screen .analysis > .section-heading h2 {
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 0 0 10px;
+}
+body.home-screen .graph-card {
+  padding: clamp(14px, 3vw, 19px);
+  margin-bottom: 10px;
+  border-radius: 16px;
+}
+body.home-screen .graph-label {
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+body.home-screen .graph-value {
+  font-size: clamp(24px, 5.5vw, 29px);
+  line-height: 1.3;
+}
+body.home-screen .graph-controls {
+  height: 34px;
+  min-height: 34px;
+  flex-basis: 34px;
+  margin-top: 12px;
+}
+body.home-screen .period-controls {
+  height: 30px;
+  min-height: 30px;
+  flex-basis: 30px;
+  margin-top: 8px;
+}
+body.home-screen .switch-group button {
+  padding: 6px 10px;
+}
+body.home-screen .chart {
+  min-height: 88px;
+  max-height: 180px;
+  flex-basis: 120px;
+  margin-top: 12px;
+}
+body.home-screen .chart-detail {
+  height: 30px;
+  min-height: 30px;
+  max-height: 30px;
+  flex-basis: 30px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+body.home-screen .stats {
+  gap: 10px;
+  margin-top: 12px;
+}
+body.home-screen .stat-card {
+  padding: 13px 14px;
+  border-radius: 13px;
+}
+body.home-screen .stat-card p {
+  font-size: 11px;
+  line-height: 1.4;
+  margin-bottom: 7px;
+}
+body.home-screen .stat-card strong {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+/* 画面高が限られる端末だけ、必要最小限の調整に切り替える */
+@media (max-height: 700px) {
+  body.home-screen .container {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  body.home-screen .header { margin-bottom: 9px; }
+  body.home-screen .header h1 { font-size: 24px; margin-bottom: 2px; }
+  body.home-screen .header p { font-size: 11px; }
+  body.home-screen .analysis > .section-heading h2 {
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+  body.home-screen .graph-card { padding: 11px 13px; margin-bottom: 7px; }
+  body.home-screen .graph-controls { margin-top: 7px; }
+  body.home-screen .period-controls { margin-top: 5px; }
+  body.home-screen .chart {
+    min-height: 58px;
+    flex-basis: 82px;
+    margin-top: 7px;
+  }
+  body.home-screen .chart-detail { margin-top: 5px; }
+  body.home-screen .stats { margin-top: 7px; gap: 7px; }
+  body.home-screen .stat-card { padding: 10px 11px; }
+}
+@media (max-height: 560px) {
+  body.home-screen .header { margin-bottom: 5px; }
+  body.home-screen .graph-card { padding: 8px 10px; }
+  body.home-screen .chart { min-height: 42px; flex-basis: 60px; }
+  body.home-screen .stats { margin-top: 5px; }
+  body.home-screen .stat-card { padding: 7px 9px; }
+}
