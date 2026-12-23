@@ -1492,6 +1492,24 @@ let instantSessionSaved = false;
 let instantAccuracyExcluded = false;
 let instantSpacedReviewMode = false;
 
+// To Doから開始した学習タスク。完了した演習セッションだけを完了扱いにする。
+let activeTodoTaskId = null;
+
+async function completeActiveTodoTask() {
+  if (!activeTodoTaskId) return;
+  try {
+    const task = await getRecord("todoDaily", activeTodoTaskId);
+    if (!task || ["done", "mini", "postponed"].includes(task.status)) return;
+    task.status = "done";
+    task.completedAt = new Date().toISOString();
+    task.completionMode = "study-session";
+    task.completedBySession = true;
+    await saveRecord("todoDaily", task);
+  } catch (error) {
+    console.error("学習タスクの自動完了に失敗しました。", error);
+  }
+}
+
 // 演習の開始元と現在の画面を記録し、終了後の戻り先を統一する。
 let exerciseReturnView = "instant-settings-view";
 let activeExerciseView = null;
@@ -2542,6 +2560,7 @@ function nextInstantQuestion() {
 
 async function finishInstantExercise() {
   await saveInstantSession("completed");
+  await completeActiveTodoTask();
 
   if (feedbackTimeout) {
   clearTimeout(feedbackTimeout);
@@ -3283,6 +3302,7 @@ async function initializeProblemPage() {
   // 分析画面から指定された復習問題を開く
   const searchParams = new URLSearchParams(window.location.search);
   const requestedView = searchParams.get("view");
+  activeTodoTaskId = searchParams.get("todoTask") || null;
 
   // ホーム画面の各メニューから直接開く画面
   const directViews = [
