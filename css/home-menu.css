@@ -321,3 +321,32 @@ body.home-screen .stat-card strong {
   body.home-screen .stats { margin-top: 5px; }
   body.home-screen .stat-card { padding: 7px 9px; }
 }
+
+
+/* 学習分析カードの余白を整理し、下部の統計カードを見やすくする */
+body.home-screen .graph-card {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+body.home-screen .chart {
+  height: 180px;
+  min-height: 180px;
+  max-height: 180px;
+  flex: 0 0 180px;
+}
+body.home-screen .stats {
+  gap: 12px;
+  margin-top: 10px;
+}
+body.home-screen .stat-card {
+  padding: 18px 16px;
+  border-radius: 14px;
+}
+body.home-screen .stat-card p {
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+body.home-screen .stat-card strong {
+  font-size: 20px;
+  line-height: 1.35;
+}
