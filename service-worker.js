@@ -5,7 +5,7 @@
 // ===================================
 
 // キャッシュ名を変更すると、新しいキャッシュを作成してアプリを更新する
-const CACHE_NAME = "my-study-v117";
+const CACHE_NAME = "my-study-v118";
 const CACHE_PREFIX = "my-study-";
 
 // アプリの基本ファイル
