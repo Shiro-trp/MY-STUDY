@@ -70,7 +70,7 @@ const legacyEnglishData = context.analyzeStudyData([{
   material: "英単語",
   category: "未分類",
   startedAt: new Date().toISOString(),
-  questions: [{ unit: "1", result: "correct", questionFormat: "4択" }]
+  questions: [{ unit: "1", result: "correct" }]
 }]);
 assert.equal(legacyEnglishData["英語"]["英単語"]["1"].correct, 1);
 assert.equal(legacyEnglishData["英語"]["未分類"], undefined);
