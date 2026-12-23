@@ -135,20 +135,7 @@ async function loadRoutineForEdit(routine) {
   editingRoutineId = routine.id;
   document.getElementById("routine-name").value = routine.name || "";
   subjectList.replaceChildren();
-  (routine.subjects || []).forEach(subject => {
-    const card = createSubjectCard();
-    card.querySelector(".subject-name").value = subject.name || "";
-    const unitList = card.querySelector(".unit-list");
-    unitList.replaceChildren();
-    (subject.units || []).forEach(unit => {
-      const row = createUnitRow();
-      row.querySelector(".unit-name").value = unit.name || "";
-      row.querySelector(".unit-checkbox").checked = unit.enabled !== false;
-      unitList.appendChild(row);
-    });
-    if (!subject.units?.length) unitList.appendChild(createUnitRow());
-    subjectList.appendChild(card);
-  });
+  (routine.subjects || []).forEach(subject => subjectList.appendChild(createSubjectCard(subject)));
   document.querySelector('input[name="order-mode"][value="' + (routine.orderMode || "fixed") + '"]').checked = true;
   document.querySelector('input[name="random-mode"][value="' + (routine.randomMode || "equal") + '"]').checked = true;
   document.querySelector('input[name="exercise-mode"][value="' + (routine.exerciseMode || "practice") + '"]').checked = true;
@@ -164,90 +151,133 @@ async function loadRoutineForEdit(routine) {
 }
 
 // ===================================
-// ② ルーティン設定
+// ② ルーティン設定：教科・教材・単元を選択
 // ===================================
 
 const subjectList = document.getElementById("subject-list");
 const addSubjectButton = document.getElementById("add-subject-button");
 
-// 単元入力欄を作成
-function createUnitRow() {
-  const row = document.createElement("div");
-  row.className = "unit-row";
-
-  const checkbox = document.createElement("input");
-  checkbox.type = "checkbox";
-  checkbox.checked = true;
-  checkbox.className = "unit-checkbox";
-
-  const input = document.createElement("input");
-  input.type = "text";
-  input.placeholder = "例：数列";
-  input.className = "unit-name";
-
-  const removeButton = document.createElement("button");
-  removeButton.type = "button";
-  removeButton.textContent = "×";
-  removeButton.className = "remove-button";
-
-  removeButton.addEventListener("click", () => {
-    row.remove();
-  });
-
-  row.append(checkbox, input, removeButton);
-
-  return row;
+function getRoutineMaterialOptions() {
+  return [
+    { id: "builtin-math", title: "数学", subject: "数学", type: "math" },
+    ...studyMaterials.map(material => ({
+      id: material.id, title: material.title, subject: material.subject || "その他", type: "material"
+    }))
+  ];
 }
 
-// 科目カードを作成
-function createSubjectCard() {
-  const card = document.createElement("div");
-  card.className = "subject-card";
+function getRoutineUnits(materialId) {
+  if (materialId === "builtin-math") {
+    return [...document.querySelectorAll("input[name='math-unit']")].map(input => ({
+      value: input.value,
+      name: input.parentElement.querySelector("span")?.textContent.trim() || input.value
+    }));
+  }
+  return [...new Set(studyDatabase.filter(item => item.materialId === materialId && item.unit !== undefined && item.unit !== null && String(item.unit).trim() !== "").map(item => String(item.unit).trim()))]
+    .sort((a, b) => Number(a) - Number(b))
+    .map(unit => ({ value: unit, name: /^\d+$/.test(unit) ? "UNIT " + unit : unit }));
+}
 
+function createRoutineUnitOption(unit, selected = true) {
+  const label = document.createElement("label");
+  label.className = "routine-unit-option";
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.className = "unit-checkbox";
+  checkbox.value = unit.value;
+  checkbox.checked = selected;
+  const text = document.createElement("span");
+  text.textContent = unit.name;
+  label.append(checkbox, text);
+  return label;
+}
+
+function renderRoutineUnits(card, selectedUnits = null) {
+  const unitList = card.querySelector(".unit-list");
+  const materialId = card.querySelector(".routine-material-select").value;
+  unitList.replaceChildren();
+  if (!materialId) {
+    const hint = document.createElement("p");
+    hint.className = "setting-description";
+    hint.textContent = "教科・教材を選択すると単元が表示されます。";
+    unitList.appendChild(hint);
+    return;
+  }
+  const units = getRoutineUnits(materialId);
+  if (!units.length) {
+    const hint = document.createElement("p");
+    hint.className = "setting-description";
+    hint.textContent = "この教科・教材には選択できる単元がありません。";
+    unitList.appendChild(hint);
+    return;
+  }
+  const actions = document.createElement("div");
+  actions.className = "routine-unit-actions";
+  const selectAll = document.createElement("button");
+  selectAll.type = "button";
+  selectAll.textContent = "すべて選択";
+  selectAll.addEventListener("click", () => unitList.querySelectorAll(".unit-checkbox").forEach(input => input.checked = true));
+  const clearAll = document.createElement("button");
+  clearAll.type = "button";
+  clearAll.textContent = "すべて解除";
+  clearAll.addEventListener("click", () => unitList.querySelectorAll(".unit-checkbox").forEach(input => input.checked = false));
+  actions.append(selectAll, clearAll);
+  unitList.appendChild(actions);
+  units.forEach(unit => {
+    const previous = selectedUnits?.find(item => String(item.value ?? item.name) === String(unit.value) || String(item.name) === unit.name);
+    unitList.appendChild(createRoutineUnitOption(unit, previous ? previous.enabled !== false : true));
+  });
+}
+
+function createSubjectCard(subjectData = null) {
+  const card = document.createElement("div");
+  card.className = "subject-card routine-subject-card";
   const header = document.createElement("div");
   header.className = "subject-header";
-
-  const subjectInput = document.createElement("input");
-  subjectInput.type = "text";
-  subjectInput.placeholder = "科目名（例：数学）";
-  subjectInput.className = "subject-name";
-
-  const removeSubjectButton = document.createElement("button");
-  removeSubjectButton.type = "button";
-  removeSubjectButton.textContent = "削除";
-  removeSubjectButton.className = "remove-subject-button";
-
-  removeSubjectButton.addEventListener("click", () => {
-    card.remove();
+  const subjectSelect = document.createElement("select");
+  subjectSelect.className = "routine-material-select";
+  subjectSelect.setAttribute("aria-label", "教科・教材");
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "教科・教材を選択";
+  subjectSelect.appendChild(placeholder);
+  getRoutineMaterialOptions().forEach(material => {
+    const option = document.createElement("option");
+    option.value = material.id;
+    option.textContent = material.type === "math" ? material.title : material.subject + "｜" + material.title;
+    subjectSelect.appendChild(option);
   });
-
-  header.append(subjectInput, removeSubjectButton);
-
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.textContent = "削除";
+  removeButton.className = "remove-subject-button";
+  removeButton.addEventListener("click", () => card.remove());
+  header.append(subjectSelect, removeButton);
   const unitList = document.createElement("div");
-  unitList.className = "unit-list";
-
-  const addUnitButton = document.createElement("button");
-  addUnitButton.type = "button";
-  addUnitButton.textContent = "＋ 単元を追加";
-  addUnitButton.className = "add-unit-button";
-
-  addUnitButton.addEventListener("click", () => {
-    unitList.appendChild(createUnitRow());
-  });
-
-  unitList.appendChild(createUnitRow());
-
-  card.append(header, unitList, addUnitButton);
-
+  unitList.className = "unit-list routine-unit-list";
+  card.append(header, unitList);
+  subjectSelect.addEventListener("change", () => renderRoutineUnits(card));
+  if (subjectData) {
+    const options = getRoutineMaterialOptions();
+    const matching = options.find(item => item.id === subjectData.materialId) || options.find(item => item.title === subjectData.name);
+    if (matching) {
+      subjectSelect.value = matching.id;
+      renderRoutineUnits(card, subjectData.units || []);
+    } else if (subjectData.name) {
+      const legacy = document.createElement("option");
+      legacy.value = "legacy:" + subjectData.name;
+      legacy.textContent = subjectData.name + "（旧設定）";
+      subjectSelect.appendChild(legacy);
+      subjectSelect.value = legacy.value;
+      (subjectData.units || []).forEach(unit => unitList.appendChild(createRoutineUnitOption({ value: unit.value ?? unit.name, name: unit.name }, unit.enabled !== false)));
+    }
+  } else {
+    renderRoutineUnits(card);
+  }
   return card;
 }
 
-// 科目追加
-addSubjectButton.addEventListener("click", () => {
-  subjectList.appendChild(createSubjectCard());
-});
-
-// 最初の科目カード
+addSubjectButton.addEventListener("click", () => subjectList.appendChild(createSubjectCard()));
 subjectList.appendChild(createSubjectCard());
 
 
@@ -299,13 +329,21 @@ document.getElementById("save-routine-button").addEventListener("click", async (
     document.getElementById("routine-name").focus();
     return;
   }
-  const subjects = [...subjectList.querySelectorAll(".subject-card")].map(card => ({
-    name: card.querySelector(".subject-name").value.trim(),
-    units: [...card.querySelectorAll(".unit-row")].map(row => ({
-      name: row.querySelector(".unit-name").value.trim(),
-      enabled: row.querySelector(".unit-checkbox").checked
-    })).filter(unit => unit.name)
-  })).filter(subject => subject.name);
+  const subjects = [...subjectList.querySelectorAll(".subject-card")].map(card => {
+    const select = card.querySelector(".routine-material-select");
+    const materialId = select.value;
+    const material = getRoutineMaterialOptions().find(item => item.id === materialId);
+    return {
+      name: material?.title || "",
+      subject: material?.subject || "",
+      materialId,
+      units: [...card.querySelectorAll(".unit-checkbox")].map(input => ({
+        name: input.parentElement.querySelector("span")?.textContent.trim() || input.value,
+        value: input.value,
+        enabled: input.checked
+      }))
+    };
+  }).filter(subject => subject.name && subject.materialId);
   const orderMode = document.querySelector('input[name="order-mode"]:checked')?.value || "fixed";
   const weekdays = [...document.querySelectorAll(".weekday-list input:checked")].map(input => Number(input.value));
   if (scheduleEnabled.checked && weekdays.length === 0) {
