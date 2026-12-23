@@ -3465,16 +3465,24 @@ async function advanceRoutineAfterSegment() {
 // 最終セットだけは通常どおり演習設定へ戻る。
 document.getElementById("instant-result-back-button")?.addEventListener("click", async event => {
   if (!activeRoutineRun) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  await advanceRoutineAfterSegment();
+  if (activeRoutineRun.index < activeRoutineRun.segments.length - 1) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    await advanceRoutineAfterSegment();
+  } else {
+    await advanceRoutineAfterSegment();
+  }
 }, true);
 
 document.getElementById("math-back-settings-button")?.addEventListener("click", async event => {
   if (!activeRoutineRun) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  await advanceRoutineAfterSegment();
+  if (activeRoutineRun.index < activeRoutineRun.segments.length - 1) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    await advanceRoutineAfterSegment();
+  } else {
+    await advanceRoutineAfterSegment();
+  }
 }, true);
 
 // ===================================
