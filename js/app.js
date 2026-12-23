@@ -889,7 +889,7 @@ if (diagnosticsButton && diagnosticsResult) {
     const storeNames = [
       "questions", "history", "sessions", "synonyms",
       "materials", "reviewItems", "reviewSchedules", "dailyReviewSets",
-      "questionBankV2", "questionProgressV2"
+      "questionBankV2", "questionProgressV2", "routines", "todoTemplates", "todoDaily"
     ];
     const recordsByStore = {};
     for (const storeName of storeNames) {
