@@ -448,7 +448,7 @@ function createMaterialId(title) {
   return `material-${(hash >>> 0).toString(36)}`;
 }
 
-let studyMaterials = [];
+
 
 async function migrateMaterialMetadata(questions) {
   const [savedMaterials, sessions] = await Promise.all([
