@@ -122,12 +122,19 @@ async function renderRoutineList() {
     remove.className = "routine-delete-button";
     remove.textContent = "削除";
     remove.addEventListener("click", async () => {
-      if (!confirm("このルーティンを削除しますか？過去のToDo記録は残ります。")) return;
+      if (!confirm("このルーティンを削除しますか？未完了のToDo項目と今後の通知も削除されます。完了済みの過去記録は残ります。")) return;
       await deleteRecord("routines", routine.id);
+      const linkedTasks = await getAllRecords("todoDaily");
+      for (const task of linkedTasks) {
+        if (task.type === "routine" && task.templateId === routine.id &&
+            !["done", "mini"].includes(task.status)) {
+          await deleteRecord("todoDaily", task.id);
+        }
+      }
       try { await syncRoutineSchedules(); } catch (notificationError) {
         console.warn("ルーティン通知の削除同期に失敗しました。", notificationError);
       }
-      renderRoutineList();
+      await renderRoutineList();
     });
     actions.append(start, edit, remove);
     card.append(title, meta, actions);
