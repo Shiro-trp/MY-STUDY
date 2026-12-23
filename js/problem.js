@@ -1884,10 +1884,18 @@ async function saveInstantSession(status = "completed") {
 // ⑬ 4択の選択肢を生成
 // ===================================
 
+function isQuestionJapaneseToEnglish(question) {
+  if (typeof question?.isJapaneseToEnglish === "boolean") {
+    return question.isJapaneseToEnglish;
+  }
+  // 保存済みの復習問題など、方向フラグを持たない旧データとの互換性。
+  return document.querySelector('input[name="instant-direction"]:checked')?.value === "ja-en";
+}
+
 function generateChoices(question) {
 
   // 各問題に割り当てた出題方向を使う。
-  const answerKey = question.isJapaneseToEnglish ? "word" : "meaning";
+  const answerKey = isQuestionJapaneseToEnglish(question) ? "word" : "meaning";
 
   const wrongAnswers = studyDatabase.filter(item =>
     item.id !== question.id &&
@@ -2361,7 +2369,7 @@ if (instantAudioToggle) {
     updateVocabularyAudioToggle();
     if (isVocabularyAudioEnabled() && currentQuestions[currentQuestionIndex]) {
       const q = currentQuestions[currentQuestionIndex];
-      const jaToEn = Boolean(q?.isJapaneseToEnglish);
+      const jaToEn = isQuestionJapaneseToEnglish(q);
       speakVocabularyPrompt(jaToEn ? q.meaning : q.word, jaToEn ? "ja-JP" : "en-US");
     }
   });
@@ -2378,7 +2386,7 @@ function showInstantQuestion() {
     'input[name="instant-answer-mode"]:checked'
   )?.value;
 
-  const isJapaneseToEnglish = Boolean(question.isJapaneseToEnglish);
+  const isJapaneseToEnglish = isQuestionJapaneseToEnglish(question);
   const isWritten = answerMode === "written";
 
   // 記述式では制限時間の設定を非表示にする
@@ -2989,7 +2997,7 @@ async function finishInstantExercise() {
         (!item.materialId || question.materialId === item.materialId)
       );
       if (question) {
-        const direction = question.isJapaneseToEnglish ? "ja-en" : "en-ja";
+        const direction = isQuestionJapaneseToEnglish(question) ? "ja-en" : "en-ja";
         const bookmark = document.createElement("button");
         bookmark.type = "button";
         bookmark.className = "review-bookmark-button";
