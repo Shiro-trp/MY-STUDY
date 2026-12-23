@@ -2859,3 +2859,18 @@ input[type="radio"] {
 .routine-start-segment h3{margin:0 0 6px;font-size:14px;color:#263b5a}
 .routine-start-segment p{margin:0;color:#66758a;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
 .routine-start-total{margin:14px 0 0;padding:12px;border-radius:10px;background:#f2f5fb;color:#243d60;font-weight:700;text-align:right}
+
+
+/* ルーティン単元一覧はカード内スクロールにして縦長化を防ぐ */
+.routine-subject-card{min-width:0;overflow:hidden}
+.routine-unit-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.routine-unit-list>.routine-unit-actions,.routine-unit-list>.routine-count-mode{flex:0 0 auto}
+.routine-unit-list>.routine-unit-row{flex:0 0 auto}
+.routine-unit-list{max-height:360px;overflow-y:auto;overscroll-behavior:contain;padding:2px 5px 6px 0;scrollbar-gutter:stable}
+.routine-count-mode{display:grid;gap:8px;padding:10px;border:1px solid #e4eaf2;border-radius:10px;background:#f7f9fc}
+.routine-count-mode>label{display:flex;align-items:center;gap:8px;margin:0;color:#34435a;font-size:12px}
+.routine-count-mode input[type=radio]{width:16px;height:16px;margin:0;accent-color:#5879c7}
+.routine-total-count-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:5px}
+.routine-total-count{width:88px;padding:8px;border:1px solid #dce3ed;border-radius:8px;background:#fff;color:#26364d;text-align:center}
+.routine-unit-row{flex:0 0 auto}
+@media(max-width:420px){.routine-unit-list{max-height:300px}.routine-unit-row{grid-template-columns:minmax(0,1fr) 78px;gap:6px}.routine-unit-option{padding:9px 8px;font-size:12px}}
