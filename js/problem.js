@@ -1885,11 +1885,7 @@ async function saveInstantSession(status = "completed") {
 // ===================================
 
 function isQuestionJapaneseToEnglish(question) {
-  if (typeof question?.isJapaneseToEnglish === "boolean") {
-    return question.isJapaneseToEnglish;
-  }
-  // 保存済みの復習問題など、方向フラグを持たない旧データとの互換性。
-  return document.querySelector('input[name="instant-direction"]:checked')?.value === "ja-en";
+  return question?.isJapaneseToEnglish === true;
 }
 
 function generateChoices(question) {
@@ -2108,11 +2104,12 @@ function generateInstantQuestions() {
   }
 
 // 出題方向を各問題に割り当てる。両方向では英日・日英が交互になる。
-  currentQuestions.forEach((question, index) => {
-    question.isJapaneseToEnglish = direction === "both"
+  currentQuestions = currentQuestions.map((question, index) => ({
+    ...question,
+    isJapaneseToEnglish: direction === "both"
       ? index % 2 === 1
-      : direction === "ja-en";
-  });
+      : direction === "ja-en"
+  }));
 
 // 選択肢を生成（4択形式のみ）
 if (answerMode === "choice") {
@@ -2728,6 +2725,7 @@ instantQuestionResults.push({
   materialId: question.materialId || "",
   word: question.word,
   meaning: question.meaning,
+  isJapaneseToEnglish,
 
   subject: currentSubject,
   category: currentCategory,
@@ -2761,6 +2759,7 @@ instantQuestionResults.push({
       unit: question.unit || "",
       prompt: isJapaneseToEnglish ? question.meaning : question.word,
       answer: isJapaneseToEnglish ? question.word : question.meaning,
+      isJapaneseToEnglish,
       word: question.word,
       meaning: question.meaning
     }, isTimeout ? "timeout" : isCorrect ? "correct" : "incorrect", instantSpacedReviewMode ? "spaced-review" : "practice");
@@ -2997,13 +2996,13 @@ async function finishInstantExercise() {
         (!item.materialId || question.materialId === item.materialId)
       );
       if (question) {
-        const direction = isQuestionJapaneseToEnglish(question) ? "ja-en" : "en-ja";
+        const isJapaneseToEnglish = Boolean(item.isJapaneseToEnglish);
         const bookmark = document.createElement("button");
         bookmark.type = "button";
         bookmark.className = "review-bookmark-button";
         initializeReviewButton(
           bookmark,
-          createVocabularyReviewItem(question, direction === "ja-en")
+          createVocabularyReviewItem({ ...question, isJapaneseToEnglish }, isJapaneseToEnglish)
         );
         card.appendChild(bookmark);
       }
@@ -3045,13 +3044,16 @@ document.getElementById("retry-incorrect-button")
 
     // 元の問題データを取得
     const wrongQuestions = wrongResults
-      .map(result =>
-        studyDatabase.find(question =>
-          question.id === result.id &&
-          (!result.materialId || question.materialId === result.materialId)
-        )
-      )
-      .filter(question => question !== undefined);
+      .map(result => {
+        const question = studyDatabase.find(item =>
+          item.id === result.id &&
+          (!result.materialId || item.materialId === result.materialId)
+        );
+        return question
+          ? { ...question, isJapaneseToEnglish: Boolean(result.isJapaneseToEnglish) }
+          : null;
+      })
+      .filter(Boolean);
 
     // 選択肢を再生成
     const wrongChoices = wrongQuestions.map(generateChoices);
@@ -3565,7 +3567,10 @@ async function startSavedVocabularyUnitReview(items, groupLabel) {
 
   currentSubject = firstItem.subject || validItems[0].question.subject || "英語";
   currentCategory = firstItem.category || firstItem.material || validItems[0].question.material || "単語";
-  currentQuestions = validItems.map(entry => entry.question);
+  currentQuestions = validItems.map(({ item, question }) => ({
+    ...question,
+    isJapaneseToEnglish: Boolean(item.isJapaneseToEnglish ?? (item.prompt === question.meaning))
+  }));
   currentQuestionChoices = answerMode === "choice"
     ? currentQuestions.map(question => generateChoices(question))
     : currentQuestions.map(() => []);
@@ -3608,10 +3613,13 @@ async function startSavedVocabularyReview(item) {
 
   currentSubject = item.subject || question.subject || "英語";
   currentCategory = item.category || question.material || "単語";
-  currentQuestions = [question];
+  currentQuestions = [{
+    ...question,
+    isJapaneseToEnglish
+  }];
   instantAccuracyExcluded = true;
   currentQuestionChoices = answerMode === "choice"
-    ? [generateChoices(question)]
+    ? [generateChoices(currentQuestions[0])]
     : [[]];
 
   if (answerMode === "choice" && !currentQuestionChoices[0]) {
