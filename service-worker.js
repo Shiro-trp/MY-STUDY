@@ -5,7 +5,7 @@
 // ===================================
 
 // キャッシュ名を変更すると、新しいキャッシュを作成してアプリを更新する
-const CACHE_NAME = "my-study-v112";
+const CACHE_NAME = "my-study-v113";
 const CACHE_PREFIX = "my-study-";
 
 // アプリの基本ファイル
@@ -131,14 +131,14 @@ self.addEventListener("push", event => {
     payload = { body: event.data ? event.data.text() : "" };
   }
 
-  const title = "今日の学習リマインダー";
+  const title = payload.title || "今日の学習リマインダー";
   const options = {
-    body: "今日のタスクや復習予定を確認して、できることから始めましょう。",
+    body: payload.body || "今日のタスクや復習予定を確認して、できることから始めましょう。",
     icon: "./assets/icon-192.png",
     badge: "./assets/icon-192.png",
-    tag: "my-study-daily-learning",
+    tag: payload.tag || (payload.url ? "my-study-" + payload.url : "my-study-daily-learning"),
     renotify: false,
-    data: { url: "./todo.html" }
+    data: { url: payload.url || "./todo.html" }
   };
 
   event.waitUntil(self.registration.showNotification(title, options));

@@ -260,12 +260,12 @@
         <div class="setting-card">
           <h2>スケジュール</h2>
           <p class="setting-description">
-            曜日と時刻を予定として保存します。現時点では指定時刻の自動起動・通知は行いません。
+            指定した曜日・時刻に通知します。通知をタップすると、このルーティン専用の開始画面が開きます。
           </p>
 
           <label>
             <input type="checkbox" id="schedule-enabled">
-            スケジュールを設定する
+            指定した時間に開始通知を受け取る
           </label>
 
           <div id="schedule-settings">
@@ -290,6 +290,25 @@
           ルーティンを保存
         </button>
 
+      </section>
+
+      <!-- ルーティン専用の開始画面。通常の問題演習設定とは分離する。 -->
+      <section class="page-view" id="routine-start-view" hidden>
+        <button class="back-button view-back" data-view="routine-view">← ルーティン一覧に戻る</button>
+        <div class="page-title">
+          <p class="eyebrow">ROUTINE SESSION</p>
+          <h1 id="routine-start-title">ルーティン開始</h1>
+          <p>保存した内容を確認して、そのまま演習を始められます。</p>
+        </div>
+        <div class="setting-card">
+          <h2>今回のメニュー</h2>
+          <div id="routine-start-summary"></div>
+        </div>
+        <div class="info-card">
+          <p class="info-title">開始前の確認</p>
+          <p class="info-description">通常の問題演習設定は使わず、このルーティンに保存された教科・単元・問題数で開始します。</p>
+        </div>
+        <button type="button" class="primary-button" id="start-routine-now">このルーティンを開始</button>
       </section>
 
       <!-- 即興演習の設定画面 -->
