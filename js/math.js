@@ -1507,7 +1507,7 @@ function mathEvaluateAnswer(input, acceptedAnswers, question = null) {
 }
 
 function startMathExercise() {
-  exerciseReturnView = "instant-settings-view";
+  exerciseReturnView = activeRoutineRun ? "routine-start-view" : "instant-settings-view";
   const selectedUnitSelections = [...document.querySelectorAll('input[name="math-unit"]:checked')]
     .map(input => input.value);
   // 「統計的な推測」は親単元として選択し、内部の4分野へ展開して出題する。
@@ -1571,13 +1571,41 @@ function startMathExercise() {
 
   // 難易度をまたいで単元の出題数を均等にする。
   // 1周ごとに単元順をシャッフルし、端数も特定の単元に固定されないようにする。
+  const routineSegment = activeRoutineRun?.segments?.[activeRoutineRun.index];
   const unitSequence = [];
-  while (unitSequence.length < count) {
-    const orderedUnits = activeRoutineRun?.orderMode === "fixed"
-      ? [...selectedUnitsForMode]
-      : mathShuffle(selectedUnitsForMode);
-    const remaining = count - unitSequence.length;
-    unitSequence.push(...orderedUnits.slice(0, remaining));
+  if (routineSegment?.unitQuestionCounts?.length) {
+    const statisticsSubunits = [
+      "mathB-statistics",
+      "mathB-statistics-sample-mean",
+      "mathB-statistics-estimation",
+      "mathB-statistics-hypothesis"
+    ];
+    for (const setting of routineSegment.unitQuestionCounts) {
+      const targets = setting.unit === "mathB-statistics-all"
+        ? statisticsSubunits
+        : [setting.unit];
+      for (let i = 0; i < setting.questionCount; i++) {
+        unitSequence.push(targets[i % targets.length]);
+      }
+    }
+    if (activeRoutineRun.randomQuestions) {
+      for (let i = unitSequence.length - 1; i > 0; i--) {
+        const j = mathRandomInt(0, i);
+        [unitSequence[i], unitSequence[j]] = [unitSequence[j], unitSequence[i]];
+      }
+    }
+    if (unitSequence.length !== count) {
+      alert("ルーティンの単元別問題数と合計問題数が一致しません。設定を確認してください。");
+      return;
+    }
+  } else {
+    while (unitSequence.length < count) {
+      const orderedUnits = activeRoutineRun?.orderMode === "fixed"
+        ? [...selectedUnitsForMode]
+        : mathShuffle(selectedUnitsForMode);
+      const remaining = count - unitSequence.length;
+      unitSequence.push(...orderedUnits.slice(0, remaining));
+    }
   }
 
   let questionIndex = 0;
