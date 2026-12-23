@@ -547,8 +547,11 @@ settingsButton.addEventListener("click", () => {
     section.hidden = !isSettingsOpen;
   });
 
-  // 設定画面を開くたびに端末内の保存値を読み直す。
-  if (!isSettingsOpen) loadReviewNotificationSettings();
+  // 設定画面を開くたびに端末内の保存値・保存領域の状態を読み直す。
+  if (!isSettingsOpen) {
+    loadReviewNotificationSettings();
+    updateStorageStatus();
+  }
 
   window.scrollTo({
     top: 0,
@@ -726,6 +729,76 @@ notificationSave.addEventListener("click", async () => {
 });
 
 loadReviewNotificationSettings();
+
+// ===================================
+// 端末内ストレージの保護状態
+// ===================================
+
+const storageStatus = document.getElementById("storage-status");
+const storagePersistButton = document.getElementById("storage-persist-button");
+
+function formatStorageBytes(bytes) {
+  if (!Number.isFinite(bytes)) return "不明";
+  const mb = bytes / 1024 / 1024;
+  return mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : mb.toFixed(1) + " MB";
+}
+
+async function updateStorageStatus() {
+  if (!storageStatus) return;
+
+  if (!navigator.storage) {
+    storageStatus.textContent = "このブラウザでは保存領域の状態を確認できません。";
+    if (storagePersistButton) storagePersistButton.disabled = true;
+    return;
+  }
+
+  try {
+    const [persisted, estimate] = await Promise.all([
+      typeof navigator.storage.persisted === "function"
+        ? navigator.storage.persisted()
+        : Promise.resolve(false),
+      typeof navigator.storage.estimate === "function"
+        ? navigator.storage.estimate()
+        : Promise.resolve({})
+    ]);
+
+    const protection = persisted
+      ? "保護が有効です"
+      : "通常の保存領域（ブラウザの判断で消去される可能性があります）";
+    const usage = Number.isFinite(estimate.usage) && Number.isFinite(estimate.quota)
+      ? " 使用量：" + formatStorageBytes(estimate.usage) + " / " + formatStorageBytes(estimate.quota)
+      : "";
+
+    storageStatus.textContent = protection + usage;
+    if (storagePersistButton) {
+      storagePersistButton.disabled = persisted || typeof navigator.storage.persist !== "function";
+      storagePersistButton.textContent = persisted ? "保護は有効です" : "保存領域の保護をリクエスト";
+    }
+  } catch (error) {
+    console.warn("保存領域の状態を確認できませんでした。", error);
+    storageStatus.textContent = "保存領域の状態を確認できませんでした。";
+  }
+}
+
+if (storagePersistButton) {
+  storagePersistButton.addEventListener("click", async () => {
+    storagePersistButton.disabled = true;
+    storageStatus.textContent = "ブラウザへ保存領域の保護をリクエストしています...";
+    try {
+      const granted = await navigator.storage.persist();
+      await updateStorageStatus();
+      if (!granted) {
+        storageStatus.textContent += " ブラウザが保護を許可しませんでした。定期的にバックアップしてください。";
+      }
+    } catch (error) {
+      console.error("保存領域の保護リクエストに失敗しました。", error);
+      storageStatus.textContent = "保護をリクエストできませんでした。定期的にバックアップしてください。";
+      storagePersistButton.disabled = false;
+    }
+  });
+}
+
+updateStorageStatus();
 
 // ===================================
 // ⑫ データバックアップ
