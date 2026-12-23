@@ -5,13 +5,14 @@
 // ===================================
 
 // キャッシュ名を変更すると、新しいキャッシュを作成してアプリを更新する
-const CACHE_NAME = "my-study-v98";
+const CACHE_NAME = "my-study-v99";
 const CACHE_PREFIX = "my-study-";
 
 // アプリの基本ファイル
 const APP_FILES = [
   "./",
   "./index.html",
+  "./todo.html",
   "./problem.html",
   "./analysis.html",
   "./manifest.json",
@@ -31,11 +32,13 @@ const APP_FILES = [
   "./assets/icons/save.png",
   "./assets/icons/load.png",
   "./css/style.css",
+  "./css/todo.css",
   "./css/problem.css",
   "./css/math.css",
   "./css/analysis.css",
   "./css/design-system.css",
   "./js/app.js",
+  "./js/todo.js",
   "./js/problem.js",
   "./js/math.js",
   "./js/math2.js",

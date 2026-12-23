@@ -2786,3 +2786,14 @@ input[type="radio"] {
 .math-statistics-subunit-list .instant-unit-option {
   margin: 0;
 }
+
+
+/* 保存済みルーティン */
+.routine-saved-list{display:grid;gap:12px;margin:16px 0}
+.routine-saved-card{padding:16px;background:#fff;border:1px solid var(--ms-color-border,#e7ecf3);border-radius:14px}
+.routine-saved-card h3{margin:0 0 7px;font-size:15px}
+.routine-saved-card p{margin:0 0 12px;color:var(--ms-color-text-muted,#718096);font-size:12px;line-height:1.6}
+.routine-saved-actions{display:grid;grid-template-columns:1.3fr 1fr auto;gap:7px;align-items:center}
+.routine-saved-actions button{min-width:0}
+.routine-saved-actions .primary-button,.routine-saved-actions .secondary-button{margin:0;min-height:40px;padding:9px 8px;font-size:11px}
+.routine-delete-button{border:0;background:transparent;color:#9b4b4b;font-size:11px;padding:8px}

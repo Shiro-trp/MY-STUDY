@@ -5,7 +5,7 @@
 // ===================================
 
 const DB_NAME = "myStudyDB";
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 let db = null;
 
@@ -87,6 +87,21 @@ function openDatabase() {
         database.createObjectStore("questionProgressV2", {
           keyPath: "id"
         });
+      }
+
+      // 保存済みルーティン
+      if (!database.objectStoreNames.contains("routines")) {
+        database.createObjectStore("routines", { keyPath: "id" });
+      }
+
+      // 繰り返し学習習慣のテンプレート
+      if (!database.objectStoreNames.contains("todoTemplates")) {
+        database.createObjectStore("todoTemplates", { keyPath: "id" });
+      }
+
+      // 日付ごとのToDo実行記録
+      if (!database.objectStoreNames.contains("todoDaily")) {
+        database.createObjectStore("todoDaily", { keyPath: "id" });
       }
     };
 
@@ -226,7 +241,10 @@ async function createDatabaseBackup() {
   "reviewSchedules",
   "dailyReviewSets",
   "questionBankV2",
-  "questionProgressV2"
+  "questionProgressV2",
+  "routines",
+  "todoTemplates",
+  "todoDaily"
 ];
 
   const transaction = db.transaction(storeNames, "readonly");
@@ -286,7 +304,10 @@ async function createDatabaseBackup() {
   reviewSchedules,
   dailyReviewSets,
   questionBankV2,
-  questionProgressV2
+  questionProgressV2,
+  routines,
+  todoTemplates,
+  todoDaily
 ] = await Promise.all([
   getAll("questions"),
   getAll("history"),
@@ -297,7 +318,10 @@ async function createDatabaseBackup() {
   getAll("reviewSchedules"),
   getAll("dailyReviewSets"),
   getAll("questionBankV2"),
-  getAll("questionProgressV2")
+  getAll("questionProgressV2"),
+  getAll("routines"),
+  getAll("todoTemplates"),
+  getAll("todoDaily")
 ]);
   // 各requestの結果だけでなく、readonly transaction全体の完了も確認する。
   await transactionComplete;
@@ -317,7 +341,10 @@ async function createDatabaseBackup() {
   reviewSchedules,
   dailyReviewSets,
   questionBankV2,
-  questionProgressV2
+  questionProgressV2,
+  routines,
+  todoTemplates,
+  todoDaily
     }
   };
 }
@@ -336,7 +363,10 @@ async function restoreDatabaseBackup(backup) {
   "reviewSchedules",
   "dailyReviewSets",
   "questionBankV2",
-  "questionProgressV2"
+  "questionProgressV2",
+  "routines",
+  "todoTemplates",
+  "todoDaily"
 ];
 
   // バックアップ形式を確認
@@ -351,7 +381,7 @@ async function restoreDatabaseBackup(backup) {
 
   // 各データが配列か確認
   for (const storeName of storeNames) {
-  if (["materials", "reviewItems", "reviewSchedules", "dailyReviewSets", "questionBankV2", "questionProgressV2"].includes(storeName)) {
+  if (["materials", "reviewItems", "reviewSchedules", "dailyReviewSets", "questionBankV2", "questionProgressV2", "routines", "todoTemplates", "todoDaily"].includes(storeName)) {
     backup.data[storeName] ??= [];
   }
 
@@ -439,6 +469,11 @@ async function restoreDatabaseBackup(backup) {
     for (const record of backup.data.dailyReviewSets) {
       transaction.objectStore("dailyReviewSets").put(record);
     }
+
+    // ルーティン・ToDo（旧バックアップでは空配列）
+    for (const record of backup.data.routines) transaction.objectStore("routines").put(record);
+    for (const record of backup.data.todoTemplates) transaction.objectStore("todoTemplates").put(record);
+    for (const record of backup.data.todoDaily) transaction.objectStore("todoDaily").put(record);
 
     // V2問題データ・学習履歴（旧バックアップでは空配列）
     for (const record of backup.data.questionBankV2) {
