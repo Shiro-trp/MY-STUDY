@@ -822,8 +822,14 @@ backupButton.addEventListener("click", async () => {
   backupStatus.textContent = "バックアップを作成しています...";
 
   try {
-    await downloadDatabaseBackup();
-    backupStatus.textContent = "バックアップファイルを保存しました。";
+    const backup = await downloadDatabaseBackup();
+    const counts = backup.recordCounts || {};
+    const total = Object.values(counts).reduce((sum, count) => sum + Number(count || 0), 0);
+    const questionCount = Number(counts.questions || 0) + Number(counts.questionBankV2 || 0);
+    const progressCount = Number(counts.history || 0) + Number(counts.questionProgressV2 || 0);
+    const createdAt = new Date(backup.createdAt).toLocaleString("ja-JP");
+    backupStatus.textContent =
+      `バックアップを保存しました。作成日時：${createdAt}／問題データ：${questionCount}件／学習履歴：${progressCount}件／学習セッション：${counts.sessions || 0}件／全データ：${total}件`;
   } catch (error) {
     console.error("バックアップに失敗しました。", error);
     backupStatus.textContent = "バックアップに失敗しました。";
@@ -863,9 +869,12 @@ restoreButton.addEventListener("click", async () => {
     const text = await file.text();
     const backup = JSON.parse(text);
 
-    await restoreDatabaseBackup(backup);
+    const restoredCounts = await restoreDatabaseBackup(backup);
+    const restoredTotal = Object.values(restoredCounts).reduce((sum, count) => sum + count, 0);
 
-    alert("データを復元しました。画面を再読み込みします。");
+    alert(
+      `データを復元し、全${restoredTotal}件のレコードを照合しました。画面を再読み込みします。`
+    );
     window.location.reload();
 
   } catch (error) {
