@@ -126,6 +126,16 @@ function renderTasks() {
     if (!done && task.status !== "postponed") {
       const actions = document.createElement("div");
       actions.className = "task-actions";
+      const start = document.createElement("button");
+      start.type = "button";
+      start.className = "primary-button";
+      start.textContent = "学習開始";
+      start.addEventListener("click", () => {
+        const view = task.type === "review" ? "review-view" :
+          task.type === "routine" ? "routine-view" : "instant-settings-view";
+        const params = new URLSearchParams({ view, todoTask: task.id });
+        location.href = "./problem.html?" + params.toString();
+      });
       const complete = document.createElement("button");
       complete.type = "button";
       complete.textContent = "完了";
@@ -138,7 +148,7 @@ function renderTasks() {
       later.type = "button";
       later.textContent = "明日に回す";
       later.addEventListener("click", () => postponeTask(task));
-      actions.append(complete, mini, later);
+      actions.append(start, complete, mini, later);
       card.appendChild(actions);
     } else if (task.status === "postponed") {
       const note = document.createElement("p");
