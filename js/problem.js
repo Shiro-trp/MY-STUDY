@@ -1793,8 +1793,20 @@ function generateInstantQuestions() {
 
   } else {
 
+    // ルーティンの単元ランダムでは、単元の順序を保ちつつ各単元内で苦手問題を優先する。
+    const routineUnitOrder = activeRoutineRun?.orderMode === "unit-random"
+      ? new Map(activeRoutineMaterialUnits.flatMap(selection =>
+          selection.units.map((unit, index) => [selection.materialId + "::" + unit, index])
+        ))
+      : null;
+
     // 未出題・正解数の少ない単語を優先
     selectedQuestions = [...candidates].sort((a, b) => {
+      if (routineUnitOrder) {
+        const rankA = routineUnitOrder.get(a.materialId + "::" + String(a.unit)) ?? Number.MAX_SAFE_INTEGER;
+        const rankB = routineUnitOrder.get(b.materialId + "::" + String(b.unit)) ?? Number.MAX_SAFE_INTEGER;
+        if (rankA !== rankB) return rankA - rankB;
+      }
 
       const historyA = studyHistory[getStudyHistoryKey(a)] || {};
       const historyB = studyHistory[getStudyHistoryKey(b)] || {};
@@ -3377,7 +3389,12 @@ async function applyRoutineExerciseSettings(routineId) {
     return;
   }
 
-  if (routine.orderMode === "unit-random" || routine.orderMode === "question-random") {
+  if (routine.orderMode === "unit-random") {
+    segments = segments.map(segment => ({
+      ...segment,
+      units: shuffleRoutineSegments(segment.units)
+    }));
+  } else if (routine.orderMode === "question-random") {
     segments = shuffleRoutineSegments(segments);
   }
 
