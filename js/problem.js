@@ -79,7 +79,7 @@ async function renderRoutineList() {
     const meta = document.createElement("p");
     const subjects = (routine.subjects || []).map(item => item.name).filter(Boolean);
     const schedule = routine.schedule?.enabled
-      ? "・" + (routine.schedule.weekdays || []).map(day => ["日","月","火","水","木","金","土"][day]).join("・") + " " + routine.schedule.time
+      ? "・" + formatRoutineWeekdays(routine.schedule.weekdays || []) + " " + routine.schedule.time
       : "・曜日指定なし";
     const questionTotal = (routine.subjects || []).reduce((sum, subject) =>
       sum + (subject.countMode === "total-random"
@@ -140,6 +140,20 @@ async function renderRoutineList() {
     card.append(title, meta, actions);
     root.appendChild(card);
   });
+}
+
+function formatRoutineWeekdays(weekdays = []) {
+  const days = [...new Set(weekdays.map(Number))].sort((a, b) => a - b);
+  if (days.length === 7) return "毎日";
+  const labels = [];
+  const weekdaysSet = [1, 2, 3, 4, 5];
+  const weekendSet = [0, 6];
+  if (weekdaysSet.every(day => days.includes(day))) labels.push("平日");
+  if (weekendSet.every(day => days.includes(day))) labels.push("週末");
+  days.filter(day => !(weekdaysSet.includes(day) && labels.includes("平日")) &&
+    !(weekendSet.includes(day) && labels.includes("週末")))
+    .forEach(day => labels.push(["日","月","火","水","木","金","土"][day]));
+  return labels.join("・") || "曜日未設定";
 }
 
 function getLocalDateKey(date = new Date()) {
@@ -214,7 +228,7 @@ function renderRoutineExerciseSettings(card, materialId, saved = null) {
     panel.appendChild(wrap);
     const note=document.createElement("p");note.className="setting-description";note.textContent="数学は通常演習と同じ記述式・採点処理を使用します。";panel.appendChild(note);
   } else {
-    addSelect("出題方向","routine-direction",[["en-ja","英語 → 日本語"],["ja-en","日本語 → 英語"],["both","両方向（交互）"]],settings.direction||"en-ja");
+    addSelect("出題方向","routine-direction",[["en-ja","英語 → 日本語"],["ja-en","日本語 → 英語"],["both","両方向（英日→日英）"]],settings.direction||"en-ja");
     addSelect("解答形式","routine-answer-mode",[["choice","4択形式"],["written","記述形式"]],settings.answerMode||"choice");
     addSelect("制限時間","routine-time-limit",[["none","制限時間なし"],["3","3秒"],["5","5秒"],["10","10秒"],["15","15秒"],["30","30秒"],["custom","自分で設定"]],settings.timeLimit||"none");
     const custom=document.createElement("input");custom.type="number";custom.min="1";custom.max="300";custom.className="routine-custom-seconds";custom.value=String(settings.customSeconds||8);custom.hidden=(settings.timeLimit||"none")!=="custom";panel.appendChild(custom);
@@ -434,6 +448,16 @@ updateRandomSettings();
 
 const scheduleEnabled = document.getElementById("schedule-enabled");
 const scheduleSettings = document.getElementById("schedule-settings");
+
+document.querySelectorAll("[data-weekday-preset]").forEach(button => {
+  button.addEventListener("click", () => {
+    const presets = { everyday: [0,1,2,3,4,5,6], weekdays: [1,2,3,4,5], weekend: [0,6] };
+    const selected = presets[button.dataset.weekdayPreset] || [];
+    document.querySelectorAll(".weekday-list input").forEach(input => {
+      input.checked = selected.includes(Number(input.value));
+    });
+  });
+});
 
 function updateScheduleSettings() {
   scheduleSettings.hidden = !scheduleEnabled.checked;
@@ -2103,11 +2127,12 @@ function generateInstantQuestions() {
     currentQuestions = randomPool.slice(0, questionCount);
   }
 
-// 出題方向を各問題に割り当てる。両方向では英日・日英が交互になる。
+// 両方向は英語→日本語を先にまとめ、その後に日本語→英語をまとめて出題する。
+  const englishToJapaneseCount = Math.ceil(currentQuestions.length / 2);
   currentQuestions = currentQuestions.map((question, index) => ({
     ...question,
     isJapaneseToEnglish: direction === "both"
-      ? index % 2 === 1
+      ? index >= englishToJapaneseCount
       : direction === "ja-en"
   }));
 
@@ -3672,9 +3697,11 @@ async function applyRoutineExerciseSettings(routineId) {
   let segments = (routine.subjects || []).map(subject => {
     const enabledUnits = (subject.units || []).filter(unit => unit.enabled !== false);
     const units = enabledUnits.map(unit => String(unit.value ?? unit.name ?? "")).filter(Boolean);
+    const unitNames = enabledUnits.map(unit => ({ value: String(unit.value ?? unit.name ?? ""), name: String(unit.name || unit.value || "") }));
     const countMode = subject.countMode === "total-random" ? "total-random" : "per-unit";
     const unitQuestionCounts = countMode === "per-unit" ? enabledUnits.map(unit => ({
       unit: String(unit.value ?? unit.name ?? ""),
+      name: String(unit.name || unit.value || ""),
       questionCount: Math.max(1, Math.min(100, Number(unit.questionCount) || 10))
     })).filter(item => item.unit) : [];
     const questionCount = countMode === "total-random"
@@ -3686,6 +3713,7 @@ async function applyRoutineExerciseSettings(routineId) {
       countMode,
       unitQuestionCounts,
       units,
+      unitNames,
       questionCount,
       exerciseSettings: subject.exerciseSettings || {}
     };
@@ -3729,9 +3757,14 @@ async function applyRoutineExerciseSettings(routineId) {
       const heading = document.createElement("h3");
       heading.textContent = (index + 1) + ". " + segment.name;
       const detail = document.createElement("p");
+      const availableUnits = getRoutineUnits(segment.materialId);
+      const unitName = value => segment.unitNames?.find(item => item.value === String(value))?.name ||
+        availableUnits.find(item => String(item.value) === String(value))?.name || String(value);
+      const allSelected = availableUnits.length > 0 && availableUnits.every(unit => segment.units.includes(String(unit.value)));
+      const rangeLabel = allSelected ? "全範囲" : segment.units.map(unitName).join("・");
       detail.textContent = segment.countMode === "total-random"
-        ? segment.units.join("・") + "からランダムに" + segment.questionCount + "問"
-        : segment.unitQuestionCounts.map(item => item.unit + "：" + item.questionCount + "問").join(" ／ ") + "（計" + segment.questionCount + "問）";
+        ? rangeLabel + "からランダムに" + segment.questionCount + "問"
+        : (allSelected ? "全範囲：" : "") + segment.unitQuestionCounts.map(item => unitName(item.unit) + "：" + item.questionCount + "問").join(" ／ ") + "（計" + segment.questionCount + "問）";
       section.append(heading, detail);
       summary.appendChild(section);
     });
