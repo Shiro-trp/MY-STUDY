@@ -34,6 +34,20 @@ async function ensureTodayTasks() {
     });
   }
 
+  // 曜日指定されたルーティンも、その日のToDoへ自動で追加する。
+  const routines = (await getAllRecords("routines")).filter(item =>
+    item.schedule?.enabled && (item.schedule.weekdays || []).includes(weekday)
+  );
+  for (const routine of routines) {
+    const id = taskId(today, "routine:" + routine.id);
+    if (await getRecord("todoDaily", id)) continue;
+    await saveRecord("todoDaily", {
+      id, date: today, templateId: routine.id, type: "routine",
+      title: routine.name, subject: (routine.subjects || []).map(item => item.name).filter(Boolean).join("・"),
+      estimateMinutes: 20, status: "pending", createdAt: new Date().toISOString()
+    });
+  }
+
   // 復習期限が来た問題は、毎日のToDoへ自動で1件だけ提案する。
   const schedules = await getAllRecords("reviewSchedules");
   const dueCount = schedules.filter(item => item.nextReviewDate && item.nextReviewDate <= today).length;
