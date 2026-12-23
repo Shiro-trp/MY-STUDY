@@ -73,6 +73,9 @@ function renderTasks() {
   list.replaceChildren();
   const completed = currentTasks.filter(task => ["done","mini"].includes(task.status)).length;
   const total = currentTasks.length;
+  const visibleTasks = miniMode
+    ? currentTasks.filter(task => !["done","mini","postponed"].includes(task.status)).slice(0, 1)
+    : currentTasks;
   $("progress-count").textContent = completed + " / " + total;
   $("progress-bar").style.width = (total ? completed / total * 100 : 0) + "%";
   $("progress-message").textContent = total === 0
@@ -80,7 +83,13 @@ function renderTasks() {
     : completed === total ? "今日の分は完了！" : completed === 0 ? "まずはひとつ" : "いいペース";
   $("todo-empty").hidden = total > 0;
 
-  currentTasks.forEach(task => {
+  if (miniMode && visibleTasks.length === 0) {
+    const note = document.createElement("p");
+    note.className = "empty-message";
+    note.textContent = "今日の最低ラインはクリア。ここで終わっても大丈夫！";
+    list.appendChild(note);
+  }
+  visibleTasks.forEach(task => {
     const done = ["done","mini"].includes(task.status);
     const card = document.createElement("article");
     card.className = "todo-item" + (done ? " done" : "");
