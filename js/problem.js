@@ -3619,7 +3619,7 @@ async function startSavedVocabularyReview(item) {
   }];
   instantAccuracyExcluded = true;
   currentQuestionChoices = answerMode === "choice"
-    ? [generateChoices(question)]
+    ? [generateChoices(currentQuestions[0])]
     : [[]];
 
   if (answerMode === "choice" && !currentQuestionChoices[0]) {
