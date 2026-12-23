@@ -363,7 +363,10 @@ async function restoreDatabaseBackup(backup) {
   "reviewSchedules",
   "dailyReviewSets",
   "questionBankV2",
-  "questionProgressV2"
+  "questionProgressV2",
+  "routines",
+  "todoTemplates",
+  "todoDaily"
 ];
 
   // バックアップ形式を確認
