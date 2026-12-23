@@ -543,6 +543,13 @@ settingsButton.addEventListener("click", () => {
 
   settingsView.hidden = isSettingsOpen;
 
+  // 設定画面ではメニューを開けないよう、ハンバーガーボタン自体を非表示にする。
+  const menuToggle = document.getElementById("menu-toggle");
+  if (menuToggle) {
+    menuToggle.hidden = !isSettingsOpen;
+    menuToggle.setAttribute("aria-expanded", "false");
+  }
+
   homeSections.forEach(section => {
     section.hidden = !isSettingsOpen;
   });
