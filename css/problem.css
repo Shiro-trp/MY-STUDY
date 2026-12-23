@@ -2876,3 +2876,39 @@ input[type="radio"] {
 @media(max-width:420px){.routine-unit-list{max-height:300px}.routine-unit-row{grid-template-columns:minmax(0,1fr) 78px;gap:6px}.routine-unit-option{padding:9px 8px;font-size:12px}}
 
 .routine-exercise-settings{margin-top:14px;padding:14px;background:var(--surface,#f7f9fc)}.routine-exercise-settings h3{margin:0 0 10px;font-size:1rem}.routine-setting-field{display:grid;gap:6px;margin:10px 0;font-size:.92rem}.routine-setting-field select,.routine-exercise-settings input[type=number]{width:100%;min-width:0}.routine-math-difficulties{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}.routine-math-difficulties label{display:inline-flex;gap:5px;align-items:center}.routine-custom-seconds{margin:8px 0;max-width:120px}
+
+
+/* 曜日プリセットも個別曜日と同じチェックボックス型ボタンに統一 */
+.weekday-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.weekday-presets label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 1px solid #dce3ed;
+  border-radius: 9px;
+  background: #f1f4fa;
+  color: #263247;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.weekday-presets input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #5879c7;
+}
+
+.weekday-presets label:has(input:checked) {
+  border-color: #5879c7;
+  background: #e8efff;
+  color: #365aab;
+  font-weight: 600;
+}
