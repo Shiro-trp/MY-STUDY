@@ -184,7 +184,7 @@
         <div class="page-title">
           <p class="eyebrow">CREATE ROUTINE</p>
           <h1 class="page-title-with-icon"><img src="./assets/icons/routine.png" alt="">ルーティン作成</h1>
-          <p>自分に合った演習メニューを設定しよう。</p>
+          <p>教科・単元・出題順をまとめて設定できます。</p>
         </div>
 
         <!-- 基本設定 -->
@@ -236,17 +236,8 @@
           </div>
 
           <div id="random-settings">
-            <p class="setting-description">単元ランダムの抽選方法</p>
-
-            <div class="radio-option">
-              <input type="radio" name="random-mode" id="random-equal" value="equal" checked>
-              <label for="random-equal">均等抽選</label>
-            </div>
-
-            <div class="radio-option">
-              <input type="radio" name="random-mode" id="random-count" value="count">
-              <label for="random-count">単元ごとに出題数を指定</label>
-            </div>
+            <p class="setting-description">単元ランダムでは、登録した単元の順番を毎回入れ替えます。各単元内では未出題・苦手な問題を優先します。</p>
+            <input type="radio" name="random-mode" id="random-equal" value="equal" checked hidden>
           </div>
         </div>
 
@@ -269,7 +260,7 @@
         <div class="setting-card">
           <h2>スケジュール</h2>
           <p class="setting-description">
-            実施する曜日と時刻を設定できるようにするよ。
+            曜日と時刻を予定として保存します。現時点では指定時刻の自動起動・通知は行いません。
           </p>
 
           <label>
