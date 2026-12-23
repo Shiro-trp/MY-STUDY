@@ -718,10 +718,10 @@ notificationSave.addEventListener("click", async () => {
     }
 
     notificationStatus.textContent = settings.enabled
-      ? `毎日${settings.time}に復習通知を送る設定にしました。`
-      : "復習通知をOFFにしました。";
+      ? `毎日${settings.time}に学習リマインダーを送る設定にしました。`
+      : "学習リマインダーをOFFにしました。";
   } catch (error) {
-    console.error("復習通知の配信設定の同期に失敗しました。", error);
+    console.error("学習リマインダーの配信設定の同期に失敗しました。", error);
     notificationStatus.textContent = `設定は端末に保存しましたが、通知配信の同期に失敗しました：${error.message || "通信エラー"}`;
   } finally {
     notificationSave.disabled = false;

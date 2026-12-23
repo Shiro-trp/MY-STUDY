@@ -5,7 +5,7 @@
 // ===================================
 
 // キャッシュ名を変更すると、新しいキャッシュを作成してアプリを更新する
-const CACHE_NAME = "my-study-v99";
+const CACHE_NAME = "my-study-v100";
 const CACHE_PREFIX = "my-study-";
 
 // アプリの基本ファイル
@@ -128,14 +128,14 @@ self.addEventListener("push", event => {
     payload = { body: event.data ? event.data.text() : "" };
   }
 
-  const title = payload.title || "MY STUDY";
+  const title = "今日の学習リマインダー";
   const options = {
-    body: payload.body || "今日の復習セットに取り組みましょう。",
+    body: "今日のタスクや復習予定を確認して、できることから始めましょう。",
     icon: "./assets/icon-192.png",
     badge: "./assets/icon-192.png",
-    tag: "my-study-daily-review",
+    tag: "my-study-daily-learning",
     renotify: false,
-    data: { url: payload.url || "./problem.html?view=review-view" }
+    data: { url: "./todo.html" }
   };
 
   event.waitUntil(self.registration.showNotification(title, options));
@@ -145,7 +145,7 @@ self.addEventListener("notificationclick", event => {
   event.notification.close();
   // アプリの配置先（GitHub Pagesのサブパスを含む）を基準にURLを解決する。
   const targetUrl = new URL(
-    event.notification.data?.url || "problem.html?view=review-view",
+    event.notification.data?.url || "todo.html",
     self.registration.scope
   ).href;
 

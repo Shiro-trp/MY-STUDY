@@ -12,3 +12,5 @@ body{margin:0;background:var(--ms-color-background,#f5f7fb);font-family:system-u
 .habit-item{grid-template-columns:1fr auto;align-items:center}.habit-item strong{font-size:13px}.habit-item p{font-size:11px;color:#78869a;margin:4px 0 0}.habit-actions{display:flex;gap:5px}.habit-actions button{padding:7px 9px}.small-note{font-size:11px;line-height:1.6;margin-top:12px}
 .tip-list p{font-size:12px;line-height:1.7;color:#637187;background:#f7f9fc;padding:10px 12px;border-radius:9px}.tip-list p:last-child{margin-bottom:0}
 @media(max-width:380px){.todo-container{padding:16px 13px 40px}.task-actions button{padding:8px 7px;font-size:10px}}
+
+.todo-routine-link{display:flex;justify-content:space-between;align-items:center;margin:10px 0 16px;padding:12px 14px;border:1px solid var(--ms-color-border,#e8edf4);border-radius:12px;background:#fff;color:var(--ms-color-primary,#315b99);font-size:13px;font-weight:700;text-decoration:none}.todo-routine-link span{font-size:18px}
