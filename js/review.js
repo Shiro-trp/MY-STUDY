@@ -406,6 +406,19 @@ async function generateDailySpacedReviewSet() {
   const today = getReviewLocalDate();
   const savedSet = await getRecord("dailyReviewSets", today);
   const schedules = await getAllRecords("reviewSchedules");
+
+  // 旧ロジックで30日確認前に定着扱いとなった記録を、新しい最終段階へ戻す。
+  // lastStageChangeDateを基準に30日後を再設定し、既存の学習記録自体は保持する。
+  for (const record of schedules) {
+    if (record.mastered && Number(record.stage) >= SPACED_REVIEW_INTERVALS.length && !record.nextReviewDate) {
+      const lastReviewed = record.lastStageChangeDate || record.lastTouchedDate || today;
+      record.stage = SPACED_REVIEW_INTERVALS.length - 1;
+      record.mastered = false;
+      record.nextReviewDate = getReviewDateStringAfter(lastReviewed, SPACED_REVIEW_INTERVALS.at(-1));
+      await saveRecord("reviewSchedules", record);
+    }
+  }
+
   if (savedSet) {
     const scheduleMap = new Map(schedules.map(record => [record.id, record]));
     const items = (savedSet.items || []).filter(entry => {
