@@ -210,7 +210,7 @@ function createRoutineUnitOption(unit, selected = true, questionCount = 10) {
   count.value = String(Math.max(1, Math.min(100, Number(questionCount) || 10)));
   count.setAttribute("aria-label", unit.name + "の問題数");
   count.disabled = !selected;
-  checkbox.addEventListener("change", () => { count.disabled = !checkbox.checked || card.dataset.countMode === "total-random"; });
+  checkbox.addEventListener("change", () => { count.disabled = !checkbox.checked || checkbox.closest(".routine-subject-card")?.dataset.countMode === "total-random"; });
   countLabel.appendChild(count);
   row.append(label, countLabel);
   return row;
@@ -281,7 +281,7 @@ function renderRoutineUnits(card, selectedUnits = null) {
   const selectAll = document.createElement("button");
   selectAll.type = "button";
   selectAll.textContent = "すべて選択";
-  selectAll.addEventListener("click", () => unitList.querySelectorAll(".unit-checkbox").forEach(input => { input.checked = true; const count = input.closest(".routine-unit-row")?.querySelector(".routine-unit-count"); if (count) count.disabled = false; }));
+  selectAll.addEventListener("click", () => unitList.querySelectorAll(".unit-checkbox").forEach(input => { input.checked = true; const count = input.closest(".routine-unit-row")?.querySelector(".routine-unit-count"); if (count) count.disabled = unitList.closest(".routine-subject-card")?.dataset.countMode === "total-random"; }));
   const clearAll = document.createElement("button");
   clearAll.type = "button";
   clearAll.textContent = "すべて解除";
