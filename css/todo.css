@@ -1,4 +1,4 @@
-.todo-container{width:min(100%,620px);margin:0 auto;padding:20px 18px 48px;color:var(--ms-color-text,#203047)}
+body{margin:0;background:var(--ms-color-background,#f5f7fb);font-family:system-ui,-apple-system,sans-serif}\n.todo-container{width:min(100%,620px);margin:0 auto;padding:20px 18px 48px;color:var(--ms-color-text,#203047)}
 .todo-header{margin-bottom:20px}.todo-back{border:0;background:transparent;color:var(--ms-color-primary,#315b91);padding:8px 0;font-weight:700}
 .todo-header h1{font-size:27px;margin:4px 0}.eyebrow{font-size:10px;letter-spacing:1.5px;color:var(--ms-color-primary,#315b91);font-weight:800;margin:8px 0}
 .muted{color:var(--ms-color-text-muted,#718096);font-size:12px}.today-summary,.focus-card,.todo-section{background:#fff;border:1px solid var(--ms-color-border,#e8edf4);border-radius:16px;padding:17px;margin:14px 0}
