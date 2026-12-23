@@ -137,69 +137,67 @@ function parseQuestionKey(questionKey) {
 // データの保存・読み込み
 // ===================================
 
+// IndexedDBの処理はリクエスト成功だけでなく、トランザクションのcommit完了を待つ。
+// これにより、保存直後の画面遷移・再読み込みで未commitデータを成功扱いするのを防ぐ。
+function runStoreRequest(storeName, mode, createRequest) {
+  return new Promise((resolve, reject) => {
+    let transaction;
+    let result;
+    let settled = false;
+
+    const fail = error => {
+      if (settled) return;
+      settled = true;
+      reject(error || new Error("データベース操作に失敗しました。"));
+    };
+
+    try {
+      transaction = db.transaction(storeName, mode);
+      transaction.oncomplete = () => {
+        if (settled) return;
+        settled = true;
+        resolve(result);
+      };
+      transaction.onerror = () => fail(transaction.error);
+      transaction.onabort = () => fail(transaction.error || new Error("データベース操作が中止されました。"));
+
+      const request = createRequest(transaction.objectStore(storeName));
+      request.onsuccess = () => {
+        result = request.result;
+      };
+      request.onerror = () => {
+        // 既定動作でトランザクションをabortさせ、commitされていない処理を成功扱いしない。
+        fail(request.error);
+      };
+    } catch (error) {
+      fail(error);
+    }
+  });
+}
+
 // データを保存
 function saveRecord(storeName, record) {
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(storeName, "readwrite");
-    const store = transaction.objectStore(storeName);
-
-    const request = store.put(record);
-
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+  return runStoreRequest(storeName, "readwrite", store => store.put(record));
 }
 
 // データをすべて読み込む
 function getAllRecords(storeName) {
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(storeName, "readonly");
-    const store = transaction.objectStore(storeName);
-
-    const request = store.getAll();
-
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+  return runStoreRequest(storeName, "readonly", store => store.getAll());
 }
 
 // IDを指定して読み込む
 function getRecord(storeName, id) {
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(storeName, "readonly");
-    const store = transaction.objectStore(storeName);
-
-    const request = store.get(id);
-
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+  return runStoreRequest(storeName, "readonly", store => store.get(id));
 }
 
 // IDを指定して削除
 function deleteRecord(storeName, id) {
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(storeName, "readwrite");
-    const store = transaction.objectStore(storeName);
-
-    const request = store.delete(id);
-
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error);
-  });
+  return runStoreRequest(storeName, "readwrite", store => store.delete(id));
 }
 
 // 保存データをすべて削除
 function clearStore(storeName) {
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(storeName, "readwrite");
-    const store = transaction.objectStore(storeName);
-
-    const request = store.clear();
-
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error);
-  });
+  return runStoreRequest(storeName, "readwrite", store => store.clear());
 }
 
 // ===================================
@@ -207,15 +205,7 @@ function clearStore(storeName) {
 // ===================================
 
 function addSession(session) {
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction("sessions", "readwrite");
-    const store = transaction.objectStore("sessions");
-
-    const request = store.add(session);
-
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+  return runStoreRequest("sessions", "readwrite", store => store.add(session));
 }
 
 // ===================================
@@ -240,6 +230,11 @@ async function createDatabaseBackup() {
 ];
 
   const transaction = db.transaction(storeNames, "readonly");
+  const transactionComplete = new Promise((resolve, reject) => {
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error("バックアップ読み込みに失敗しました。"));
+    transaction.onabort = () => reject(transaction.error || new Error("バックアップ読み込みが中止されました。"));
+  });
 
   // 通常のデータを取得
   function getAll(storeName) {
@@ -304,6 +299,8 @@ async function createDatabaseBackup() {
   getAll("questionBankV2"),
   getAll("questionProgressV2")
 ]);
+  // 各requestの結果だけでなく、readonly transaction全体の完了も確認する。
+  await transactionComplete;
 
   return {
     format: "MY-STUDY-BACKUP",
