@@ -103,11 +103,6 @@
           <strong>To Do</strong>
           <small>今日の学習・習慣を管理</small>
         </a>
-        <a href="./problem.html?view=routine-view" class="menu-card" id="routine-button">
-          <span class="menu-icon"><img src="./assets/icons/routine.png" alt=""></span>
-          <strong>ルーティン</strong>
-          <small>いつもの演習メニュー</small>
-        </a>
         <a href="./problem.html?view=database-import-view" class="menu-card" id="material-button">
           <span class="menu-icon"><img src="./assets/icons/material.png" alt=""></span>
           <strong>教材</strong>
@@ -153,19 +148,19 @@
         </div>
       </div>
 
-      <!-- 復習通知 -->
+      <!-- 学習リマインダー -->
       <div class="settings-group">
-        <h3 class="settings-group-title">復習リマインダー</h3>
+        <h3 class="settings-group-title">学習リマインダー</h3>
         <div class="setting-card">
           <div class="setting-item-header">
             <img src="./assets/icons/notice.png" alt="" width="28" height="28">
             <div>
-              <h3>毎日の復習通知</h3>
-              <p>設定した時刻に今日の復習をお知らせします。</p>
+              <h3>毎日の学習リマインダー</h3>
+              <p>今日のタスク・学習習慣・復習予定を、設定した時刻にまとめてお知らせします。</p>
             </div>
           </div>
           <label class="setting-info-row" for="review-notification-enabled">
-            <span>通知を有効にする</span>
+            <span>学習通知を有効にする</span>
             <input id="review-notification-enabled" type="checkbox">
           </label>
           <label class="setting-info-row" for="review-notification-time">
@@ -173,10 +168,10 @@
             <input id="review-notification-time" type="time" value="19:00">
           </label>
           <button class="primary-button" id="review-notification-save" type="button">
-            通知設定を保存
+            リマインダーを保存
           </button>
           <p id="review-notification-status" role="status" aria-live="polite"></p>
-          <p class="setting-note">通知の配信には、アプリ側のプッシュ通知サーバー設定と通知の許可が必要です。</p>
+          <p class="setting-note">通知にはHTTPS接続・ブラウザの通知許可・プッシュ通知サーバーへの登録が必要です。通知をタップすると今日の学習画面を開きます。</p>
         </div>
       </div>
 
