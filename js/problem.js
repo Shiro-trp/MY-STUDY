@@ -1885,11 +1885,7 @@ async function saveInstantSession(status = "completed") {
 // ===================================
 
 function isQuestionJapaneseToEnglish(question) {
-  if (typeof question?.isJapaneseToEnglish === "boolean") {
-    return question.isJapaneseToEnglish;
-  }
-  // 保存済みの復習問題など、方向フラグを持たない旧データとの互換性。
-  return document.querySelector('input[name="instant-direction"]:checked')?.value === "ja-en";
+  return question?.isJapaneseToEnglish === true;
 }
 
 function generateChoices(question) {
@@ -3570,7 +3566,10 @@ async function startSavedVocabularyUnitReview(items, groupLabel) {
 
   currentSubject = firstItem.subject || validItems[0].question.subject || "英語";
   currentCategory = firstItem.category || firstItem.material || validItems[0].question.material || "単語";
-  currentQuestions = validItems.map(entry => entry.question);
+  currentQuestions = validItems.map(({ item, question }) => ({
+    ...question,
+    isJapaneseToEnglish: Boolean(item.isJapaneseToEnglish ?? (item.prompt === question.meaning))
+  }));
   currentQuestionChoices = answerMode === "choice"
     ? currentQuestions.map(question => generateChoices(question))
     : currentQuestions.map(() => []);
@@ -3613,7 +3612,10 @@ async function startSavedVocabularyReview(item) {
 
   currentSubject = item.subject || question.subject || "英語";
   currentCategory = item.category || question.material || "単語";
-  currentQuestions = [question];
+  currentQuestions = [{
+    ...question,
+    isJapaneseToEnglish
+  }];
   instantAccuracyExcluded = true;
   currentQuestionChoices = answerMode === "choice"
     ? [generateChoices(question)]
