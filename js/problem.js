@@ -333,17 +333,18 @@ document.getElementById("save-routine-button").addEventListener("click", async (
     const select = card.querySelector(".routine-material-select");
     const materialId = select.value;
     const material = getRoutineMaterialOptions().find(item => item.id === materialId);
+    const legacy = materialId.startsWith("legacy:");
     return {
-      name: material?.title || "",
+      name: legacy ? materialId.slice(7) : (material?.title || ""),
       subject: material?.subject || "",
-      materialId,
+      materialId: legacy ? "" : materialId,
       units: [...card.querySelectorAll(".unit-checkbox")].map(input => ({
         name: input.parentElement.querySelector("span")?.textContent.trim() || input.value,
         value: input.value,
         enabled: input.checked
       }))
     };
-  }).filter(subject => subject.name && subject.materialId);
+  }).filter(subject => subject.name);
   const orderMode = document.querySelector('input[name="order-mode"]:checked')?.value || "fixed";
   const weekdays = [...document.querySelectorAll(".weekday-list input:checked")].map(input => Number(input.value));
   if (scheduleEnabled.checked && weekdays.length === 0) {
