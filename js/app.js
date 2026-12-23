@@ -547,6 +547,9 @@ settingsButton.addEventListener("click", () => {
     section.hidden = !isSettingsOpen;
   });
 
+  // ホーム画面だけスクロールを固定し、設定画面では通常スクロールに戻す。
+  document.body.classList.toggle("home-screen", isSettingsOpen);
+
   // 設定画面を開くたびに端末内の保存値・保存領域の状態を読み直す。
   if (!isSettingsOpen) {
     loadReviewNotificationSettings();
