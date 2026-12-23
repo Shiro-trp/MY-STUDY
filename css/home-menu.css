@@ -1,0 +1,77 @@
+/* ホーム画面の折りたたみメニュー */
+.header {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 10px;
+}
+
+.menu-toggle {
+  display: flex;
+  width: 42px;
+  height: 42px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  border: 1px solid var(--ms-color-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ms-color-primary);
+}
+
+.menu-toggle span {
+  display: block;
+  width: 19px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform .2s ease, opacity .2s ease;
+}
+
+.menu-toggle[aria-expanded="true"] span:first-child {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded="true"] span:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle[aria-expanded="true"] span:last-child {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+.menu-toggle:focus-visible {
+  outline: 3px solid var(--ms-color-primary-soft);
+  outline-offset: 2px;
+}
+
+.header > div {
+  min-width: 0;
+}
+
+.header .settings-button {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+#home-menu[hidden] {
+  display: none !important;
+}
+
+#home-menu {
+  margin-top: 8px;
+  animation: home-menu-open .18s ease-out;
+}
+
+@keyframes home-menu-open {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #home-menu, .menu-toggle span {
+    animation: none;
+    transition: none;
+  }
+}
