@@ -1573,13 +1573,11 @@ function startMathExercise() {
   // 1周ごとに単元順をシャッフルし、端数も特定の単元に固定されないようにする。
   const unitSequence = [];
   while (unitSequence.length < count) {
-    const shuffledUnits = [...selectedUnitsForMode];
-    for (let i = shuffledUnits.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffledUnits[i], shuffledUnits[j]] = [shuffledUnits[j], shuffledUnits[i]];
-    }
+    const orderedUnits = activeRoutineRun?.orderMode === "fixed"
+      ? [...selectedUnitsForMode]
+      : mathShuffle(selectedUnitsForMode);
     const remaining = count - unitSequence.length;
-    unitSequence.push(...shuffledUnits.slice(0, remaining));
+    unitSequence.push(...orderedUnits.slice(0, remaining));
   }
 
   let questionIndex = 0;
