@@ -2650,7 +2650,7 @@ async function handleInstantAnswer(
 
   const question = currentQuestions[currentQuestionIndex];
 
-  const isJapaneseToEnglish = Boolean(question.isJapaneseToEnglish);
+  const isJapaneseToEnglish = isQuestionJapaneseToEnglish(question);
 
   const answerMode = document.querySelector(
   'input[name="instant-answer-mode"]:checked'
