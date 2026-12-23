@@ -154,6 +154,7 @@ async function loadRoutineForEdit(routine) {
 // ② ルーティン設定：教科・教材・単元を選択
 // ===================================
 
+let studyMaterials = [];
 const subjectList = document.getElementById("subject-list");
 const addSubjectButton = document.getElementById("add-subject-button");
 
