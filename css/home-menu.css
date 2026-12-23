@@ -1,9 +1,151 @@
-/* ホーム画面の折りたたみメニュー */
-.header {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  gap: 10px;
+/* ホーム画面を1画面に収めるレイアウト */
+body.home-screen {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
+body.home-screen .container {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: max(10px, env(safe-area-inset-top)) 16px max(10px, env(safe-area-inset-bottom));
+}
+body.home-screen .header {
+  flex: 0 0 auto;
+  margin-bottom: clamp(8px, 1.5vh, 14px);
+}
+body.home-screen .header h1 {
+  font-size: clamp(21px, 5.5vw, 26px);
+  margin-bottom: 2px;
+}
+body.home-screen .header p { font-size: 11px; }
+body.home-screen .menu-toggle,
+body.home-screen .settings-button {
+  width: 40px;
+  height: 40px;
+}
+body.home-screen .settings-button img {
+  width: 36px;
+  height: 36px;
+}
+body.home-screen .analysis {
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body.home-screen .analysis > .section-heading h2 {
+  margin: 0 0 7px;
+  font-size: 16px;
+}
+body.home-screen .graph-card {
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: clamp(10px, 2.5vw, 15px);
+  margin-bottom: 7px;
+  border-radius: 13px;
+}
+body.home-screen .graph-header {
+  height: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+}
+body.home-screen .graph-label { margin-bottom: 2px; font-size: 11px; }
+body.home-screen .graph-value {
+  height: auto;
+  line-height: 1.2;
+  font-size: clamp(21px, 5vw, 25px);
+}
+body.home-screen .graph-controls {
+  height: 30px;
+  min-height: 30px;
+  flex-basis: 30px;
+  margin-top: 8px;
+}
+body.home-screen .period-controls {
+  height: 27px;
+  min-height: 27px;
+  flex-basis: 27px;
+  margin-top: 6px;
+}
+body.home-screen .switch-group button { padding-top: 4px; padding-bottom: 4px; }
+body.home-screen .chart {
+  height: auto;
+  min-height: 70px;
+  max-height: 150px;
+  flex: 1 1 100px;
+  margin-top: 8px;
+}
+body.home-screen .chart-detail {
+  height: 27px;
+  min-height: 27px;
+  max-height: 27px;
+  flex: 0 0 27px;
+  margin-top: 5px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+body.home-screen .stats {
+  flex: 0 0 auto;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+body.home-screen .stat-card {
+  padding: 10px 12px;
+  border-radius: 11px;
+}
+body.home-screen .stat-card p {
+  margin-bottom: 5px;
+  font-size: 10px;
+}
+body.home-screen .stat-card strong { font-size: 16px; }
+
+/* メニューはホーム画面に重ねて表示し、開閉時に画面全体を押し下げない */
+#home-menu[hidden] { display: none !important; }
+body.home-screen #home-menu:not([hidden]) {
+  position: fixed;
+  z-index: 1000;
+  top: calc(env(safe-area-inset-top) + 62px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(568px, calc(100vw - 24px));
+  max-height: calc(100dvh - 78px - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--ms-color-border);
+  border-radius: 16px;
+  background: var(--ms-color-background, #f5f7fb);
+  box-shadow: 0 12px 36px rgba(20, 35, 60, .22);
+  animation: home-menu-open .18s ease-out;
+}
+body.home-screen #home-menu h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+body.home-screen #home-menu .menu-grid { gap: 9px; }
+body.home-screen #home-menu .menu-card {
+  min-height: 105px;
+  padding: 10px;
+  border-radius: 12px;
+}
+body.home-screen #home-menu .menu-icon {
+  width: 38px;
+  height: 38px;
+  margin-bottom: 7px;
+}
+body.home-screen #home-menu .menu-icon img {
+  width: 34px;
+  height: 34px;
+}
+body.home-screen #home-menu .menu-card strong { font-size: 13px; }
+body.home-screen #home-menu .menu-card small { font-size: 10px; }
 
 .menu-toggle {
   display: flex;
@@ -19,7 +161,6 @@
   background: #fff;
   color: var(--ms-color-primary);
 }
-
 .menu-toggle span {
   display: block;
   width: 19px;
@@ -28,50 +169,25 @@
   background: currentColor;
   transition: transform .2s ease, opacity .2s ease;
 }
-
-.menu-toggle[aria-expanded="true"] span:first-child {
-  transform: translateY(7px) rotate(45deg);
-}
-
-.menu-toggle[aria-expanded="true"] span:nth-child(2) {
-  opacity: 0;
-}
-
-.menu-toggle[aria-expanded="true"] span:last-child {
-  transform: translateY(-7px) rotate(-45deg);
-}
-
-.menu-toggle:focus-visible {
-  outline: 3px solid var(--ms-color-primary-soft);
-  outline-offset: 2px;
-}
-
-.header > div {
-  min-width: 0;
-}
-
-.header .settings-button {
-  grid-column: 3;
-  grid-row: 1;
-}
-
-#home-menu[hidden] {
-  display: none !important;
-}
-
-#home-menu {
-  margin-top: 8px;
-  animation: home-menu-open .18s ease-out;
-}
+.menu-toggle[aria-expanded="true"] span:first-child { transform: translateY(7px) rotate(45deg); }
+.menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.menu-toggle[aria-expanded="true"] span:last-child { transform: translateY(-7px) rotate(-45deg); }
+.menu-toggle:focus-visible { outline: 3px solid var(--ms-color-primary-soft); outline-offset: 2px; }
+.header { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 9px; }
+.header > div { min-width: 0; }
+.header .settings-button { grid-column: 3; grid-row: 1; }
 
 @keyframes home-menu-open {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; translate: 0 -6px; }
+  to { opacity: 1; translate: 0 0; }
 }
-
+@media (max-height: 650px) {
+  body.home-screen .container { padding-top: 6px; padding-bottom: 6px; }
+  body.home-screen .header { margin-bottom: 5px; }
+  body.home-screen .graph-card { padding: 8px; }
+  body.home-screen .chart { min-height: 52px; }
+  body.home-screen .stats { margin-top: 5px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  #home-menu, .menu-toggle span {
-    animation: none;
-    transition: none;
-  }
+  #home-menu, .menu-toggle span { animation: none; transition: none; }
 }
