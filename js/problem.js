@@ -82,8 +82,10 @@ async function renderRoutineList() {
       ? "・" + (routine.schedule.weekdays || []).map(day => ["日","月","火","水","木","金","土"][day]).join("・") + " " + routine.schedule.time
       : "・曜日指定なし";
     const questionTotal = (routine.subjects || []).reduce((sum, subject) =>
-      sum + (subject.units || []).filter(unit => unit.enabled !== false)
-        .reduce((unitSum, unit) => unitSum + Math.max(1, Number(unit.questionCount) || 10), 0), 0);
+      sum + (subject.countMode === "total-random"
+        ? Math.max(1, Number(subject.totalCount) || 20)
+        : (subject.units || []).filter(unit => unit.enabled !== false)
+          .reduce((unitSum, unit) => unitSum + Math.max(1, Number(unit.questionCount) || 10), 0)), 0);
     meta.textContent = (subjects.join("・") || "科目未設定") + "・" + questionTotal + "問" + schedule;
     const actions = document.createElement("div");
     actions.className = "routine-saved-actions";
@@ -2044,11 +2046,12 @@ function generateInstantQuestions() {
       }
       exactQuestions.push(...unitCandidates.slice(0, unitSetting.questionCount));
     }
-    currentQuestions = activeRoutineRun.randomQuestions
+    currentQuestions = activeRoutineRun.randomQuestions || routineSegment.countMode === "total-random"
       ? shuffleArray(exactQuestions)
       : exactQuestions;
   } else {
-    currentQuestions = selectedQuestions.slice(0, questionCount);
+    const randomPool = routineSegment?.countMode === "total-random" ? shuffleArray(selectedQuestions) : selectedQuestions;
+    currentQuestions = randomPool.slice(0, questionCount);
   }
 
 // 選択肢を生成（4択形式のみ）
@@ -3649,7 +3652,7 @@ async function applyRoutineExerciseSettings(routineId) {
     name: routine.name || "ルーティン",
     segments,
     index: 0,
-    randomQuestions: segments.some(segment => segment.countMode === "total-random") || routine.orderMode === "question-random",
+    randomQuestions: routine.orderMode === "question-random",
     orderMode: routine.orderMode || "fixed",
     exerciseMode: routine.exerciseMode || "practice"
   };
