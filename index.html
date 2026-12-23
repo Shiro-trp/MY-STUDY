@@ -180,6 +180,21 @@
 
         <h3 class="settings-group-title">データ管理</h3>
 
+        <!-- 端末内ストレージ -->
+        <div class="setting-card">
+          <div class="setting-item-header">
+            <div>
+              <h3>端末内の保存領域</h3>
+              <p>ブラウザによる学習データの自動削除を抑えるための設定です。</p>
+            </div>
+          </div>
+          <p id="storage-status" role="status" aria-live="polite">保存領域の状態を確認しています...</p>
+          <button class="secondary-button" id="storage-persist-button" type="button">
+            保存領域の保護をリクエスト
+          </button>
+          <p class="setting-note">ブラウザが許可した場合に保護が有効になります。端末故障やアプリ削除に備え、定期的なバックアップも必要です。</p>
+        </div>
+
         <!-- バックアップ -->
         <div class="setting-card">
 
