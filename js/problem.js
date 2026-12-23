@@ -564,18 +564,28 @@ async function syncRoutineSchedules() {
   }
 
   const credentials = getRoutinePushCredentials();
-  let reviewEnabled = false;
+  let reviewSettings = { enabled: false, time: "19:00" };
   try {
-    reviewEnabled = Boolean(JSON.parse(localStorage.getItem("myStudyReviewNotificationSettings") || "{}").enabled);
-  } catch (_) {}
+    const savedReviewSettings = JSON.parse(
+      localStorage.getItem("myStudyReviewNotificationSettings") || "{}"
+    );
+    reviewSettings = {
+      enabled: Boolean(savedReviewSettings.enabled),
+      time: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(savedReviewSettings.time || "")
+        ? savedReviewSettings.time
+        : "19:00"
+    };
+  } catch (_) {
+    // 壊れた設定値は安全な既定値に戻す。
+  }
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Tokyo";
   const subscribeResponse = await fetch(ROUTINE_NOTIFICATION_API + "/subscribe", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       ...credentials, subscription: subscription.toJSON(),
-      notificationTime: "19:00", timezone,
-      reviewNotificationsEnabled: reviewEnabled
+      notificationTime: reviewSettings.time, timezone,
+      reviewNotificationsEnabled: reviewSettings.enabled
     })
   });
   if (!subscribeResponse.ok) throw new Error("通知端末の登録に失敗しました。");
