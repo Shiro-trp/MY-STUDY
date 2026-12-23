@@ -131,8 +131,10 @@ function renderTasks() {
       start.className = "primary-button";
       start.textContent = "学習開始";
       start.addEventListener("click", () => {
-        const view = task.type === "review" ? "review-view" : "instant-settings-view";
+        const view = task.type === "review" ? "review-view" :
+          task.type === "routine" ? "routine-start-view" : "instant-settings-view";
         const params = new URLSearchParams({ view, todoTask: task.id });
+        if (task.type === "routine" && task.templateId) params.set("routineId", task.templateId);
         location.href = "./problem.html?" + params.toString();
       });
       // アプリ内で達成を判定できるタスクは、演習完了時に自動チェックする。
