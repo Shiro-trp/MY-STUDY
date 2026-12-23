@@ -1521,9 +1521,10 @@ function startMathExercise() {
     unit === "mathB-statistics-all" ? statisticsSubunits : [unit]
   );
   const count = Number(document.getElementById("math-question-count").value);
-  const difficulties = [...document.querySelectorAll('input[name="math-difficulty"]:checked')]
-    .map(input => input.value);
-  const mode = document.querySelector('input[name="math-exercise-mode"]:checked')?.value;
+  const routineSegment = activeRoutineRun?.segments?.[activeRoutineRun.index];
+  const routineSettings = routineSegment?.exerciseSettings || {};
+  const difficulties = routineSegment ? (routineSettings.difficulties || ["basic","standard"]) : [...document.querySelectorAll('input[name="math-difficulty"]:checked')].map(input => input.value);
+  const mode = routineSegment ? (routineSettings.mathMode || "mixed") : document.querySelector('input[name="math-exercise-mode"]:checked')?.value;
 
   if (selectedUnits.length === 0) {
     alert("数学の単元を1つ以上選択してください。");
@@ -1571,7 +1572,6 @@ function startMathExercise() {
 
   // 難易度をまたいで単元の出題数を均等にする。
   // 1周ごとに単元順をシャッフルし、端数も特定の単元に固定されないようにする。
-  const routineSegment = activeRoutineRun?.segments?.[activeRoutineRun.index];
   const unitSequence = [];
   if (routineSegment?.unitQuestionCounts?.length) {
     const statisticsSubunits = [
