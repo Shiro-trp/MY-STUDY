@@ -84,23 +84,28 @@ async function renderRoutineList() {
     meta.textContent = (subjects.join("・") || "科目未設定") + schedule;
     const actions = document.createElement("div");
     actions.className = "routine-saved-actions";
-    const addToday = document.createElement("button");
-    addToday.type = "button";
-    addToday.className = "primary-button";
-    addToday.textContent = "今日のToDoに追加";
-    addToday.addEventListener("click", async () => {
+    const start = document.createElement("button");
+    start.type = "button";
+    start.className = "primary-button";
+    start.textContent = "演習設定を開く";
+    start.addEventListener("click", async () => {
       const date = getLocalDateKey();
       const id = date + ":routine:" + routine.id;
-      const existing = await getRecord("todoDaily", id);
-      if (!existing) {
-        await saveRecord("todoDaily", {
+      let task = await getRecord("todoDaily", id);
+      if (!task) {
+        task = {
           id, date, templateId: routine.id, type: "routine",
           title: routine.name, subject: subjects.join("・"),
           estimateMinutes: 20, status: "pending", createdAt: new Date().toISOString()
-        });
+        };
+        await saveRecord("todoDaily", task);
       }
-      addToday.textContent = existing ? "すでに追加済み" : "追加しました";
-      addToday.disabled = true;
+      const params = new URLSearchParams({
+        view: "instant-settings-view",
+        todoTask: id,
+        routineId: routine.id
+      });
+      location.href = "./problem.html?" + params.toString();
     });
     const edit = document.createElement("button");
     edit.type = "button";
@@ -116,7 +121,7 @@ async function renderRoutineList() {
       await deleteRecord("routines", routine.id);
       renderRoutineList();
     });
-    actions.append(addToday, edit, remove);
+    actions.append(start, edit, remove);
     card.append(title, meta, actions);
     root.appendChild(card);
   });
@@ -1492,6 +1497,24 @@ let instantSessionSaved = false;
 let instantAccuracyExcluded = false;
 let instantSpacedReviewMode = false;
 
+// To Doから開始した学習タスク。完了した演習セッションだけを完了扱いにする。
+let activeTodoTaskId = null;
+
+async function completeActiveTodoTask() {
+  if (!activeTodoTaskId) return;
+  try {
+    const task = await getRecord("todoDaily", activeTodoTaskId);
+    if (!task || ["done", "mini", "postponed"].includes(task.status)) return;
+    task.status = "done";
+    task.completedAt = new Date().toISOString();
+    task.completionMode = "study-session";
+    task.completedBySession = true;
+    await saveRecord("todoDaily", task);
+  } catch (error) {
+    console.error("学習タスクの自動完了に失敗しました。", error);
+  }
+}
+
 // 演習の開始元と現在の画面を記録し、終了後の戻り先を統一する。
 let exerciseReturnView = "instant-settings-view";
 let activeExerciseView = null;
@@ -2542,6 +2565,7 @@ function nextInstantQuestion() {
 
 async function finishInstantExercise() {
   await saveInstantSession("completed");
+  await completeActiveTodoTask();
 
   if (feedbackTimeout) {
   clearTimeout(feedbackTimeout);
@@ -3283,6 +3307,7 @@ async function initializeProblemPage() {
   // 分析画面から指定された復習問題を開く
   const searchParams = new URLSearchParams(window.location.search);
   const requestedView = searchParams.get("view");
+  activeTodoTaskId = searchParams.get("todoTask") || null;
 
   // ホーム画面の各メニューから直接開く画面
   const directViews = [
