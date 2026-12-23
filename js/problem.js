@@ -257,7 +257,15 @@ function createSubjectCard(subjectData = null) {
   const unitList = document.createElement("div");
   unitList.className = "unit-list routine-unit-list";
   card.append(header, unitList);
-  subjectSelect.addEventListener("change", () => renderRoutineUnits(card));
+  subjectSelect.addEventListener("change", () => {
+    const duplicate = [...subjectList.querySelectorAll(".routine-material-select")]
+      .some(select => select !== subjectSelect && select.value && select.value === subjectSelect.value);
+    if (duplicate) {
+      alert("同じ教科・教材は重複して登録できません。");
+      subjectSelect.value = "";
+    }
+    renderRoutineUnits(card);
+  });
   if (subjectData) {
     const options = getRoutineMaterialOptions();
     const matching = options.find(item => item.id === subjectData.materialId) || options.find(item => item.title === subjectData.name);
@@ -346,6 +354,12 @@ document.getElementById("save-routine-button").addEventListener("click", async (
       }))
     };
   }).filter(subject => subject.name);
+  if (!subjects.length || subjects.some(subject =>
+    !subject.materialId || !subject.units.some(unit => unit.enabled)
+  )) {
+    alert("教科・教材を選択し、各項目で単元を1つ以上選択してください。");
+    return;
+  }
   const orderMode = document.querySelector('input[name="order-mode"]:checked')?.value || "fixed";
   const weekdays = [...document.querySelectorAll(".weekday-list input:checked")].map(input => Number(input.value));
   if (scheduleEnabled.checked && weekdays.length === 0) {
