@@ -131,24 +131,25 @@ function renderTasks() {
       start.className = "primary-button";
       start.textContent = "学習開始";
       start.addEventListener("click", () => {
-        const view = task.type === "review" ? "review-view" :
-          task.type === "routine" ? "routine-view" : "instant-settings-view";
+        const view = task.type === "review" ? "review-view" : "instant-settings-view";
         const params = new URLSearchParams({ view, todoTask: task.id });
         location.href = "./problem.html?" + params.toString();
       });
-      const complete = document.createElement("button");
-      complete.type = "button";
-      complete.textContent = "完了";
-      complete.addEventListener("click", () => finishTask(task, "done"));
-      const mini = document.createElement("button");
-      mini.type = "button";
-      mini.textContent = "5分だけ";
-      mini.addEventListener("click", () => finishTask(task, "mini"));
+      // アプリ内で達成を判定できるタスクは、演習完了時に自動チェックする。
+      // 自由入力タスク・習慣はアプリ外で実行する場合もあるため手動完了を残す。
+      if (!["review", "routine"].includes(task.type)) {
+        const complete = document.createElement("button");
+        complete.type = "button";
+        complete.textContent = "手動で完了";
+        complete.addEventListener("click", () => finishTask(task, "done"));
+        actions.appendChild(complete);
+      }
       const later = document.createElement("button");
       later.type = "button";
       later.textContent = "明日に回す";
       later.addEventListener("click", () => postponeTask(task));
-      actions.append(start, complete, mini, later);
+      actions.insertBefore(start, actions.firstChild);
+      actions.appendChild(later);
       card.appendChild(actions);
     } else if (task.status === "postponed") {
       const note = document.createElement("p");
@@ -162,18 +163,6 @@ function renderTasks() {
       card.appendChild(note);
     }
 
-    if (!done && ["review","routine"].includes(task.type)) {
-      const open = document.createElement("button");
-      open.type = "button";
-      open.className = "text-button";
-      open.textContent = task.type === "review" ? "復習を開く →" : "ルーティンを開く →";
-      open.addEventListener("click", () => {
-        location.href = task.type === "review"
-          ? "./problem.html?view=review-view"
-          : "./problem.html?view=routine-view";
-      });
-      card.appendChild(open);
-    }
     list.appendChild(card);
   });
 }
