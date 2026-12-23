@@ -2032,7 +2032,7 @@ function generateInstantQuestions() {
   }
 
   // ルーティンでは単元ごとに指定された問題数を厳守して抽出する。
-  if (routineSegment?.unitQuestionCounts?.length) {
+  if (routineSegment?.countMode === "per-unit" && routineSegment.unitQuestionCounts?.length) {
     const exactQuestions = [];
     for (const unitSetting of routineSegment.unitQuestionCounts) {
       const unitCandidates = selectedQuestions.filter(question =>
@@ -3610,16 +3610,22 @@ async function applyRoutineExerciseSettings(routineId) {
 
   let segments = (routine.subjects || []).map(subject => {
     const enabledUnits = (subject.units || []).filter(unit => unit.enabled !== false);
-    const unitQuestionCounts = enabledUnits.map(unit => ({
+    const units = enabledUnits.map(unit => String(unit.value ?? unit.name ?? "")).filter(Boolean);
+    const countMode = subject.countMode === "total-random" ? "total-random" : "per-unit";
+    const unitQuestionCounts = countMode === "per-unit" ? enabledUnits.map(unit => ({
       unit: String(unit.value ?? unit.name ?? ""),
       questionCount: Math.max(1, Math.min(100, Number(unit.questionCount) || 10))
-    })).filter(item => item.unit);
+    })).filter(item => item.unit) : [];
+    const questionCount = countMode === "total-random"
+      ? Math.max(1, Math.min(100, Number(subject.totalCount) || 20))
+      : unitQuestionCounts.reduce((sum, item) => sum + item.questionCount, 0);
     return {
       materialId: subject.materialId || "",
       name: subject.name || "教材",
+      countMode,
       unitQuestionCounts,
-      units: unitQuestionCounts.map(item => item.unit),
-      questionCount: unitQuestionCounts.reduce((sum, item) => sum + item.questionCount, 0)
+      units,
+      questionCount
     };
   }).filter(segment => segment.materialId && segment.units.length);
 
@@ -3643,7 +3649,7 @@ async function applyRoutineExerciseSettings(routineId) {
     name: routine.name || "ルーティン",
     segments,
     index: 0,
-    randomQuestions: routine.orderMode === "question-random",
+    randomQuestions: segments.some(segment => segment.countMode === "total-random") || routine.orderMode === "question-random",
     orderMode: routine.orderMode || "fixed",
     exerciseMode: routine.exerciseMode || "practice"
   };
@@ -3661,9 +3667,9 @@ async function applyRoutineExerciseSettings(routineId) {
       const heading = document.createElement("h3");
       heading.textContent = (index + 1) + ". " + segment.name;
       const detail = document.createElement("p");
-      detail.textContent = segment.unitQuestionCounts.map(item =>
-        item.unit + "：" + item.questionCount + "問"
-      ).join(" ／ ") + "（計" + segment.questionCount + "問）";
+      detail.textContent = segment.countMode === "total-random"
+        ? segment.units.join("・") + "からランダムに" + segment.questionCount + "問"
+        : segment.unitQuestionCounts.map(item => item.unit + "：" + item.questionCount + "問").join(" ／ ") + "（計" + segment.questionCount + "問）";
       section.append(heading, detail);
       summary.appendChild(section);
     });
@@ -3712,7 +3718,9 @@ function startRoutineSegment() {
       activeRoutineMaterialUnits = [{
         materialId: segment.materialId,
         units: segment.units,
-        unitCounts: segment.unitQuestionCounts
+        unitCounts: segment.unitQuestionCounts,
+        countMode: segment.countMode,
+        totalCount: segment.questionCount
       }];
       instantMaterial.value = segment.materialId;
       updateInstantMaterialSettings();
