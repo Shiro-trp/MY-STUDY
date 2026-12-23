@@ -84,23 +84,28 @@ async function renderRoutineList() {
     meta.textContent = (subjects.join("・") || "科目未設定") + schedule;
     const actions = document.createElement("div");
     actions.className = "routine-saved-actions";
-    const addToday = document.createElement("button");
-    addToday.type = "button";
-    addToday.className = "primary-button";
-    addToday.textContent = "今日のToDoに追加";
-    addToday.addEventListener("click", async () => {
+    const start = document.createElement("button");
+    start.type = "button";
+    start.className = "primary-button";
+    start.textContent = "演習設定を開く";
+    start.addEventListener("click", async () => {
       const date = getLocalDateKey();
       const id = date + ":routine:" + routine.id;
-      const existing = await getRecord("todoDaily", id);
-      if (!existing) {
-        await saveRecord("todoDaily", {
+      let task = await getRecord("todoDaily", id);
+      if (!task) {
+        task = {
           id, date, templateId: routine.id, type: "routine",
           title: routine.name, subject: subjects.join("・"),
           estimateMinutes: 20, status: "pending", createdAt: new Date().toISOString()
-        });
+        };
+        await saveRecord("todoDaily", task);
       }
-      addToday.textContent = existing ? "すでに追加済み" : "追加しました";
-      addToday.disabled = true;
+      const params = new URLSearchParams({
+        view: "instant-settings-view",
+        todoTask: id,
+        routineId: routine.id
+      });
+      location.href = "./problem.html?" + params.toString();
     });
     const edit = document.createElement("button");
     edit.type = "button";
@@ -116,7 +121,7 @@ async function renderRoutineList() {
       await deleteRecord("routines", routine.id);
       renderRoutineList();
     });
-    actions.append(addToday, edit, remove);
+    actions.append(start, edit, remove);
     card.append(title, meta, actions);
     root.appendChild(card);
   });
