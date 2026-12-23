@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="manifest" href="./manifest.json">
+  <title>To Do | MY STUDY</title>
+  <link rel="stylesheet" href="css/design-system.css">
+  <link rel="stylesheet" href="css/todo.css">
+</head>
+<body>
+  <main class="todo-container">
+    <header class="todo-header">
+      <button type="button" class="todo-back" onclick="location.href='index.html'">戻る</button>
+      <p class="eyebrow">DAILY LEARNING</p>
+      <h1>今日の学習</h1>
+      <p id="today-label" class="muted"></p>
+    </header>
+
+    <section class="today-summary">
+      <div class="summary-top">
+        <div><span class="muted">今日の進み具合</span><strong id="progress-count">0 / 0</strong></div>
+        <span id="progress-message">まずはひとつ</span>
+      </div>
+      <div class="progress-track"><div id="progress-bar"></div></div>
+      <p id="weekly-days" class="muted">今週の学習日数を集計しています...</p>
+    </section>
+
+    <section class="focus-card">
+      <div>
+        <p class="eyebrow">SMALL START</p>
+        <h2>やる気が出ない日は、5分だけ。</h2>
+        <p>全部終わらせなくても大丈夫。小さく始めることを優先しよう。</p>
+      </div>
+      <button type="button" id="mini-mode-button" class="mini-mode-button">5分だけモード</button>
+    </section>
+
+    <section class="todo-section">
+      <div class="section-title-row"><h2>今日やること</h2><button id="add-task-toggle" class="text-button" type="button">＋ 追加</button></div>
+      <form id="quick-task-form" class="quick-task-form" hidden>
+        <label for="task-title">タスク名</label>
+        <input id="task-title" maxlength="60" placeholder="例：数学の問題を3問解く" required>
+        <div class="form-row">
+          <label>教科（任意）<input id="task-subject" maxlength="20" placeholder="数学"></label>
+          <label>目安時間<input id="task-minutes" type="number" min="1" max="240" value="15"></label>
+        </div>
+        <label class="check-row"><input id="task-repeat" type="checkbox"> 毎週繰り返す習慣にする</label>
+        <div id="repeat-days" class="weekday-pills" hidden>
+          <label><input type="checkbox" value="1" checked>月</label>
+          <label><input type="checkbox" value="2" checked>火</label>
+          <label><input type="checkbox" value="3" checked>水</label>
+          <label><input type="checkbox" value="4" checked>木</label>
+          <label><input type="checkbox" value="5" checked>金</label>
+          <label><input type="checkbox" value="6">土</label>
+          <label><input type="checkbox" value="0">日</label>
+        </div>
+        <button class="primary-button" type="submit">追加する</button>
+      </form>
+      <div id="todo-list" class="todo-list"></div>
+      <p id="todo-empty" class="empty-message" hidden>今日はまだタスクがありません。小さな目標をひとつ追加してみよう。</p>
+    </section>
+
+    <section class="todo-section">
+      <div class="section-title-row"><h2>続ける習慣</h2><span id="habit-count" class="muted"></span></div>
+      <div id="habit-list" class="habit-list"></div>
+      <p class="muted small-note">習慣は曜日に合わせて今日のリストへ自動で追加されます。できない日があっても連続記録はリセットしません。</p>
+    </section>
+
+    <section class="todo-section">
+      <h2>使い方のヒント</h2>
+      <div class="tip-list">
+        <p><strong>① 最初の一歩を小さく</strong><br>迷ったら「5分だけモード」で最低ラインを達成。</p>
+        <p><strong>② 明日に回してもOK</strong><br>未完了を責めず、必要なタスクだけ翌日に引き継げます。</p>
+        <p><strong>③ 復習は自動で提案</strong><br>復習期限が来た問題がある日は、今日のタスクに表示します。</p>
+      </div>
+    </section>
+  </main>
+  <script src="js/db.js"></script>
+  <script src="js/todo.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(console.error));
+    }
+  </script>
+</body>
+</html>
