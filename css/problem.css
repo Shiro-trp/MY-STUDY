@@ -2874,3 +2874,5 @@ input[type="radio"] {
 .routine-total-count{width:88px;padding:8px;border:1px solid #dce3ed;border-radius:8px;background:#fff;color:#26364d;text-align:center}
 .routine-unit-row{flex:0 0 auto}
 @media(max-width:420px){.routine-unit-list{max-height:300px}.routine-unit-row{grid-template-columns:minmax(0,1fr) 78px;gap:6px}.routine-unit-option{padding:9px 8px;font-size:12px}}
+
+.routine-exercise-settings{margin-top:14px;padding:14px;background:var(--surface,#f7f9fc)}.routine-exercise-settings h3{margin:0 0 10px;font-size:1rem}.routine-setting-field{display:grid;gap:6px;margin:10px 0;font-size:.92rem}.routine-setting-field select,.routine-exercise-settings input[type=number]{width:100%;min-width:0}.routine-math-difficulties{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}.routine-math-difficulties label{display:inline-flex;gap:5px;align-items:center}.routine-custom-seconds{margin:8px 0;max-width:120px}
