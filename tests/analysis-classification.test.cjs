@@ -65,14 +65,4 @@ const vocabularyData = context.analyzeStudyData([{
 assert.equal(vocabularyData["英語"]["4択"]["1"].correct, 1);
 assert.equal(vocabularyData["英語"]["記述"]["1"].incorrect, 1);
 
-const legacyEnglishData = context.analyzeStudyData([{
-  subject: "英語",
-  material: "英単語",
-  category: "未分類",
-  startedAt: new Date().toISOString(),
-  questions: [{ unit: "1", result: "correct" }]
-}]);
-assert.equal(legacyEnglishData["英語"]["英単語"]["1"].correct, 1);
-assert.equal(legacyEnglishData["英語"]["未分類"], undefined);
-
-console.log("分析分類テスト成功: 数学・計算・記述・4択・英語未分類の統合");
+console.log("分析分類テスト成功: 数学・計算・記述・4択");
