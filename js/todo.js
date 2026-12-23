@@ -36,7 +36,7 @@ async function ensureTodayTasks() {
 
   // 曜日指定されたルーティンも、その日のToDoへ自動で追加する。
   const routines = (await getAllRecords("routines")).filter(item =>
-    item.schedule?.enabled && (item.schedule.weekdays || []).includes(weekday)
+    !item.deleted && item.schedule?.enabled && (item.schedule.weekdays || []).includes(weekday)
   );
   for (const routine of routines) {
     const id = taskId(today, "routine:" + routine.id);
