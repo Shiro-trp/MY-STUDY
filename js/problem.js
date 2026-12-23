@@ -3349,9 +3349,9 @@ importButton.addEventListener("click", async () => {
     const existingMaterialIds = new Set(existingMaterials.map(item => item.id));
     const newMaterialCount = newMaterials.filter(item => !existingMaterialIds.has(item.id)).length;
     const previewMessage =
-      `取り込み内容を確認してください。\\n\\n新規教材：${newMaterialCount}件\\n新規問題：${newCount}問\\n既存問題の更新：${updateCount}問\\n\\n既存の正解数・学習履歴・復習記録は保持されます。CSVに含まれない既存問題も削除されません。`;
-    status.textContent = previewMessage.replaceAll("\\n", " ");
-    if (!window.confirm(previewMessage + "\\n\\nこの内容で取り込みますか？")) {
+      `取り込み内容を確認してください。\n\n新規教材：${newMaterialCount}件\n新規問題：${newCount}問\n既存問題の更新：${updateCount}問\n\n既存の正解数・学習履歴・復習記録は保持されます。CSVに含まれない既存問題も削除されません。`;
+    status.textContent = previewMessage.replaceAll("\n", " ");
+    if (!window.confirm(previewMessage + "\n\nこの内容で取り込みますか？")) {
       status.textContent = "取り込みをキャンセルしました。既存データは変更されていません。";
       return;
     }
