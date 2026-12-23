@@ -41,4 +41,10 @@ assert.match(dbSource, /recordCounts/,
 assert.match(dbSource, /復元件数が一致しません/,
   "restore verifies record counts after commit");
 
-console.log("データ保護・CSV解析テスト成功");
+const routineSource = fs.readFileSync(path.join(root, "js/problem.js"), "utf8");
+assert.match(routineSource, /notificationTime:\s*reviewSettings\.time/,
+  "routine notification sync preserves the configured review reminder time");
+assert.match(routineSource, /reviewNotificationsEnabled:\s*reviewSettings\.enabled/,
+  "routine notification sync preserves the review notification enabled state");
+
+console.log("データ保護・CSV解析・通知設定テスト成功");
