@@ -87,7 +87,7 @@ async function renderRoutineList() {
     const start = document.createElement("button");
     start.type = "button";
     start.className = "primary-button";
-    start.textContent = "演習設定を開く";
+    start.textContent = "開始画面を開く";
     start.addEventListener("click", async () => {
       const date = getLocalDateKey();
       const id = date + ":routine:" + routine.id;
@@ -101,7 +101,7 @@ async function renderRoutineList() {
         await saveRecord("todoDaily", task);
       }
       const params = new URLSearchParams({
-        view: "instant-settings-view",
+        view: "routine-start-view",
         todoTask: id,
         routineId: routine.id
       });
@@ -179,7 +179,9 @@ function getRoutineUnits(materialId) {
     .map(unit => ({ value: unit, name: /^\d+$/.test(unit) ? "UNIT " + unit : unit }));
 }
 
-function createRoutineUnitOption(unit, selected = true) {
+function createRoutineUnitOption(unit, selected = true, questionCount = 10) {
+  const row = document.createElement("div");
+  row.className = "routine-unit-row";
   const label = document.createElement("label");
   label.className = "routine-unit-option";
   const checkbox = document.createElement("input");
@@ -190,7 +192,22 @@ function createRoutineUnitOption(unit, selected = true) {
   const text = document.createElement("span");
   text.textContent = unit.name;
   label.append(checkbox, text);
-  return label;
+  const countLabel = document.createElement("label");
+  countLabel.className = "routine-unit-count-label";
+  countLabel.textContent = "問題数";
+  const count = document.createElement("input");
+  count.type = "number";
+  count.className = "routine-unit-count";
+  count.min = "1";
+  count.max = "100";
+  count.step = "1";
+  count.value = String(Math.max(1, Math.min(100, Number(questionCount) || 10)));
+  count.setAttribute("aria-label", unit.name + "の問題数");
+  count.disabled = !selected;
+  checkbox.addEventListener("change", () => { count.disabled = !checkbox.checked; });
+  countLabel.appendChild(count);
+  row.append(label, countLabel);
+  return row;
 }
 
 function renderRoutineUnits(card, selectedUnits = null) {
@@ -217,16 +234,16 @@ function renderRoutineUnits(card, selectedUnits = null) {
   const selectAll = document.createElement("button");
   selectAll.type = "button";
   selectAll.textContent = "すべて選択";
-  selectAll.addEventListener("click", () => unitList.querySelectorAll(".unit-checkbox").forEach(input => input.checked = true));
+  selectAll.addEventListener("click", () => unitList.querySelectorAll(".unit-checkbox").forEach(input => { input.checked = true; const count = input.closest(".routine-unit-row")?.querySelector(".routine-unit-count"); if (count) count.disabled = false; }));
   const clearAll = document.createElement("button");
   clearAll.type = "button";
   clearAll.textContent = "すべて解除";
-  clearAll.addEventListener("click", () => unitList.querySelectorAll(".unit-checkbox").forEach(input => input.checked = false));
+  clearAll.addEventListener("click", () => unitList.querySelectorAll(".unit-checkbox").forEach(input => { input.checked = false; const count = input.closest(".routine-unit-row")?.querySelector(".routine-unit-count"); if (count) count.disabled = true; }));
   actions.append(selectAll, clearAll);
   unitList.appendChild(actions);
   units.forEach(unit => {
     const previous = selectedUnits?.find(item => String(item.value ?? item.name) === String(unit.value) || String(item.name) === unit.name);
-    unitList.appendChild(createRoutineUnitOption(unit, previous ? previous.enabled !== false : true));
+    unitList.appendChild(createRoutineUnitOption(unit, previous ? previous.enabled !== false : true, previous?.questionCount ?? 10));
   });
 }
 
@@ -350,7 +367,8 @@ document.getElementById("save-routine-button").addEventListener("click", async (
       units: [...card.querySelectorAll(".unit-checkbox")].map(input => ({
         name: input.parentElement.querySelector("span")?.textContent.trim() || input.value,
         value: input.value,
-        enabled: input.checked
+        enabled: input.checked,
+        questionCount: Number(input.closest(".routine-unit-row")?.querySelector(".routine-unit-count")?.value || 10)
       }))
     };
   }).filter(subject => subject.name);
@@ -358,6 +376,12 @@ document.getElementById("save-routine-button").addEventListener("click", async (
     !subject.materialId || !subject.units.some(unit => unit.enabled)
   )) {
     alert("教科・教材を選択し、各項目で単元を1つ以上選択してください。");
+    return;
+  }
+  if (subjects.some(subject => subject.units.some(unit =>
+    unit.enabled && (!Number.isInteger(unit.questionCount) || unit.questionCount < 1 || unit.questionCount > 100)
+  ))) {
+    alert("各単元の問題数は1〜100問で設定してください。");
     return;
   }
   const orderMode = document.querySelector('input[name="order-mode"]:checked')?.value || "fixed";
@@ -1736,9 +1760,11 @@ function generateInstantQuestions() {
     )
   ].map(input => input.value);
 
-  const questionCount = Number(
+  let questionCount = Number(
     document.getElementById("instant-question-count").value
   );
+  const routineSegment = activeRoutineRun?.segments?.[activeRoutineRun.index];
+  if (routineSegment) questionCount = routineSegment.questionCount;
 
   const answerMode = document.querySelector(
     'input[name="instant-answer-mode"]:checked'
@@ -1843,11 +1869,25 @@ function generateInstantQuestions() {
     });
   }
 
-  // 指定数だけ抽出
-  currentQuestions = selectedQuestions.slice(
-    0,
-    questionCount
-  );
+  // ルーティンでは単元ごとに指定された問題数を厳守して抽出する。
+  if (routineSegment?.unitQuestionCounts?.length) {
+    const exactQuestions = [];
+    for (const unitSetting of routineSegment.unitQuestionCounts) {
+      const unitCandidates = selectedQuestions.filter(question =>
+        String(question.unit) === unitSetting.unit
+      );
+      if (unitCandidates.length < unitSetting.questionCount) {
+        alert(unitSetting.unit + "は" + unitSetting.questionCount + "問に設定されていますが、出題可能な問題は" + unitCandidates.length + "問です。ルーティンの問題数を減らしてください。");
+        return;
+      }
+      exactQuestions.push(...unitCandidates.slice(0, unitSetting.questionCount));
+    }
+    currentQuestions = activeRoutineRun.randomQuestions
+      ? shuffleArray(exactQuestions)
+      : exactQuestions;
+  } else {
+    currentQuestions = selectedQuestions.slice(0, questionCount);
+  }
 
 // 選択肢を生成（4択形式のみ）
 if (answerMode === "choice") {
@@ -3367,10 +3407,11 @@ async function startSavedVocabularyReview(item) {
   displayInstantQuestions();
 }
 
-// ルーティン実行状態。数学・教材問題は既存の演習画面を使い、教科ごとに連続実行する。
+// ルーティンは通常の演習設定画面と分離し、保存済み条件で直接開始する。
 let activeRoutineMaterialUnits = null;
 let activeRoutineRun = null;
 let routineSegmentStarting = false;
+let pendingRoutineRecord = null;
 
 function shuffleRoutineSegments(items) {
   const result = [...items];
@@ -3381,6 +3422,22 @@ function shuffleRoutineSegments(items) {
   return result;
 }
 
+async function ensureRoutineTodoTask(routine) {
+  const date = getLocalDateKey();
+  const id = date + ":routine:" + routine.id;
+  let task = await getRecord("todoDaily", id);
+  if (!task) {
+    task = {
+      id, date, templateId: routine.id, type: "routine",
+      title: routine.name, subject: (routine.subjects || []).map(item => item.name).join("・"),
+      estimateMinutes: 20, status: "pending", createdAt: new Date().toISOString()
+    };
+    await saveRecord("todoDaily", task);
+  }
+  activeTodoTaskId = id;
+  return task;
+}
+
 async function applyRoutineExerciseSettings(routineId) {
   if (!routineId) return;
   const routine = await getRecord("routines", routineId);
@@ -3389,14 +3446,20 @@ async function applyRoutineExerciseSettings(routineId) {
     return;
   }
 
-  let segments = (routine.subjects || []).map(subject => ({
-    materialId: subject.materialId || "",
-    name: subject.name || "教材",
-    units: (subject.units || [])
-      .filter(unit => unit.enabled !== false)
-      .map(unit => String(unit.value ?? unit.name ?? ""))
-      .filter(Boolean)
-  })).filter(segment => segment.materialId && segment.units.length);
+  let segments = (routine.subjects || []).map(subject => {
+    const enabledUnits = (subject.units || []).filter(unit => unit.enabled !== false);
+    const unitQuestionCounts = enabledUnits.map(unit => ({
+      unit: String(unit.value ?? unit.name ?? ""),
+      questionCount: Math.max(1, Math.min(100, Number(unit.questionCount) || 10))
+    })).filter(item => item.unit);
+    return {
+      materialId: subject.materialId || "",
+      name: subject.name || "教材",
+      unitQuestionCounts,
+      units: unitQuestionCounts.map(item => item.unit),
+      questionCount: unitQuestionCounts.reduce((sum, item) => sum + item.questionCount, 0)
+    };
+  }).filter(segment => segment.materialId && segment.units.length);
 
   if (!segments.length) {
     alert("このルーティンには有効な教科・単元がありません。ルーティンを編集してください。");
@@ -3406,6 +3469,7 @@ async function applyRoutineExerciseSettings(routineId) {
   if (routine.orderMode === "unit-random") {
     segments = segments.map(segment => ({
       ...segment,
+      unitQuestionCounts: shuffleRoutineSegments(segment.unitQuestionCounts),
       units: shuffleRoutineSegments(segment.units)
     }));
   } else if (routine.orderMode === "question-random") {
@@ -3422,12 +3486,42 @@ async function applyRoutineExerciseSettings(routineId) {
     exerciseMode: routine.exerciseMode || "practice"
   };
   activeRoutineMaterialUnits = null;
+  pendingRoutineRecord = routine;
 
-  const subtitle = document.querySelector("#instant-settings-view .page-title p");
-  if (subtitle) {
-    subtitle.textContent = routine.name + "｜全" + segments.length + "セットを順番に演習";
+  const title = document.getElementById("routine-start-title");
+  const summary = document.getElementById("routine-start-summary");
+  if (title) title.textContent = routine.name || "ルーティン開始";
+  if (summary) {
+    summary.replaceChildren();
+    segments.forEach((segment, index) => {
+      const section = document.createElement("section");
+      section.className = "routine-start-segment";
+      const heading = document.createElement("h3");
+      heading.textContent = (index + 1) + ". " + segment.name;
+      const detail = document.createElement("p");
+      detail.textContent = segment.unitQuestionCounts.map(item =>
+        item.unit + "：" + item.questionCount + "問"
+      ).join(" ／ ") + "（計" + segment.questionCount + "問）";
+      section.append(heading, detail);
+      summary.appendChild(section);
+    });
+    const total = document.createElement("p");
+    total.className = "routine-start-total";
+    total.textContent = "合計 " + segments.reduce((sum, item) => sum + item.questionCount, 0) + "問";
+    summary.appendChild(total);
   }
 }
+
+async function beginRoutineNow() {
+  if (!activeRoutineRun || !pendingRoutineRecord) {
+    alert("ルーティンの設定を読み込めませんでした。");
+    return;
+  }
+  await ensureRoutineTodoTask(pendingRoutineRecord);
+  startRoutineSegment();
+}
+
+document.getElementById("start-routine-now")?.addEventListener("click", beginRoutineNow);
 
 function startRoutineSegment() {
   if (!activeRoutineRun || routineSegmentStarting) return;
@@ -3436,12 +3530,8 @@ function startRoutineSegment() {
 
   routineSegmentStarting = true;
   try {
-    const subtitle = document.querySelector("#instant-settings-view .page-title p");
-    if (subtitle) subtitle.textContent = activeRoutineRun.name + "｜セット " + (activeRoutineRun.index + 1) + "/" + activeRoutineRun.segments.length + "：" + segment.name;
     const isMath = segment.materialId === "builtin-math";
-    instantMaterial.value = segment.materialId;
-    updateInstantMaterialSettings();
-
+    const totalCount = segment.questionCount;
     if (isMath) {
       activeRoutineMaterialUnits = null;
       document.querySelectorAll('input[name="math-unit"]').forEach(input => {
@@ -3451,19 +3541,22 @@ function startRoutineSegment() {
       if (mixedMode) mixedMode.checked = true;
       const unitMode = document.getElementById("math-mode-unit");
       if (unitMode) unitMode.checked = false;
-      document.getElementById("math-question-count").value =
-        document.getElementById("instant-question-count").value || "20";
+      document.getElementById("math-question-count").value = String(totalCount);
       startMathExercise();
     } else {
       activeRoutineMaterialUnits = [{
         materialId: segment.materialId,
-        units: segment.units
+        units: segment.units,
+        unitCounts: segment.unitQuestionCounts
       }];
+      instantMaterial.value = segment.materialId;
+      updateInstantMaterialSettings();
       updateInstantUnits();
       const selectedUnits = new Set(segment.units);
       instantUnitList.querySelectorAll('input[name="instant-unit"]').forEach(input => {
         input.checked = selectedUnits.has(String(input.value));
       });
+      document.getElementById("instant-question-count").value = String(totalCount);
       const randomPriority = document.getElementById("priority-random");
       const defaultPriority = document.querySelector('input[name="instant-priority"]:not([value="random"])');
       if (activeRoutineRun.randomQuestions && randomPriority) randomPriority.checked = true;
@@ -3492,34 +3585,26 @@ async function advanceRoutineAfterSegment() {
 
   activeRoutineRun = null;
   activeRoutineMaterialUnits = null;
+  pendingRoutineRecord = null;
   await completeActiveTodoTask();
-  const subtitle = document.querySelector("#instant-settings-view .page-title p");
-  if (subtitle) subtitle.textContent = "今回取り組む問題の条件を設定しよう。";
+  showView("routine-start-view");
+  const button = document.getElementById("start-routine-now");
+  if (button) button.textContent = "もう一度開始する";
   return false;
 }
 
-// 結果画面から戻る操作を次のルーティンセットへの進行に利用する。
-// 最終セットだけは通常どおり演習設定へ戻る。
 document.getElementById("instant-result-back-button")?.addEventListener("click", async event => {
   if (!activeRoutineRun) return;
-  if (activeRoutineRun.index < activeRoutineRun.segments.length - 1) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    await advanceRoutineAfterSegment();
-  } else {
-    await advanceRoutineAfterSegment();
-  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  await advanceRoutineAfterSegment();
 }, true);
 
 document.getElementById("math-back-settings-button")?.addEventListener("click", async event => {
   if (!activeRoutineRun) return;
-  if (activeRoutineRun.index < activeRoutineRun.segments.length - 1) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    await advanceRoutineAfterSegment();
-  } else {
-    await advanceRoutineAfterSegment();
-  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  await advanceRoutineAfterSegment();
 }, true);
 
 // ===================================
@@ -3557,12 +3642,15 @@ async function initializeProblemPage() {
   const directViews = [
     "database-import-view",
     "instant-settings-view",
+    "routine-start-view",
     "routine-view",
     "review-view",
     "synonym-view"
   ];
   if (directViews.includes(requestedView)) {
-    if (requestedView === "instant-settings-view" && searchParams.get("routineId")) {
+    if (requestedView === "routine-start-view" && searchParams.get("routineId")) {
+      await applyRoutineExerciseSettings(searchParams.get("routineId"));
+    } else if (requestedView === "instant-settings-view" && searchParams.get("routineId")) {
       await applyRoutineExerciseSettings(searchParams.get("routineId"));
     }
     showView(requestedView);
