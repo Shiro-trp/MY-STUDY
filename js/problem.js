@@ -91,12 +91,15 @@ async function renderRoutineList() {
     addToday.addEventListener("click", async () => {
       const date = getLocalDateKey();
       const id = date + ":routine:" + routine.id;
-      await saveRecord("todoDaily", {
-        id, date, templateId: routine.id, type: "routine",
-        title: routine.name, subject: subjects.join("・"),
-        estimateMinutes: 20, status: "pending", createdAt: new Date().toISOString()
-      });
-      addToday.textContent = "追加しました";
+      const existing = await getRecord("todoDaily", id);
+      if (!existing) {
+        await saveRecord("todoDaily", {
+          id, date, templateId: routine.id, type: "routine",
+          title: routine.name, subject: subjects.join("・"),
+          estimateMinutes: 20, status: "pending", createdAt: new Date().toISOString()
+        });
+      }
+      addToday.textContent = existing ? "すでに追加済み" : "追加しました";
       addToday.disabled = true;
     });
     const edit = document.createElement("button");
