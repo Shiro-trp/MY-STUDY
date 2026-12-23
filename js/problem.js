@@ -1235,6 +1235,7 @@ function updateInstantUnits() {
 
 // 教材変更時
 instantMaterial.addEventListener("change", () => {
+  activeRoutineMaterialUnits = null;
   updateInstantUnits();
   updateInstantMaterialSettings();
 });
@@ -3369,6 +3370,7 @@ async function applyRoutineExerciseSettings(routineId) {
       }))
     : null;
 
+  instantMaterial.value = first.materialId;
   if (first.materialId === "builtin-math") {
     document.querySelectorAll('input[name="math-unit"]').forEach(input => {
       input.checked = first.selectedUnits.some(unit =>
