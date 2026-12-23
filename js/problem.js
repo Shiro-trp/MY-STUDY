@@ -736,6 +736,10 @@ function parseCSV(text) {
     }
   }
 
+  if (inQuotes) {
+    throw new Error("CSVの引用符が閉じられていません。ファイルの形式を確認してください。");
+  }
+
   row.push(value.trim());
 
   if (row.some(cell => cell !== "")) {
@@ -951,6 +955,10 @@ async function loadCSVFile(file, materialInfo) {
   }
 
   const headers = rows[0];
+
+  if (new Set(headers).size !== headers.length) {
+    throw new Error(`${fileName} のヘッダーに重複があります。`);
+  }
 
   const requiredHeaders = [
     "ID",
@@ -3309,6 +3317,11 @@ importButton.addEventListener("click", async () => {
       newMaterials.push(materialInfo);
     }
 
+    // 同じ教材タイトルを同時に2つ指定すると、同一IDに統合されるため事前に防ぐ。
+    if (new Set(newMaterials.map(item => item.id)).size !== newMaterials.length) {
+      throw new Error("同じ教材タイトルを複数のCSVに指定しています。教材ごとに分けて取り込んでください。");
+    }
+
     // IDの重複は教材内だけで判定する。教材が異なれば同じsourceIdを使用できる。
     const usedQuestionKeys = new Set();
     for (const item of newDatabase) {
@@ -3320,6 +3333,27 @@ importButton.addEventListener("click", async () => {
     }
     if (newDatabase.length === 0) {
       throw new Error("有効なデータがありません。");
+    }
+
+    const [existingQuestions, existingMaterials] = await Promise.all([
+      getAllRecords("questionBankV2"),
+      getAllRecords("materials")
+    ]);
+    const existingQuestionKeys = new Set(
+      existingQuestions.map(record => record.questionKey || record.id)
+    );
+    const newCount = newDatabase.filter(item =>
+      !existingQuestionKeys.has(createQuestionKey(item.materialId, item.id))
+    ).length;
+    const updateCount = newDatabase.length - newCount;
+    const existingMaterialIds = new Set(existingMaterials.map(item => item.id));
+    const newMaterialCount = newMaterials.filter(item => !existingMaterialIds.has(item.id)).length;
+    const previewMessage =
+      `取り込み内容を確認してください。\\n\\n新規教材：${newMaterialCount}件\\n新規問題：${newCount}問\\n既存問題の更新：${updateCount}問\\n\\n既存の正解数・学習履歴・復習記録は保持されます。CSVに含まれない既存問題も削除されません。`;
+    status.textContent = previewMessage.replaceAll("\\n", " ");
+    if (!window.confirm(previewMessage + "\\n\\nこの内容で取り込みますか？")) {
+      status.textContent = "取り込みをキャンセルしました。既存データは変更されていません。";
+      return;
     }
 
     status.textContent = "データを保存しています...";
@@ -3346,7 +3380,8 @@ importButton.addEventListener("click", async () => {
     synonymCandidates = generateSynonymCandidates();
     renderMaterialList();
     showView("database-import-view");
-    status.textContent = "教材データを取り込みました。";
+    status.textContent =
+      `教材データを取り込みました。新規教材：${newMaterialCount}件／新規問題：${newCount}問／更新：${updateCount}問。学習履歴は保持されています。`;
   } catch (error) {
     console.error(error);
     status.textContent = `取り込みに失敗しました。\n${error.message}`;
