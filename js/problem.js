@@ -122,12 +122,19 @@ async function renderRoutineList() {
     remove.className = "routine-delete-button";
     remove.textContent = "削除";
     remove.addEventListener("click", async () => {
-      if (!confirm("このルーティンを削除しますか？過去のToDo記録は残ります。")) return;
+      if (!confirm("このルーティンを削除しますか？未完了のToDo項目と今後の通知も削除されます。完了済みの過去記録は残ります。")) return;
       await deleteRecord("routines", routine.id);
+      const linkedTasks = await getAllRecords("todoDaily");
+      for (const task of linkedTasks) {
+        if (task.type === "routine" && task.templateId === routine.id &&
+            !["done", "mini"].includes(task.status)) {
+          await deleteRecord("todoDaily", task.id);
+        }
+      }
       try { await syncRoutineSchedules(); } catch (notificationError) {
         console.warn("ルーティン通知の削除同期に失敗しました。", notificationError);
       }
-      renderRoutineList();
+      await renderRoutineList();
     });
     actions.append(start, edit, remove);
     card.append(title, meta, actions);
@@ -185,6 +192,43 @@ function getRoutineUnits(materialId) {
   return [...new Set(studyDatabase.filter(item => item.materialId === materialId && item.unit !== undefined && item.unit !== null && String(item.unit).trim() !== "").map(item => String(item.unit).trim()))]
     .sort((a, b) => Number(a) - Number(b))
     .map(unit => ({ value: unit, name: /^\d+$/.test(unit) ? "UNIT " + unit : unit }));
+}
+
+
+function renderRoutineExerciseSettings(card, materialId, saved = null) {
+  card.querySelector(".routine-exercise-settings")?.remove();
+  if (!materialId || materialId.startsWith("legacy:")) return;
+  const settings = saved || {}, isMath = materialId === "builtin-math";
+  const panel = document.createElement("div"); panel.className = "routine-exercise-settings setting-card";
+  const heading = document.createElement("h3"); heading.textContent = "この教材の演習条件"; panel.appendChild(heading);
+  const addSelect = (title, cls, options, value) => {
+    const label = document.createElement("label"); label.className = "routine-setting-field"; label.append(document.createTextNode(title));
+    const select = document.createElement("select"); select.className = cls;
+    options.forEach(([v,t]) => { const o=document.createElement("option"); o.value=v; o.textContent=t; select.appendChild(o); });
+    select.value=value; label.appendChild(select); panel.appendChild(label);
+  };
+  if (isMath) {
+    addSelect("演習形式","routine-math-mode",[["mixed","小問集合"],["unit","単元別問題演習"]],settings.mathMode||"mixed");
+    const wrap=document.createElement("div"); wrap.className="routine-math-difficulties"; wrap.appendChild(document.createTextNode("難易度"));
+    [["basic","基礎"],["standard","標準"],["advanced","発展"]].forEach(([v,t])=>{const l=document.createElement("label"),i=document.createElement("input");i.type="checkbox";i.value=v;i.className="routine-math-difficulty";i.checked=(settings.difficulties||["basic","standard"]).includes(v);l.append(i,document.createTextNode(t));wrap.appendChild(l);});
+    panel.appendChild(wrap);
+    const note=document.createElement("p");note.className="setting-description";note.textContent="数学は通常演習と同じ記述式・採点処理を使用します。";panel.appendChild(note);
+  } else {
+    addSelect("出題方向","routine-direction",[["en-ja","英語 → 日本語"],["ja-en","日本語 → 英語"]],settings.direction||"en-ja");
+    addSelect("解答形式","routine-answer-mode",[["choice","4択形式"],["written","記述形式"]],settings.answerMode||"choice");
+    addSelect("制限時間","routine-time-limit",[["none","制限時間なし"],["3","3秒"],["5","5秒"],["10","10秒"],["15","15秒"],["30","30秒"],["custom","自分で設定"]],settings.timeLimit||"none");
+    const custom=document.createElement("input");custom.type="number";custom.min="1";custom.max="300";custom.className="routine-custom-seconds";custom.value=String(settings.customSeconds||8);custom.hidden=(settings.timeLimit||"none")!=="custom";panel.appendChild(custom);
+    panel.querySelector(".routine-time-limit").addEventListener("change",e=>custom.hidden=e.target.value!=="custom");
+    addSelect("品詞","routine-part-of-speech",[["all","すべて"],["名詞","名詞"],["動詞","動詞"],["形容詞","形容詞"]],settings.partOfSpeech||"all");
+    addSelect("出題傾向","routine-priority",[["unanswered","未出題・正解数の少ない問題を優先"],["random","ランダムに出題"]],settings.priority||"unanswered");
+  }
+  const note=document.createElement("p");note.className="setting-description";note.textContent="設定はこのルーティン専用に保存され、通常の問題演習設定には影響しません。";panel.appendChild(note);
+  card.querySelector(".unit-list").appendChild(panel);
+}
+function readRoutineExerciseSettings(card) {
+  const panel=card.querySelector(".routine-exercise-settings"); if(!panel)return {};
+  if(panel.querySelector(".routine-math-mode")) return {mathMode:panel.querySelector(".routine-math-mode").value,difficulties:[...panel.querySelectorAll(".routine-math-difficulty:checked")].map(x=>x.value)};
+  return {direction:panel.querySelector(".routine-direction")?.value||"en-ja",answerMode:panel.querySelector(".routine-answer-mode")?.value||"choice",timeLimit:panel.querySelector(".routine-time-limit")?.value||"none",customSeconds:Math.max(1,Math.min(300,Number(panel.querySelector(".routine-custom-seconds")?.value)||8)),partOfSpeech:panel.querySelector(".routine-part-of-speech")?.value||"all",priority:panel.querySelector(".routine-priority")?.value||"unanswered"};
 }
 
 function createRoutineUnitOption(unit, selected = true, questionCount = 10) {
@@ -294,6 +338,8 @@ function renderRoutineUnits(card, selectedUnits = null) {
     const previous = selectedUnits?.find(item => String(item.value ?? item.name) === String(unit.value) || String(item.name) === unit.name);
     unitList.appendChild(createRoutineUnitOption(unit, previous ? previous.enabled !== false : true, previous?.questionCount ?? 10));
   });
+  renderRoutineExerciseSettings(card, materialId, card._savedExerciseSettings || null);
+  card._savedExerciseSettings = null;
 }
 
 function createSubjectCard(subjectData = null) {
@@ -302,6 +348,7 @@ function createSubjectCard(subjectData = null) {
   card.dataset.cardId = crypto.randomUUID?.() || String(Date.now() + Math.random());
   card.dataset.countMode = subjectData?.countMode || "per-unit";
   card.dataset.totalCount = String(subjectData?.totalCount || 20);
+  card._savedExerciseSettings = subjectData?.exerciseSettings || null;
   const header = document.createElement("div");
   header.className = "subject-header";
   const subjectSelect = document.createElement("select");
@@ -509,6 +556,7 @@ document.getElementById("save-routine-button").addEventListener("click", async (
       materialId: legacy ? "" : materialId,
       countMode: card.dataset.countMode || "per-unit",
       totalCount: Number(card.querySelector(".routine-total-count")?.value || card.dataset.totalCount || 20),
+      exerciseSettings: readRoutineExerciseSettings(card),
       units: [...card.querySelectorAll(".unit-checkbox")].map(input => ({
         name: input.parentElement.querySelector("span")?.textContent.trim() || input.value,
         value: input.value,
@@ -530,6 +578,8 @@ document.getElementById("save-routine-button").addEventListener("click", async (
     alert("問題数は1〜100問の範囲で設定してください。");
     return;
   }
+  if (subjects.some(subject => subject.exerciseSettings?.difficulties && subject.exerciseSettings.difficulties.length === 0)) { alert("数学の難易度を1つ以上選択してください。"); return; }
+  if (subjects.some(subject => subject.materialId === "builtin-math" && subject.exerciseSettings?.mathMode === "unit" && subject.units.filter(unit => unit.enabled).length !== 1)) { alert("数学の単元別問題演習では、単元を1つだけ選択してください。"); return; }
   if (subjects.some(subject => subject.countMode !== "total-random" &&
     subject.units.filter(unit => unit.enabled).reduce((sum, unit) => sum + unit.questionCount, 0) > 100
   )) {
@@ -3628,7 +3678,8 @@ async function applyRoutineExerciseSettings(routineId) {
       countMode,
       unitQuestionCounts,
       units,
-      questionCount
+      questionCount,
+      exerciseSettings: subject.exerciseSettings || {}
     };
   }).filter(segment => segment.materialId && segment.units.length);
 
@@ -3716,6 +3767,9 @@ function startRoutineSegment() {
       const unitMode = document.getElementById("math-mode-unit");
       if (unitMode) unitMode.checked = geometryOnly;
       document.getElementById("math-question-count").value = String(totalCount);
+      const ms=segment.exerciseSettings||{}, mm=ms.mathMode||(geometryOnly?"unit":"mixed");
+      document.querySelectorAll('input[name="math-exercise-mode"]').forEach(x=>x.checked=x.value===mm);
+      document.querySelectorAll('input[name="math-difficulty"]').forEach(x=>x.checked=(ms.difficulties||["basic","standard"]).includes(x.value));
       startMathExercise();
     } else {
       activeRoutineMaterialUnits = [{
@@ -3733,10 +3787,17 @@ function startRoutineSegment() {
         input.checked = selectedUnits.has(String(input.value));
       });
       document.getElementById("instant-question-count").value = String(totalCount);
+      const s=segment.exerciseSettings||{};
+      document.querySelectorAll('input[name="instant-direction"]').forEach(x=>x.checked=x.value===(s.direction||"en-ja"));
+      document.querySelectorAll('input[name="instant-answer-mode"]').forEach(x=>x.checked=x.value===(s.answerMode||"choice"));
+      const tl=document.getElementById("instant-time-limit");if(tl)tl.value=s.timeLimit||"none";
+      const cs=document.getElementById("instant-custom-seconds");if(cs)cs.value=String(s.customSeconds||8);
+      const cw=document.getElementById("instant-custom-time");if(cw)cw.hidden=(s.timeLimit||"none")!=="custom";
+      const ps=document.getElementById("instant-part-of-speech");if(ps)ps.value=s.partOfSpeech||"all";
       const randomPriority = document.getElementById("priority-random");
       const defaultPriority = document.querySelector('input[name="instant-priority"]:not([value="random"])');
       if (activeRoutineRun.randomQuestions && randomPriority) randomPriority.checked = true;
-      else if (defaultPriority) defaultPriority.checked = true;
+      else { document.querySelectorAll('input[name="instant-priority"]').forEach(x=>x.checked=x.value===(s.priority||"unanswered")); if(defaultPriority&&!document.querySelector('input[name="instant-priority"]:checked'))defaultPriority.checked=true; }
       generateInstantQuestions();
     }
 
