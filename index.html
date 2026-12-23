@@ -300,7 +300,7 @@
 
     window.addEventListener("load", async () => {
       try {
-        const registration = await navigator.serviceWorker.register("./service-worker.js?v=112", { updateViaCache: "none" });
+        const registration = await navigator.serviceWorker.register("./service-worker.js?v=113", { updateViaCache: "none" });
         // ページ表示のたびに更新を確認する
         await registration.update();
         // アプリを開いたまま復帰した場合も、最新版の確認を行う。
