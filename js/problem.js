@@ -21,6 +21,9 @@ function showView(viewId) {
   if (viewId === "database-import-view") {
     renderMaterialList();
   }
+  if (viewId === "routine-view") {
+    renderRoutineList();
+  }
 
   window.scrollTo({
     top: 0,
@@ -34,11 +37,123 @@ document.querySelectorAll("[data-view]").forEach(button => {
   });
 });
 
+let editingRoutineId = null;
+
 document
   .getElementById("create-routine-button")
   .addEventListener("click", () => {
+    resetRoutineForm();
     showView("routine-create-view");
   });
+
+function resetRoutineForm() {
+  editingRoutineId = null;
+  document.getElementById("routine-name").value = "";
+  subjectList.replaceChildren();
+  subjectList.appendChild(createSubjectCard());
+  document.querySelector('input[name="order-mode"][value="fixed"]').checked = true;
+  document.querySelector('input[name="random-mode"][value="equal"]').checked = true;
+  document.querySelector('input[name="exercise-mode"][value="practice"]').checked = true;
+  scheduleEnabled.checked = false;
+  document.getElementById("schedule-time").value = "06:30";
+  document.querySelectorAll(".weekday-list input").forEach(input => input.checked = false);
+  updateRandomSettings();
+  updateScheduleSettings();
+  document.getElementById("save-routine-button").textContent = "ルーティンを保存";
+}
+
+async function renderRoutineList() {
+  const root = document.getElementById("routine-list");
+  const empty = document.getElementById("routine-empty");
+  if (!root || !empty) return;
+  root.replaceChildren();
+  const routines = (await getAllRecords("routines"))
+    .filter(item => !item.deleted)
+    .sort((a,b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+  empty.hidden = routines.length > 0;
+  routines.forEach(routine => {
+    const card = document.createElement("article");
+    card.className = "routine-saved-card";
+    const title = document.createElement("h3");
+    title.textContent = routine.name;
+    const meta = document.createElement("p");
+    const subjects = (routine.subjects || []).map(item => item.name).filter(Boolean);
+    const schedule = routine.schedule?.enabled
+      ? "・" + (routine.schedule.weekdays || []).map(day => ["日","月","火","水","木","金","土"][day]).join("・") + " " + routine.schedule.time
+      : "・曜日指定なし";
+    meta.textContent = (subjects.join("・") || "科目未設定") + schedule;
+    const actions = document.createElement("div");
+    actions.className = "routine-saved-actions";
+    const addToday = document.createElement("button");
+    addToday.type = "button";
+    addToday.className = "primary-button";
+    addToday.textContent = "今日のToDoに追加";
+    addToday.addEventListener("click", async () => {
+      const date = getLocalDateKey();
+      const id = date + ":routine:" + routine.id;
+      await saveRecord("todoDaily", {
+        id, date, templateId: routine.id, type: "routine",
+        title: routine.name, subject: subjects.join("・"),
+        estimateMinutes: 20, status: "pending", createdAt: new Date().toISOString()
+      });
+      addToday.textContent = "追加しました";
+      addToday.disabled = true;
+    });
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "secondary-button";
+    edit.textContent = "編集";
+    edit.addEventListener("click", () => loadRoutineForEdit(routine));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "routine-delete-button";
+    remove.textContent = "削除";
+    remove.addEventListener("click", async () => {
+      if (!confirm("このルーティンを削除しますか？過去のToDo記録は残ります。")) return;
+      await deleteRecord("routines", routine.id);
+      renderRoutineList();
+    });
+    actions.append(addToday, edit, remove);
+    card.append(title, meta, actions);
+    root.appendChild(card);
+  });
+}
+
+function getLocalDateKey(date = new Date()) {
+  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+}
+
+async function loadRoutineForEdit(routine) {
+  editingRoutineId = routine.id;
+  document.getElementById("routine-name").value = routine.name || "";
+  subjectList.replaceChildren();
+  (routine.subjects || []).forEach(subject => {
+    const card = createSubjectCard();
+    card.querySelector(".subject-name").value = subject.name || "";
+    const unitList = card.querySelector(".unit-list");
+    unitList.replaceChildren();
+    (subject.units || []).forEach(unit => {
+      const row = createUnitRow();
+      row.querySelector(".unit-name").value = unit.name || "";
+      row.querySelector(".unit-checkbox").checked = unit.enabled !== false;
+      unitList.appendChild(row);
+    });
+    if (!subject.units?.length) unitList.appendChild(createUnitRow());
+    subjectList.appendChild(card);
+  });
+  document.querySelector('input[name="order-mode"][value="' + (routine.orderMode || "fixed") + '"]').checked = true;
+  document.querySelector('input[name="random-mode"][value="' + (routine.randomMode || "equal") + '"]').checked = true;
+  document.querySelector('input[name="exercise-mode"][value="' + (routine.exerciseMode || "practice") + '"]').checked = true;
+  scheduleEnabled.checked = Boolean(routine.schedule?.enabled);
+  document.getElementById("schedule-time").value = routine.schedule?.time || "06:30";
+  document.querySelectorAll(".weekday-list input").forEach(input => {
+    input.checked = (routine.schedule?.weekdays || []).includes(Number(input.value));
+  });
+  updateRandomSettings();
+  updateScheduleSettings();
+  document.getElementById("save-routine-button").textContent = "変更を保存";
+  showView("routine-create-view");
+}
 
 // ===================================
 // ② ルーティン設定
@@ -169,11 +284,55 @@ updateScheduleSettings();
 // ⑤ ルーティン・即興演習の開始設定
 // ===================================
 
-document
-  .getElementById("save-routine-button")
-  .addEventListener("click", () => {
-    alert("ルーティンの保存機能は次の段階で実装します。");
-  });
+document.getElementById("save-routine-button").addEventListener("click", async () => {
+  const name = document.getElementById("routine-name").value.trim();
+  if (!name) {
+    alert("ルーティン名を入力してください。");
+    document.getElementById("routine-name").focus();
+    return;
+  }
+  const subjects = [...subjectList.querySelectorAll(".subject-card")].map(card => ({
+    name: card.querySelector(".subject-name").value.trim(),
+    units: [...card.querySelectorAll(".unit-row")].map(row => ({
+      name: row.querySelector(".unit-name").value.trim(),
+      enabled: row.querySelector(".unit-checkbox").checked
+    })).filter(unit => unit.name)
+  })).filter(subject => subject.name);
+  const orderMode = document.querySelector('input[name="order-mode"]:checked')?.value || "fixed";
+  const weekdays = [...document.querySelectorAll(".weekday-list input:checked")].map(input => Number(input.value));
+  if (scheduleEnabled.checked && weekdays.length === 0) {
+    alert("スケジュールを設定する場合は曜日を1つ以上選択してください。");
+    return;
+  }
+  const existing = editingRoutineId ? await getRecord("routines", editingRoutineId) : null;
+  const record = {
+    ...(existing || {}),
+    id: editingRoutineId || "routine-" + (crypto.randomUUID?.() || Date.now().toString(36)),
+    name, subjects, orderMode,
+    randomMode: document.querySelector('input[name="random-mode"]:checked')?.value || "equal",
+    exerciseMode: document.querySelector('input[name="exercise-mode"]:checked')?.value || "practice",
+    schedule: {
+      enabled: scheduleEnabled.checked,
+      weekdays: scheduleEnabled.checked ? weekdays : [],
+      time: document.getElementById("schedule-time").value || "06:30"
+    },
+    createdAt: existing?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  const button = document.getElementById("save-routine-button");
+  button.disabled = true;
+  try {
+    await saveRecord("routines", record);
+    await renderRoutineList();
+    resetRoutineForm();
+    showView("routine-view");
+  } catch (error) {
+    console.error("ルーティンを保存できませんでした。", error);
+    alert("保存に失敗しました。端末の保存領域を確認してください。");
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // ===================================
 // ⑥ データベース・CSV読み込み
